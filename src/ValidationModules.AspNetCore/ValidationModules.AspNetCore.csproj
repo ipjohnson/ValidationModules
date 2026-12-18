@@ -29,7 +29,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <InternalsVisibleTo Include="ValidationModules.AspNetCore.Tests"/>
+        <InternalsVisibleTo Include="ValidationModules.AspNetCore.Tests" Key="$(ValidationModulesPublicKey)"/>
     </ItemGroup>
 
 </Project>

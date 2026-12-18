@@ -5,6 +5,8 @@
     <!-- Nothing under tests/ ships to NuGet. -->
     <PropertyGroup>
         <IsPackable>false</IsPackable>
+        <!-- The src/ assemblies are signed, so their InternalsVisibleTo friends must be too. -->
+        <SignAssembly>true</SignAssembly>
     </PropertyGroup>
 
 </Project>

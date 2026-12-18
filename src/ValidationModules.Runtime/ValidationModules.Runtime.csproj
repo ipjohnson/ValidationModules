@@ -43,7 +43,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <InternalsVisibleTo Include="ValidationModules.Runtime.Tests"/>
+        <InternalsVisibleTo Include="ValidationModules.Runtime.Tests" Key="$(ValidationModulesPublicKey)"/>
     </ItemGroup>
 
     <!--
