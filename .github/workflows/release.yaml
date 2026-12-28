@@ -37,7 +37,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      # See build-package.yaml: the 10.0 SDK builds, the 8.0 runtime runs the net8.0 tests.
+      # See build-package.yaml: the 10.0 SDK builds, the 8.0 runtime runs the net8.0 package consumer.
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: |
@@ -86,7 +86,7 @@ jobs:
       - run: dotnet build ValidationModules.sln --no-restore --configuration Release
 
       - name: Test
-        run: dotnet test ValidationModules.sln --no-build --configuration Release
+        run: dotnet test --solution ValidationModules.sln --no-build --configuration Release
 
       - name: Verify Native AOT publish
         run: ./scripts/verify-aot.sh
