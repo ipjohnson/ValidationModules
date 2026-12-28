@@ -22,7 +22,7 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// and nothing pointing at the cause.
 /// </para>
 /// </remarks>
-public class GenericModelDiagnosticsTests
+public partial class GenericModelDiagnosticsTests
 {
     private const string Generic = """
         using ValidationModules.Constraints;
@@ -35,7 +35,7 @@ public class GenericModelDiagnosticsTests
         }
         """;
 
-    [Fact]
+    [VerifyTest]
     public void GenericModel_IsVM1010()
     {
         var result = GeneratorHarness.Run(Generic);
@@ -46,7 +46,7 @@ public class GenericModelDiagnosticsTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void GenericModel_EmitsNoUncompilableValidator()
     {
         // The point of the diagnostic. Reporting and then emitting the broken file anyway would
@@ -56,7 +56,7 @@ public class GenericModelDiagnosticsTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void VM1010_NamesTheTypeAndSaysWhatToDoInstead()
     {
         var message = Assert
@@ -67,7 +67,7 @@ public class GenericModelDiagnosticsTests
         Assert.Contains("closed", message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void NonGenericModel_IsSilent()
     {
         var result = GeneratorHarness.Run(
@@ -86,7 +86,7 @@ public class GenericModelDiagnosticsTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void GenericTypeCarryingNoConstraints_IsSilent()
     {
         // Nothing was asked of it, so there is nothing to refuse. A generic type in the compilation

@@ -8,9 +8,9 @@ namespace ValidationModules.AspNetCore.Tests;
 /// existed, an options object set to 422 still pointed every body at the RFC 9110 definition of
 /// 400 - a document that contradicts itself.
 /// </summary>
-public class ValidationProblemOptionsTests
+public partial class ValidationProblemOptionsTests
 {
-    [Fact]
+    [VerifyTest]
     public void DefaultType_IsTheBadRequestSection()
     {
         Assert.Equal(
@@ -19,7 +19,7 @@ public class ValidationProblemOptionsTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void Type_FollowsTheStatusCode()
     {
         var options = new ValidationProblemOptions { StatusCode = 422 };
@@ -27,7 +27,7 @@ public class ValidationProblemOptionsTests
         Assert.Equal("https://tools.ietf.org/html/rfc9110#section-15.5.21", options.Type);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ExplicitType_OutlivesAStatusChange()
     {
         var options = new ValidationProblemOptions
@@ -43,13 +43,13 @@ public class ValidationProblemOptionsTests
     /// RFC 9457 defines <c>about:blank</c> as "the problem is the status code". For a status
     /// outside the RFC 9110 table that is the only link that cannot be wrong.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void UnknownStatus_FallsBackToAboutBlank()
     {
         Assert.Equal("about:blank", new ValidationProblemOptions { StatusCode = 499 }.Type);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ToProblemDetails_CarriesTheDerivedType()
     {
         var collector = new ValidationErrorCollector();

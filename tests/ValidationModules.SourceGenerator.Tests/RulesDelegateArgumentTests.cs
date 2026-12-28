@@ -14,7 +14,7 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// A private method generated a call the generated class cannot make - CS0122, where VM3004
 /// names the method and says to make it internal.
 /// </remarks>
-public class RulesDelegateArgumentTests
+public partial class RulesDelegateArgumentTests
 {
     private static string Rules(
         string body,
@@ -50,14 +50,14 @@ public class RulesDelegateArgumentTests
             }
             """;
 
-    [Theory]
-    [InlineData("rules.Pattern(x.Sku, SkuPattern);")]
-    [InlineData("rules.Pattern(x.Sku, () => SkuPattern());")]
-    [InlineData("rules.Pattern(x.Sku, static () => SkuPattern());")]
-    [InlineData("rules.Pattern(x.Sku, () => { return SkuPattern(); });")]
-    [InlineData("rules.For(x.Sku).Pattern(() => SkuPattern());")]
-    [InlineData("rules.Apply(Check);")]
-    [InlineData("rules.Apply((ref ValidationContext c, Product v) => Check(ref c, v));")]
+    [VerifyTest]
+    [Row("rules.Pattern(x.Sku, SkuPattern);")]
+    [Row("rules.Pattern(x.Sku, () => SkuPattern());")]
+    [Row("rules.Pattern(x.Sku, static () => SkuPattern());")]
+    [Row("rules.Pattern(x.Sku, () => { return SkuPattern(); });")]
+    [Row("rules.For(x.Sku).Pattern(() => SkuPattern());")]
+    [Row("rules.Apply(Check);")]
+    [Row("rules.Apply((ref ValidationContext c, Product v) => Check(ref c, v));")]
     public void AMethodGroupOrALambdaCallingOne_TranscribesClean(string statement)
     {
         var result = GeneratorHarness.Run(Rules($"        {statement}"));
@@ -66,7 +66,7 @@ public class RulesDelegateArgumentTests
         Assert.DoesNotContain(result.Diagnostics, d => d.Severity >= DiagnosticSeverity.Warning);
     }
 
-    [Fact]
+    [VerifyTest]
     public void APatternLambda_CallsTheMethodItWraps()
     {
         var result = GeneratorHarness.Run(
@@ -79,7 +79,7 @@ public class RulesDelegateArgumentTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnApplyLambda_CallsTheMethodItWraps()
     {
         var result = GeneratorHarness.Run(
@@ -92,22 +92,19 @@ public class RulesDelegateArgumentTests
         );
     }
 
-    [Theory]
-    [InlineData(
+    [VerifyTest]
+    [Row(
         "rules.Pattern(x.Sku, () => new Regex(\"^[A-Z]{3}$\"));",
         "rules.Pattern(x.Sku, SkuPattern)"
     )]
-    [InlineData(
-        "rules.Pattern(x.Sku, () => Build(\"^[A-Z]{3}$\"));",
-        "rules.Pattern(x.Sku, SkuPattern)"
-    )]
-    [InlineData("rules.Pattern(x.Sku, Factories.Sku);", "rules.Pattern(x.Sku, SkuPattern)")]
-    [InlineData("rules.For(x.Sku).Pattern(() => new Regex(\"x\"));", ".Pattern(SkuPattern)")]
-    [InlineData(
+    [Row("rules.Pattern(x.Sku, () => Build(\"^[A-Z]{3}$\"));", "rules.Pattern(x.Sku, SkuPattern)")]
+    [Row("rules.Pattern(x.Sku, Factories.Sku);", "rules.Pattern(x.Sku, SkuPattern)")]
+    [Row("rules.For(x.Sku).Pattern(() => new Regex(\"x\"));", ".Pattern(SkuPattern)")]
+    [Row(
         "rules.Apply((ref ValidationContext context, Product value) => ValidationFlow.Continue);",
         "rules.Apply(Check)"
     )]
-    [InlineData(
+    [Row(
         "rules.Apply((ref ValidationContext c, Product v) => Check(ref c, new Product()));",
         "rules.Apply(Check)"
     )]
@@ -123,11 +120,11 @@ public class RulesDelegateArgumentTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Theory]
-    [InlineData("rules.Pattern(x.Sku, SkuPattern);", "ProductRules.SkuPattern")]
-    [InlineData("rules.Pattern(x.Sku, () => SkuPattern());", "ProductRules.SkuPattern")]
-    [InlineData("rules.Apply(Check);", "ProductRules.Check")]
-    [InlineData(
+    [VerifyTest]
+    [Row("rules.Pattern(x.Sku, SkuPattern);", "ProductRules.SkuPattern")]
+    [Row("rules.Pattern(x.Sku, () => SkuPattern());", "ProductRules.SkuPattern")]
+    [Row("rules.Apply(Check);", "ProductRules.Check")]
+    [Row(
         "rules.Apply((ref ValidationContext c, Product v) => Check(ref c, v));",
         "ProductRules.Check"
     )]
@@ -149,7 +146,7 @@ public class RulesDelegateArgumentTests
     /// The harness runs this generator alone, so the partial has no implementation and CS8795 is
     /// expected beside the diagnostic; CS0122 inside the generated file is what must not appear.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void APrivateGeneratedRegex_IsVM3004RatherThanAnErrorInGeneratedCode()
     {
         var result = GeneratorHarness.Run(

@@ -15,7 +15,7 @@ namespace SutProject.Tests;
 /// Two constraints that both fail must both report, whether they share a chain or sit in separate
 /// statements.
 /// </remarks>
-public class ConstraintChainConformanceTests
+public partial class ConstraintChainConformanceTests
 {
     private static readonly IValidatorFor<Ticket> Validator = new TicketValidator();
 
@@ -31,7 +31,7 @@ public class ConstraintChainConformanceTests
             Amount = 5m,
         };
 
-    [Fact]
+    [VerifyTest]
     public void Validate_ReportsEveryFailingConstraintOnAField()
     {
         var errors = Validator.Validate(TwoFailuresPerField()).Errors;
@@ -54,7 +54,7 @@ public class ConstraintChainConformanceTests
     /// chain; the separate Pattern statement is null-guarded and skips a missing value on its own;
     /// the other two fields still report both of theirs.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Validate_WhenRequireFails_SuppressesOnlyItsOwnChain()
     {
         var errors = Validator.Validate(TwoFailuresPerField() with { Code = null }).Errors;
@@ -71,7 +71,7 @@ public class ConstraintChainConformanceTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void Validate_OnAValueSatisfyingEveryConstraint_ReportsNothing()
     {
         var valid = new Ticket
@@ -88,7 +88,7 @@ public class ConstraintChainConformanceTests
     /// The boolean path - here the interface default, since a region is present - may not disagree
     /// with <c>Validate</c> about whether the value is valid.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void IsValid_AgreesWithValidate()
     {
         Assert.False(Validator.IsValid(TwoFailuresPerField()));

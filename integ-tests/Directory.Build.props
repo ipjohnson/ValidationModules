@@ -1,0 +1,9 @@
+<Project>
+
+    <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))"/>
+
+    <!-- The fixture projects beside them are libraries and apps that the *.Tests projects exercise. -->
+    <Import Project="$(MSBuildThisFileDirectory)../tests/TestProject.props"
+            Condition="$(MSBuildProjectName.EndsWith('.Tests'))"/>
+
+</Project>

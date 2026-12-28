@@ -21,7 +21,7 @@ namespace SutProject.HardenedModule.Tests;
 /// assertion below resolved nothing.
 /// </para>
 /// </remarks>
-public class HardenedEntryPointTests
+public partial class HardenedEntryPointTests
 {
     private static ServiceProvider BuildProvider()
     {
@@ -32,7 +32,7 @@ public class HardenedEntryPointTests
         return services.BuildServiceProvider();
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheEntryPointRegistersTheGeneratedValidator()
     {
         using var provider = BuildProvider();
@@ -43,7 +43,7 @@ public class HardenedEntryPointTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheRegisteredValidatorReportsTheConstraintsThatFailed()
     {
         using var provider = BuildProvider();
@@ -58,7 +58,7 @@ public class HardenedEntryPointTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheRunnerIsRegisteredToo()
     {
         // The extension registers more than the validators - a runner and the collection
@@ -74,7 +74,7 @@ public class HardenedEntryPointTests
         Assert.True(result.IsValid);
     }
 
-    [Fact]
+    [VerifyTest]
     public void NoSiblingValidationModuleIsEmitted()
     {
         // With an entry point to register into, the sibling module is not emitted: both would

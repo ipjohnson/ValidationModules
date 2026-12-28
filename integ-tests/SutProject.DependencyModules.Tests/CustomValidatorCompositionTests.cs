@@ -29,9 +29,9 @@ using AccountValidator = SutProject.Dm.AccountValidator;
 /// would be processed twice here and the module would be emitted twice (plan §7.2).
 /// </para>
 /// </remarks>
-public class CustomValidatorCompositionTests
+public partial class CustomValidatorCompositionTests
 {
-    [Fact]
+    [VerifyTest]
     public void TheEntryPoint_RegistersTheGeneratedValidator()
     {
         using var provider = BuildProvider();
@@ -42,7 +42,7 @@ public class CustomValidatorCompositionTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void CustomStructuralValidator_IsRegisteredAlongsideIt()
     {
         using var provider = BuildProvider();
@@ -53,7 +53,7 @@ public class CustomValidatorCompositionTests
         Assert.Contains(validators, v => v is AccountReservedHandleValidator);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Runner_MergesGeneratedAndHandWrittenStructuralErrors()
     {
         // "admin" satisfies every generated constraint and fails the hand-written one. Both
@@ -68,7 +68,7 @@ public class CustomValidatorCompositionTests
         Assert.Equal("reserved", Assert.Single(result.Errors).Code);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Runner_KeepsStructuralErrorsWhenAHandWrittenValidatorAlsoFails()
     {
         using var provider = BuildProvider();
@@ -83,8 +83,10 @@ public class CustomValidatorCompositionTests
         Assert.Equal(new[] { "string_length", "range" }, result.Errors.Select(error => error.Code));
     }
 
-    [Fact]
-    public async Task Runner_RunsTheAsyncValidatorWithItsInjectedDependency()
+    [VerifyTest]
+    public async Task Runner_RunsTheAsyncValidatorWithItsInjectedDependency(
+        CancellationToken cancellationToken
+    )
     {
         using var provider = BuildProvider();
         var runner = provider
@@ -93,14 +95,16 @@ public class CustomValidatorCompositionTests
 
         var result = await runner.ValidateAsync(
             new Account { Handle = "taken", Age = 30 },
-            cancellationToken: TestContext.Current.CancellationToken
+            cancellationToken: cancellationToken
         );
 
         Assert.Equal("duplicate", Assert.Single(result.Errors).Code);
     }
 
-    [Fact]
-    public async Task Runner_SkipsTheAsyncValidatorWhenStructuralValidationFailed()
+    [VerifyTest]
+    public async Task Runner_SkipsTheAsyncValidatorWhenStructuralValidationFailed(
+        CancellationToken cancellationToken
+    )
     {
         // The gate: a uniqueness lookup must not reach its dependency for a handle that is missing.
         using var provider = BuildProvider();
@@ -110,14 +114,14 @@ public class CustomValidatorCompositionTests
 
         var result = await runner.ValidateAsync(
             new Account { Handle = null, Age = 30 },
-            cancellationToken: TestContext.Current.CancellationToken
+            cancellationToken: cancellationToken
         );
 
         Assert.Equal("required", Assert.Single(result.Errors).Code);
     }
 
-    [Fact]
-    public async Task Runner_CleanValue_PassesBothSides()
+    [VerifyTest]
+    public async Task Runner_CleanValue_PassesBothSides(CancellationToken cancellationToken)
     {
         using var provider = BuildProvider();
         var runner = provider
@@ -126,7 +130,7 @@ public class CustomValidatorCompositionTests
 
         var result = await runner.ValidateAsync(
             new Account { Handle = "ada", Age = 36 },
-            cancellationToken: TestContext.Current.CancellationToken
+            cancellationToken: cancellationToken
         );
 
         Assert.True(result.IsValid);

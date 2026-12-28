@@ -13,7 +13,7 @@ namespace SutProject.Tests;
 /// <c>ReservationRules_Rules.Describe</c>, and called by <c>ReservationValidator</c>; nothing here
 /// is a golden file, so what these assert is the emitted code's behaviour, ordering included.
 /// </remarks>
-public class RulesClassTests
+public partial class RulesClassTests
 {
     private static readonly IValidatorFor<Reservation> Validator = new ReservationValidator();
 
@@ -31,7 +31,7 @@ public class RulesClassTests
             Rooms = ["101", "102"],
         };
 
-    [Fact]
+    [VerifyTest]
     public void Validate_OnAValidValue_ReportsNothing()
     {
         Assert.True(Validator.Validate(Valid()).IsValid);
@@ -41,7 +41,7 @@ public class RulesClassTests
     /// The constraints only the rules surface declares here - one-sided range, multiple-of,
     /// uniqueness - expand through the same check writer the attributes use.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Validate_EnforcesTheOneSidedRangeTheMultipleAndTheUniqueness()
     {
         Assert.True(Validator.Validate(Valid() with { Guests = 1 }).IsValid);
@@ -54,7 +54,7 @@ public class RulesClassTests
         Assert.False(Validator.Validate(Valid() with { Rooms = ["a", "a"] }).IsValid);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Validate_RendersAnEnsureAsItsOwnMessageAndCode()
     {
         var result = Validator.Validate(Valid() with { End = new DateOnly(2025, 1, 1) });
@@ -65,7 +65,7 @@ public class RulesClassTests
         Assert.Equal("start < end.", error.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ADerivedCode_TranslatesOneRuleWithoutTouchingTheOthers()
     {
         // What deriving a code is for. Every Ensure used to report "predicate", so a catalogue
@@ -86,7 +86,7 @@ public class RulesClassTests
         Assert.Equal(other.Message, other.ToMessage(french));
     }
 
-    [Fact]
+    [VerifyTest]
     public void Validate_OnAnEnsureWithANamedCode_UsesIt()
     {
         var result = Validator.Validate(Valid() with { Nights = 20, Notes = null });
@@ -95,7 +95,7 @@ public class RulesClassTests
         Assert.Equal("long_stay_needs_notes", error.Code);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Validate_RunsAnEnsureEvenWhenAnotherRuleOnTheSameFieldFailed()
     {
         // Separate statements report independently: the Range on nights and the Ensure anchored to
@@ -109,7 +109,7 @@ public class RulesClassTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void Validate_AppliesAHandWrittenRuleLast()
     {
         var result = Validator.Validate(Valid() with { Guest = "Zed" });
@@ -118,7 +118,7 @@ public class RulesClassTests
         Assert.Equal("guest_initial", error.Code);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Validate_WhenRequireFails_SuppressesTheRestOfItsChain()
     {
         // Chain-scoped suppression: the Length chained after Require never reports on a missing
@@ -133,7 +133,7 @@ public class RulesClassTests
     /// Full sequences over failing shapes: the body is the validator, so errors come out in body
     /// order, chains suppressed, null-guarded checks skipped, the applied rule last.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Validate_ReportsInBodyOrder()
     {
         Assert.Equal(
@@ -165,7 +165,7 @@ public class RulesClassTests
     /// the name it reports under is its own - and a property carrying several rules must not
     /// collapse them onto the first one's name.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Ensure_WithAnExplicitField_ReportsUnderThatField()
     {
         var filing = new Filing
@@ -186,7 +186,7 @@ public class RulesClassTests
     /// A warning is surfaced and the value stays valid - <c>severity:</c> flows through the
     /// transcribed Ensure.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Ensure_WithAWarning_SurfacesWithoutFailingTheValue()
     {
         var filing = new Filing
@@ -210,7 +210,7 @@ public class RulesClassTests
     /// A type with a region loses the straight-line <c>IsValid</c> and falls back to the interface
     /// default, which walks Validate - so it still agrees: a warning is not a failure.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void IsValid_IgnoresAWarning() =>
         Assert.True(
             new FilingValidator().IsValid(
@@ -229,7 +229,7 @@ public class RulesClassTests
     /// The gap this closes: a deserialiser handed 99 produces (PaymentMethod)99, and a handler
     /// switching on it falls through every case it was written for. Nothing used to say so.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EnumDefined_RejectsAValueTheEnumDoesNotDeclare()
     {
         var result = new SutProject.Nesting.PaymentValidator().Validate(
@@ -242,7 +242,7 @@ public class RulesClassTests
         Assert.Contains("Card, Cash, Transfer", error.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void EnumDefined_AcceptsEveryDeclaredMember()
     {
         foreach (var method in Enum.GetValues<SutProject.Nesting.PaymentMethod>())
@@ -259,7 +259,7 @@ public class RulesClassTests
     /// A combination equals no declared member, so membership would reject what the type exists to
     /// express. The test is whether any bit outside the declared ones is set.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EnumDefined_OnFlags_AcceptsACombinationAndRejectsAnUndeclaredBit()
     {
         var combination = new SutProject.Nesting.Payment
@@ -279,7 +279,7 @@ public class RulesClassTests
     }
 
     /// <summary>Absent is not undefined: [EnumDefined] does not imply [Required].</summary>
-    [Fact]
+    [VerifyTest]
     public void EnumDefined_OnANullable_AcceptsNullAndChecksAValue()
     {
         Assert.True(

@@ -24,7 +24,7 @@ namespace SutProject.Tests;
 /// <c>MakeGenericType</c>, which is the thing this library exists to avoid.
 /// </para>
 /// </remarks>
-public class NestedCompositionTests
+public partial class NestedCompositionTests
 {
     /// <remarks>
     /// Note the field name. Address.PostalCode carries [JsonPropertyName("postal_code")], so the
@@ -75,7 +75,7 @@ public class NestedCompositionTests
             Toys = [new Toy { Name = "ball" }],
         };
 
-    [Fact]
+    [VerifyTest]
     public void RegisteredValidatorForANestedObject_Runs()
     {
         using var provider = Provider();
@@ -88,7 +88,7 @@ public class NestedCompositionTests
         Assert.Equal("blocked", error.Code);
     }
 
-    [Fact]
+    [VerifyTest]
     public void RegisteredValidatorForACollectionElement_RunsAndIsIndexed()
     {
         using var provider = Provider();
@@ -106,7 +106,7 @@ public class NestedCompositionTests
         Assert.Equal("recalled", error.Code);
     }
 
-    [Fact]
+    [VerifyTest]
     public void GeneratedNestedValidatorDoesNotRunTwice()
     {
         // The generated validator is registered in the container as well as being reachable
@@ -121,7 +121,7 @@ public class NestedCompositionTests
         Assert.Equal(ValidationCodes.Required, error.Code);
     }
 
-    [Fact]
+    [VerifyTest]
     public void GeneratedAndRegisteredNestedErrors_BothSurvive()
     {
         using var provider = Provider();
@@ -141,7 +141,7 @@ public class NestedCompositionTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void CleanValue_StaysCleanWithCompositionOn()
     {
         using var provider = Provider();
@@ -149,7 +149,7 @@ public class NestedCompositionTests
         Assert.True(Runner(provider).Validate(Valid()).IsValid);
     }
 
-    [Fact]
+    [VerifyTest]
     public void InstanceCall_IsUnaffectedBecauseItHasNoProvider()
     {
         // The no-container path must keep working exactly as before: Services is null, the resolve
@@ -163,7 +163,7 @@ public class NestedCompositionTests
         Assert.Empty(new PetValidator().Validate(pet).Errors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void RunnerConstructedByHandWithoutAProvider_RunsGeneratedValidatorsOnly()
     {
         // What a unit test does. Composition is a property of having been resolved from a scope.
@@ -181,7 +181,7 @@ public class NestedCompositionTests
     /// looked like it was working. The usual cause is models in a second assembly whose
     /// <c>AddXValidators()</c> was never called.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void NestedValidator_NotRegistered_FallsBackRatherThanSkipping()
     {
         var validator = new SutProject.Nesting.CatalogValidator(
@@ -200,7 +200,7 @@ public class NestedCompositionTests
     }
 
     /// <summary>The registered case is unaffected: an injected validator still wins.</summary>
-    [Fact]
+    [VerifyTest]
     public void NestedValidator_Registered_StillComposes()
     {
         var services = new ServiceCollection();

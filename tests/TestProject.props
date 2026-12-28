@@ -1,0 +1,19 @@
+<Project>
+
+    <!--
+        What every test project under tests/ and integ-tests/ shares. VerificationGlue.Tests makes
+        the project a Microsoft.Testing.Platform application and runs it. The checks stay on xunit's
+        Assert through xunit.v3.assert, which holds Assert without the xunit runner. Test projects
+        target net10.0 only; the shipped libraries keep LibraryTargetFrameworks.
+    -->
+    <ItemGroup>
+        <PackageReference Include="VerificationGlue.Tests" Version="1.0.1"/>
+        <PackageReference Include="xunit.v3.assert" Version="3.2.2"/>
+        <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <Using Include="VerificationGlue.Tests"/>
+    </ItemGroup>
+
+</Project>

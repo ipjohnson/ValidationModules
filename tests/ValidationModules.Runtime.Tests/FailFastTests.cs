@@ -19,7 +19,7 @@ namespace ValidationModules.Runtime.Tests;
 /// Real generated validators are covered by the integ-tests' own fail-fast suite.
 /// </para>
 /// </remarks>
-public class FailFastTests
+public partial class FailFastTests
 {
     private sealed record Order
     {
@@ -103,11 +103,11 @@ public class FailFastTests
 
     // -- the mode itself -------------------------------------------------------------------------
 
-    [Fact]
+    [VerifyTest]
     public void CollectAll_IsTheDefault() =>
         Assert.Equal(ValidationStopMode.CollectAll, new ValidationErrorCollector().StopMode);
 
-    [Fact]
+    [VerifyTest]
     public void CollectAll_ReportsEveryFailure()
     {
         var result = Run(new Order(), ValidationStopMode.CollectAll);
@@ -115,7 +115,7 @@ public class FailFastTests
         Assert.Equal(2, result.Errors.Count);
     }
 
-    [Fact]
+    [VerifyTest]
     public void StopOnFirstError_ReportsOnlyTheFirst()
     {
         var result = Run(new Order(), ValidationStopMode.StopOnFirstError);
@@ -126,7 +126,8 @@ public class FailFastTests
     /// <summary>
     /// The one that separates this from filtering a full result: the second rule never ran.
     /// </summary>
-    [Fact]
+    [VerifyTest]
+    [Resource("FailFastTests._evaluated")]
     public void StopOnFirstError_DoesNotEvaluateLaterRules()
     {
         _evaluated = 0;
@@ -141,7 +142,8 @@ public class FailFastTests
         Assert.Equal(1, _evaluated);
     }
 
-    [Fact]
+    [VerifyTest]
+    [Resource("FailFastTests._evaluated")]
     public void CollectAll_EvaluatesLaterRules()
     {
         _evaluated = 0;
@@ -187,7 +189,7 @@ public class FailFastTests
     // -- descent ---------------------------------------------------------------------------------
 
     /// <summary>A nested failure stops the parent, which is what makes the tree walk cheap.</summary>
-    [Fact]
+    [VerifyTest]
     public void StopOnFirstError_StopsDescendingAfterANestedFailure()
     {
         var order = new Order
@@ -207,7 +209,7 @@ public class FailFastTests
     /// <summary>
     /// A warning does not make a value invalid, so stopping on one would hide the error behind it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AWarning_DoesNotStopThePass()
     {
         var collector = new ValidationErrorCollector
@@ -223,7 +225,7 @@ public class FailFastTests
         Assert.True(afterError.ShouldStop);
     }
 
-    [Fact]
+    [VerifyTest]
     public void CollectAll_NeverStops()
     {
         var context = new ValidationContext(new ValidationErrorCollector());
@@ -233,7 +235,7 @@ public class FailFastTests
 
     // -- Reset keeps the mode, as it keeps PathMode and Services ---------------------------------
 
-    [Fact]
+    [VerifyTest]
     public void Reset_KeepsTheStopMode()
     {
         var collector = new ValidationErrorCollector
@@ -249,7 +251,7 @@ public class FailFastTests
 
     // -- the entry point -------------------------------------------------------------------------
 
-    [Fact]
+    [VerifyTest]
     public void ValidateFirst_ReturnsAtMostOneError()
     {
         var result = OrderValidator.Instance.ValidateFirst(new Order());
@@ -257,7 +259,7 @@ public class FailFastTests
         Assert.Single(result.Errors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ValidateFirst_OnAValidValue_IsValid()
     {
         var order = new Order
@@ -282,7 +284,7 @@ public class FailFastTests
     /// error. The same covers a hand-written rule that discards its flow, and an
     /// <see cref="IAsyncValidatorFor{T}"/>, neither of which the emitter controls.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void StopOnFirstError_HoldsForAValidatorThatIgnoresTheFlow()
     {
         var collector = new ValidationErrorCollector
@@ -295,7 +297,7 @@ public class FailFastTests
         Assert.Equal("a", Assert.Single(collector.ToResult().Errors).Field);
     }
 
-    [Fact]
+    [VerifyTest]
     public void CollectAll_ForTheSameValidator_ReportsAll()
     {
         var collector = new ValidationErrorCollector();
@@ -306,7 +308,7 @@ public class FailFastTests
     }
 
     /// <summary>A warning before the failure is kept; it is not what closes the pass.</summary>
-    [Fact]
+    [VerifyTest]
     public void StopOnFirstError_KeepsAWarningRecordedBeforeTheFailure()
     {
         var collector = new ValidationErrorCollector
@@ -338,14 +340,14 @@ public class FailFastTests
 
     // -- ValidationFlow --------------------------------------------------------------------------
 
-    [Fact]
+    [VerifyTest]
     public void DefaultFlow_Continues()
     {
         Assert.False(default(ValidationFlow).ShouldStop);
         Assert.Equal(ValidationFlow.Continue, default);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Stop_AndContinue_AreDistinct()
     {
         Assert.True(ValidationFlow.Stop.ShouldStop);

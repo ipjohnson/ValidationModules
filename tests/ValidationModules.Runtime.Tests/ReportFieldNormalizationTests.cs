@@ -14,7 +14,7 @@ namespace ValidationModules.Runtime.Tests;
 /// time; hand-written validators are runtime code the generator never sees, so the runtime is the
 /// only place left to normalize.
 /// </remarks>
-public class ReportFieldNormalizationTests
+public partial class ReportFieldNormalizationTests
 {
     private sealed class NamerProvider(IValidationFieldNamer namer) : IServiceProvider
     {
@@ -34,7 +34,7 @@ public class ReportFieldNormalizationTests
         return collector.ToResult();
     }
 
-    [Fact]
+    [VerifyTest]
     public void ABareIdentifier_GoesThroughThePassesNamer()
     {
         var result = Report("DeviceId", CamelCaseFieldNamer.Instance);
@@ -42,7 +42,7 @@ public class ReportFieldNormalizationTests
         Assert.Equal("deviceId", Assert.Single(result.Errors).Field);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheNamerIsThePolicyTheProjectChose_NotAHardCodedCase()
     {
         var result = Report("DeviceId", SnakeCaseFieldNamer.Instance);
@@ -50,7 +50,7 @@ public class ReportFieldNormalizationTests
         Assert.Equal("device_id", Assert.Single(result.Errors).Field);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnIndexedField_IsAlreadyShapedAndPassesVerbatim()
     {
         var result = Report("steps[0]", CamelCaseFieldNamer.Instance);
@@ -58,7 +58,7 @@ public class ReportFieldNormalizationTests
         Assert.Equal("steps[0]", Assert.Single(result.Errors).Field);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ADottedPath_IsAlreadyShapedAndPassesVerbatim()
     {
         var result = Report("Owner.Name", CamelCaseFieldNamer.Instance);
@@ -66,7 +66,7 @@ public class ReportFieldNormalizationTests
         Assert.Equal("Owner.Name", Assert.Single(result.Errors).Field);
     }
 
-    [Fact]
+    [VerifyTest]
     public void APassWithoutServices_HasNoPolicyToConsultAndKeepsTheFieldVerbatim()
     {
         // A PascalCase project validating outside DI would otherwise have its correct CLR-name
@@ -76,7 +76,7 @@ public class ReportFieldNormalizationTests
         Assert.Equal("DeviceId", Assert.Single(result.Errors).Field);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheStructuredOverload_NormalizesTheSameWay()
     {
         var collector = new ValidationErrorCollector(
@@ -94,7 +94,7 @@ public class ReportFieldNormalizationTests
         Assert.Equal("deviceId", Assert.Single(collector.ToResult().Errors).Field);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AResolvedContext_ReportsTheFieldAsGiven()
     {
         // What generated validators report through. [JsonPropertyName("GivenName")] was resolved
@@ -119,7 +119,7 @@ public class ReportFieldNormalizationTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ADescentFromAResolvedContext_IsNormalizedAgain()
     {
         // A nested property may be validated by a hand-written validator, and its nameof(...) is
@@ -134,7 +134,7 @@ public class ReportFieldNormalizationTests
         Assert.Equal("order.deviceId", Assert.Single(collector.ToResult().Errors).Field);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AResolvedContextTurnedBackOff_NormalizesAgain()
     {
         var collector = new ValidationErrorCollector(
@@ -149,7 +149,7 @@ public class ReportFieldNormalizationTests
         Assert.Equal("deviceId", Assert.Single(collector.ToResult().Errors).Field);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ANestedReport_NormalizesTheFieldButNotThePathAbove()
     {
         var collector = new ValidationErrorCollector(

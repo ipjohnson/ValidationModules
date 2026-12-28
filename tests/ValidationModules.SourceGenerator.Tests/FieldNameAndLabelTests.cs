@@ -8,7 +8,7 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// <c>[Display(Name)]</c> labels the message and nothing else, and a name resolved here reaches
 /// the error without a second trip through the runtime's field namer.
 /// </summary>
-public class FieldNameAndLabelTests
+public partial class FieldNameAndLabelTests
 {
     private static GeneratorHarness.Result Run(string source)
     {
@@ -22,7 +22,7 @@ public class FieldNameAndLabelTests
     private static string Validator(GeneratorHarness.Result result, string name) =>
         result.Sources.Single(pair => pair.Key.EndsWith($".{name}Validator.g.cs")).Value;
 
-    [Fact]
+    [VerifyTest]
     public void ADisplayName_LabelsTheMessage_AndTheFieldStaysTheWireName()
     {
         var result = Run(
@@ -55,7 +55,7 @@ public class FieldNameAndLabelTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void JsonPropertyName_NamesTheField_WhicheverAttributeComesFirst()
     {
         var result = Run(
@@ -79,7 +79,7 @@ public class FieldNameAndLabelTests
         Assert.Contains("DisplayName = \"Given name\"", emitted);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnAuthoredMessage_NamesTheFieldByItsLabel()
     {
         var result = Run(
@@ -102,7 +102,7 @@ public class FieldNameAndLabelTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AResourceMessage_CarriesTheDataAnnotationsDisplayName()
     {
         // A resx template's {0} was written against the display name, which is the
@@ -134,7 +134,7 @@ public class FieldNameAndLabelTests
         Assert.Contains("DataAnnotationsHoles = true, DisplayName = \"First name\"", emitted);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ARulesClassRule_NamesTheFieldByPolicy_AndHoistsItsLabel()
     {
         var result = Run(
@@ -179,7 +179,7 @@ public class FieldNameAndLabelTests
         Assert.Contains("ValidationContextExtensions.ReportRequired(ctx, \"carrier\")", region);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheGeneratedValidator_ReportsThroughAContextWithResolvedFieldNames()
     {
         var result = Run(
@@ -203,7 +203,7 @@ public class FieldNameAndLabelTests
         Assert.Contains("var ctx = context.WithResolvedFieldNames();", emitted);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnAppliedRule_GetsTheContextTheValidatorWasGiven()
     {
         // An Apply method is hand-written, so its nameof(...) fields still go through the namer.
@@ -234,7 +234,7 @@ public class FieldNameAndLabelTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AFacetFromTheContainer_GetsAnOrdinaryContext()
     {
         // The container may hand back a hand-written validator for the facet.
@@ -279,7 +279,7 @@ public class FieldNameAndLabelTests
         Assert.Contains("facet0[vi0].Validate(ref facet0Context, x)", region);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AValidatableObject_SpellsMemberNamesWithTheResolvedFieldNames()
     {
         var result = Run(
@@ -320,7 +320,7 @@ public class FieldNameAndLabelTests
         Assert.Contains("ValidateObject(ref ctx, value, _memberFieldNames)", emitted);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ACustomValidationMethod_SpellsMemberNamesWithTheResolvedFieldNames()
     {
         var result = Run(
@@ -346,7 +346,7 @@ public class FieldNameAndLabelTests
         Assert.Contains("\"family_name\", _memberFieldNames)", emitted);
     }
 
-    [Fact]
+    [VerifyTest]
     public void WithoutAJsonName_TheBridgeKeepsThePolicysNamer()
     {
         var result = Run(
@@ -376,7 +376,7 @@ public class FieldNameAndLabelTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnEnsureMessage_NamesMembersByTheirFieldNames_AndTheCodeKeepsThePolicysSpelling()
     {
         var result = Run(
@@ -416,7 +416,7 @@ public class FieldNameAndLabelTests
         Assert.Contains("'startDate < endDate.'", derived);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnEnsureMessage_WalksAModelPath_AndLeavesFrameworkMembersAsWritten()
     {
         var result = Run(

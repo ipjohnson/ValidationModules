@@ -20,7 +20,7 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// <c>DependencyRegistry&lt;T&gt;</c>, which the harness compilation has no reference for.
 /// </para>
 /// </remarks>
-public class EntryPointRegistrationTests
+public partial class EntryPointRegistrationTests
 {
     private const string DependencyModuleAttribute = """
         namespace DependencyModules.Runtime.Attributes {
@@ -58,7 +58,7 @@ public class EntryPointRegistrationTests
     private static string WithModule(string declaration, string attributeSource) =>
         attributeSource + "\n" + ConstrainedType + "\nnamespace App {\n" + declaration + "\n}\n";
 
-    [Fact]
+    [VerifyTest]
     public void ADependencyModule_GetsAPartialThatAddsToItsRegistry()
     {
         // The whole fix, in one golden file: a partial of the entry point rather than a sibling
@@ -73,7 +73,7 @@ public class EntryPointRegistrationTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AHardenedModule_GetsTheSamePartial()
     {
         // A Hardened application carries [HardenedModule] and no [DependencyModule] of its own:
@@ -93,7 +93,7 @@ public class EntryPointRegistrationTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheRegisteredMethodCallsTheExtensionRatherThanRepeatingTheRegistrations()
     {
         // One body, two wrappers. The partial is a single call into the extension, so the branch
@@ -120,7 +120,7 @@ public class EntryPointRegistrationTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheFieldCarriesDynamicDependency()
     {
         // A field initializer is the only thing referencing the method, and a trimmer that removes
@@ -136,7 +136,7 @@ public class EntryPointRegistrationTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ThePartialStatesNoAccessibility()
     {
         // A part that states one has to agree with every other part that does, so `public partial`
@@ -152,7 +152,7 @@ public class EntryPointRegistrationTests
         Assert.DoesNotContain("public partial class ApplicationModule", source);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ARecordModule_IsCompletedAsARecord()
     {
         // CSharpAuthor has no record class, so a `partial class` here against a record module is
@@ -168,7 +168,7 @@ public class EntryPointRegistrationTests
         Assert.DoesNotContain("partial class ApplicationModule", source);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ARecordStructModule_IsNotTreatedAsAnEntryPoint()
     {
         // A struct cannot be completed by the class this emits. Nothing is registered into it, so
@@ -184,7 +184,7 @@ public class EntryPointRegistrationTests
         Assert.DoesNotContain("DependencyRegistry<", source);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ANonPartialModule_IsSkipped()
     {
         // A second declaration of a non-partial class is CS0260. DependencyModules reports the
@@ -199,7 +199,7 @@ public class EntryPointRegistrationTests
         Assert.DoesNotContain("DependencyRegistry<", source);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AModuleNestedInAnotherType_IsSkipped()
     {
         // A namespace-level partial cannot complete a nested type; it declares a second, detached
@@ -214,7 +214,7 @@ public class EntryPointRegistrationTests
         Assert.DoesNotContain("DependencyRegistry<", source);
     }
 
-    [Fact]
+    [VerifyTest]
     public void WithNoEntryPoint_TheSiblingModuleIsStillEmitted()
     {
         // A library of validated types compiled on its own has nothing to register into. The
@@ -226,7 +226,7 @@ public class EntryPointRegistrationTests
         Assert.DoesNotContain("DependencyRegistry<", source);
     }
 
-    [Fact]
+    [VerifyTest]
     public void WithAnEntryPoint_TheSiblingModuleIsNotEmitted()
     {
         // Both would register the same validators, and the extension is deliberately not
@@ -242,7 +242,7 @@ public class EntryPointRegistrationTests
         Assert.DoesNotContain("IDependencyModule", source);
     }
 
-    [Fact]
+    [VerifyTest]
     public void OnePartialDeclaredTwice_RegistersOnce()
     {
         // Every declaration of a partial type reaches the syntax provider, and each answers with
@@ -258,7 +258,7 @@ public class EntryPointRegistrationTests
         Assert.Equal(1, source.Split("DependencyRegistry<").Length - 1);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TwoEntryPoints_AreBothRegisteredInto()
     {
         // Two entry points are two applications composed from the same source, and this
@@ -276,7 +276,7 @@ public class EntryPointRegistrationTests
         Assert.Contains("DependencyRegistry<global::App.SecondApp>", source);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TwoEntryPoints_ReportVM6001NamingThem()
     {
         // Far more often a leftover, a copy-paste or an attribute on the wrong class than a
@@ -295,7 +295,7 @@ public class EntryPointRegistrationTests
         Assert.Contains("App.FirstModule, App.SecondApp", diagnostic.GetMessage());
     }
 
-    [Fact]
+    [VerifyTest]
     public void OneEntryPoint_ReportsNothing()
     {
         var result = GeneratorHarness.Run(
@@ -309,7 +309,7 @@ public class EntryPointRegistrationTests
         Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM6001");
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheServiceCollectionBranch_RegistersIntoNoEntryPointAtAll()
     {
         // The escape hatch stays an escape hatch: a project that asked for the extension alone
@@ -329,7 +329,7 @@ public class EntryPointRegistrationTests
         Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM6001");
     }
 
-    [Fact]
+    [VerifyTest]
     public void AModuleInTheGlobalNamespace_IsRegisteredInto()
     {
         // No namespace block to sit in, so the partial goes straight into the file.

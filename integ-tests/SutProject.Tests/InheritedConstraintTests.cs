@@ -12,9 +12,9 @@ namespace SutProject.Tests;
 /// The counts are the point. Each of these used to report exactly one error - whatever the
 /// most-derived type declared for itself - and pass everything the base said, on a clean build.
 /// </remarks>
-public class InheritedConstraintTests
+public partial class InheritedConstraintTests
 {
-    [Fact]
+    [VerifyTest]
     public void BaseClassConstraints_AreEnforcedOnTheDerivedType()
     {
         var errors = new CreateOrderValidator().Validate(new CreateOrder()).Errors;
@@ -22,7 +22,7 @@ public class InheritedConstraintTests
         Assert.Equal(["correlationId", "tenantId", "sku"], errors.Select(error => error.Field));
     }
 
-    [Fact]
+    [VerifyTest]
     public void InterfaceConstraints_AreEnforcedOnTheImplementingType()
     {
         var errors = new DocumentValidator().Validate(new Document()).Errors;
@@ -30,7 +30,7 @@ public class InheritedConstraintTests
         Assert.Equal(["title", "modifiedBy"], errors.Select(error => error.Field));
     }
 
-    [Fact]
+    [VerifyTest]
     public void PlainClassHierarchy_EnforcesBothLevels()
     {
         var errors = new DerivedDtoValidator().Validate(new DerivedDto()).Errors;
@@ -38,7 +38,7 @@ public class InheritedConstraintTests
         Assert.Equal(["a", "b"], errors.Select(error => error.Field));
     }
 
-    [Fact]
+    [VerifyTest]
     public void DerivedTypeAddingNothing_StillValidatesWhatItInherited()
     {
         var errors = new PingValidator().Validate(new Ping()).Errors;
@@ -49,7 +49,7 @@ public class InheritedConstraintTests
     /// <summary>
     /// An interface's constraint and the implementer's own both apply to the same field.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void InterfaceAndImplementerConstraints_BothApply()
     {
         var validator = new EnvelopeValidator();
@@ -71,7 +71,7 @@ public class InheritedConstraintTests
     /// Inherited fields report before the type's own, which is the order the two declarations read
     /// in and what §4.2 guarantees.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void InheritedFields_ReportBeforeTheTypesOwn()
     {
         var errors = new CreateOrderValidator().Validate(new CreateOrder()).Errors;
@@ -80,7 +80,7 @@ public class InheritedConstraintTests
         Assert.Equal("sku", errors[^1].Field);
     }
 
-    [Fact]
+    [VerifyTest]
     public void IsValid_AgreesWithValidateOnInheritedConstraints()
     {
         var validator = new CreateOrderValidator();

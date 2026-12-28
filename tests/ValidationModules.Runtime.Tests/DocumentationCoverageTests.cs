@@ -22,7 +22,7 @@ namespace ValidationModules.Runtime.Tests;
 /// only shrink truthfully.
 /// </para>
 /// </remarks>
-public class DocumentationCoverageTests
+public partial class DocumentationCoverageTests
 {
     /// <summary>
     /// Types deliberately not named in the documentation, and why. Reaching for this file to add
@@ -53,7 +53,7 @@ public class DocumentationCoverageTests
 
     // ---- W0.1: every public type is named somewhere ---------------------------------------
 
-    [Fact]
+    [VerifyTest]
     public void EveryPublicType_IsNamedSomewhereInTheDocumentation()
     {
         var documentation = DocumentationText();
@@ -83,7 +83,7 @@ public class DocumentationCoverageTests
     /// The allow-list can only shrink truthfully: an entry that gains a mention, or whose type
     /// leaves the API, is stale and fails here rather than lingering as a silent exemption.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheAllowList_CarriesNoStaleEntries()
     {
         var documentation = DocumentationText();
@@ -115,7 +115,7 @@ public class DocumentationCoverageTests
     /// is what makes that sentence stay true: a heading per concrete constraint attribute, in the
     /// bracketed form a reader would type.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EveryConstraintAttribute_HasItsSectionInTheAttributesReference()
     {
         var reference = File.ReadAllText(Path.Combine(WebsiteRoot, "reference", "attributes.md"));
@@ -144,7 +144,7 @@ public class DocumentationCoverageTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void EveryValidationCode_AppearsInTheCodesReference()
     {
         var reference = File.ReadAllText(Path.Combine(WebsiteRoot, "reference", "codes.md"));

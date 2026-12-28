@@ -14,7 +14,7 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// the other type's interface as CS0311. The same held for a rules class's companion, a fragment
 /// container and the <c>IDynamicValidator</c> adapter.
 /// </remarks>
-public class NestedTypeNameTests
+public partial class NestedTypeNameTests
 {
     private const string TwoNestedItems = """
         using ValidationModules.Constraints;
@@ -34,7 +34,7 @@ public class NestedTypeNameTests
         }
         """;
 
-    [Fact]
+    [VerifyTest]
     public void TwoNestedTypesWithOneName_EachGetsAValidatorNamedForItsContainer()
     {
         var result = GeneratorHarness.Run(TwoNestedItems);
@@ -51,7 +51,7 @@ public class NestedTypeNameTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void TwoNestedTypesWithOneName_AreRegisteredEachAgainstItsOwnType()
     {
         var registration = GeneratorHarness.Run(TwoNestedItems).Sources[
@@ -68,7 +68,7 @@ public class NestedTypeNameTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void DeeperNesting_JoinsEveryContainingType()
     {
         var result = GeneratorHarness.Run(
@@ -89,7 +89,7 @@ public class NestedTypeNameTests
         Assert.Contains("Outer_Middle_InnerValidator.g.cs", result.Sources.Keys);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ATopLevelType_KeepsItsName()
     {
         var result = GeneratorHarness.Run(
@@ -109,7 +109,7 @@ public class NestedTypeNameTests
     /// A descent names the nested type's validator as its standalone fallback, and a compile-time
     /// dispatch holds one field per subtype validator, so both have to use the nested name.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void DescentsAndDispatch_NameTheNestedValidator()
     {
         var result = GeneratorHarness.Run(
@@ -158,7 +158,7 @@ public class NestedTypeNameTests
     /// The <c>IDynamicValidator</c> adapter takes the nested name too. The message a runtime descent
     /// throws still names the owning type as it is written, <c>Invoice.Item</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void RuntimeDispatch_GivesEachNestedTypeItsOwnAdapter()
     {
         var result = GeneratorHarness.Run(
@@ -200,7 +200,7 @@ public class NestedTypeNameTests
     /// A rules class's region is emitted into a companion named after the rules class, so two nested
     /// rules classes that share a name collided in the same way.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void NestedRulesClassesWithOneName_EachGetACompanion()
     {
         var result = GeneratorHarness.Run(
@@ -233,7 +233,7 @@ public class NestedTypeNameTests
         Assert.Contains("Shop.Invoice_Rules_Rules.g.cs", result.Sources.Keys);
     }
 
-    [Fact]
+    [VerifyTest]
     public void NestedFragmentContainersWithOneName_EachGetAContainer()
     {
         var result = GeneratorHarness.Run(
@@ -274,7 +274,7 @@ public class NestedTypeNameTests
         Assert.Contains("Shop.Invoice_Shared_Fragments.g.cs", result.Sources.Keys);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ANestedFacet_IsReachedByItsNestedValidatorName()
     {
         var result = GeneratorHarness.Run(
@@ -317,7 +317,7 @@ public class NestedTypeNameTests
     /// <c>Order.Item</c> still share a name. That is reported naming both types, rather than as
     /// VM5002 from a duplicate hint name.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ATopLevelTypeSpelledLikeANestedOne_IsVM1013NamingBoth()
     {
         var result = GeneratorHarness.Run(
@@ -351,7 +351,7 @@ public class NestedTypeNameTests
     /// would name a class that does not exist. It is left out with them, and VM1013 is the only
     /// error.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AValidatorThatNestsACollidingType_IsLeftOutWithIt()
     {
         var result = GeneratorHarness.Run(
@@ -396,7 +396,7 @@ public class NestedTypeNameTests
     /// <c>AddSource</c> threw outside the VM5002 handler, so Roslyn reported CS8785 and dropped every
     /// generated file, <c>Pet</c>'s validator included.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ATopLevelRulesClassSpelledLikeANestedOne_IsVM1013NamingBoth()
     {
         var result = GeneratorHarness.Run(
@@ -443,7 +443,7 @@ public class NestedTypeNameTests
     /// <c>AddSource</c> refused the second file, which failed the build as VM5002, and a companion
     /// that called it failed with CS0117.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ATopLevelFragmentClassSpelledLikeANestedOne_IsVM1013NamingBoth()
     {
         var result = GeneratorHarness.Run(

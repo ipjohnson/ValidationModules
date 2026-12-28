@@ -13,7 +13,7 @@ namespace MessagesDemo.Tests;
 /// one key because it landed later in the additional-files order, and the files in <c>Codes/</c>
 /// translate <c>date_order</c>, which no shipped pack carries.
 /// </summary>
-public class LanguagePackTests
+public partial class LanguagePackTests
 {
     private static readonly Reservation Invalid = new()
     {
@@ -55,7 +55,7 @@ public class LanguagePackTests
         }
     }
 
-    [Fact]
+    [VerifyTest]
     public void French_TranslatesEveryShape_AndTheOverrideWinsItsOneKey()
     {
         var messages = MessagesUnder("fr");
@@ -70,7 +70,7 @@ public class LanguagePackTests
         Assert.Equal("la date de fin doit suivre la date de début.", messages["end"]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void RegionalCulture_FallsBackToItsParentPack()
     {
         var messages = MessagesUnder("fr-CA");
@@ -78,7 +78,7 @@ public class LanguagePackTests
         Assert.Equal("partySize doit être compris entre 1 et 8.", messages["partySize"]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void UnpackedCulture_KeepsTheDefaultRender()
     {
         var messages = MessagesUnder("it");
@@ -87,12 +87,12 @@ public class LanguagePackTests
         Assert.Equal("partySize must be between 1 and 8.", messages["partySize"]);
     }
 
-    [Theory]
-    [InlineData("es", "partySize", "partySize debe estar entre 1 y 8.")]
-    [InlineData("de", "partySize", "partySize muss zwischen 1 und 8 liegen.")]
-    [InlineData("zh", "partySize", "partySize必须介于1和8之间。")]
-    [InlineData("ja", "partySize", "partySizeは1から8の範囲で入力してください。")]
-    [InlineData("zh-CN", "code", "code的格式不正确。")]
+    [VerifyTest]
+    [Row("es", "partySize", "partySize debe estar entre 1 y 8.")]
+    [Row("de", "partySize", "partySize muss zwischen 1 und 8 liegen.")]
+    [Row("zh", "partySize", "partySize必须介于1和8之间。")]
+    [Row("ja", "partySize", "partySizeは1から8の範囲で入力してください。")]
+    [Row("zh-CN", "code", "code的格式不正确。")]
     public void EveryShippedLanguage_RendersFromItsPack(
         string culture,
         string field,
@@ -106,12 +106,12 @@ public class LanguagePackTests
     /// <c>date_order</c> is this application's code, so the application translates it, in files of
     /// its own layered over the shipped packs. The shipped packs carry library keys only.
     /// </summary>
-    [Theory]
-    [InlineData("de", "das Enddatum darf nicht vor dem Startdatum liegen.")]
-    [InlineData("es", "la fecha final debe ser posterior a la inicial.")]
-    [InlineData("fr", "la date de fin doit suivre la date de début.")]
-    [InlineData("ja", "終了日は開始日より後にしてください。")]
-    [InlineData("zh-CN", "结束日期不能早于开始日期。")]
+    [VerifyTest]
+    [Row("de", "das Enddatum darf nicht vor dem Startdatum liegen.")]
+    [Row("es", "la fecha final debe ser posterior a la inicial.")]
+    [Row("fr", "la date de fin doit suivre la date de début.")]
+    [Row("ja", "終了日は開始日より後にしてください。")]
+    [Row("zh-CN", "结束日期不能早于开始日期。")]
     public void TheApplicationsOwnCode_IsTranslatedByItsOwnFiles(string culture, string expected)
     {
         Assert.Equal(expected, MessagesUnder(culture)["end"]);
@@ -122,10 +122,10 @@ public class LanguagePackTests
     /// The shipped templates for these three codes need an argument, so the error keeps its own
     /// sentence rather than rendering the pack's with a literal <c>{0}</c> in it.
     /// </summary>
-    [Theory]
-    [InlineData(ValidationCodes.Enum)]
-    [InlineData(ValidationCodes.MultipleOf)]
-    [InlineData(ValidationCodes.FileExtension)]
+    [VerifyTest]
+    [Row(ValidationCodes.Enum)]
+    [Row(ValidationCodes.MultipleOf)]
+    [Row(ValidationCodes.FileExtension)]
     public void AFinishedMessage_IsNotReplacedByATemplateNeedingAnArgument(string code)
     {
         using var services = Services();
@@ -146,7 +146,7 @@ public class LanguagePackTests
         }
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheFormatter_IsTryAdded_SoAnAppsOwnStillWins()
     {
         var services = new ServiceCollection();
@@ -173,7 +173,7 @@ public class LanguagePackTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ValidationCodes_AreUntouchedByAnyOfThis()
     {
         using var services = Services();

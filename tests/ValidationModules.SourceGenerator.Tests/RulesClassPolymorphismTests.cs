@@ -19,7 +19,7 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// These check what is written and that it compiles. <c>SutProject</c> runs the same shapes.
 /// </para>
 /// </remarks>
-public class RulesClassPolymorphismTests
+public partial class RulesClassPolymorphismTests
 {
     private const string Animals = """
         public class Animal {
@@ -79,13 +79,13 @@ public class RulesClassPolymorphismTests
 
     // -- CompileTime ----------------------------------------------------------------------------
 
-    [Theory]
-    [InlineData(
+    [VerifyTest]
+    [Row(
         "rules.Nested(x.Pet, Polymorphism.CompileTime);",
         "DescendPetCompileTime",
         "validator.DescendPetCompileTime(ref ctx0, nested0).ShouldStop"
     )]
-    [InlineData(
+    [Row(
         "rules.Each(x.Pets, Polymorphism.CompileTime);",
         "DescendPetsCompileTime",
         "validator.DescendPetsCompileTime(ref elementCtx0, element0).ShouldStop"
@@ -130,7 +130,7 @@ public class RulesClassPolymorphismTests
     /// <summary>
     /// A subtype's validator is one field on the validator, however many descents dispatch to it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void DescentsDispatchingToOneSubtype_ShareItsField()
     {
         var (validator, region) = Clean(
@@ -149,14 +149,14 @@ public class RulesClassPolymorphismTests
 
     // -- Runtime --------------------------------------------------------------------------------
 
-    [Theory]
-    [InlineData(
+    [VerifyTest]
+    [Row(
         "rules.Nested(x.Pet, Polymorphism.Runtime);",
         "DescendPetRuntime",
         "\"pet\"",
         "validator.DescendPetRuntime(ref ctx0, nested0).ShouldStop"
     )]
-    [InlineData(
+    [Row(
         "rules.Each(x.Pets, Polymorphism.Runtime);",
         "DescendPetsRuntime",
         "\"pets\"",
@@ -201,10 +201,10 @@ public class RulesClassPolymorphismTests
     /// <c>DeclaredOnly</c> is the default, so passing it writes what omitting it writes. Only
     /// VM3111 tells the two apart.
     /// </summary>
-    [Theory]
-    [InlineData("rules.Nested(x.Pet);", "rules.Nested(x.Pet, Polymorphism.DeclaredOnly);")]
-    [InlineData("rules.Each(x.Pets);", "rules.Each(x.Pets, Polymorphism.DeclaredOnly);")]
-    [InlineData(
+    [VerifyTest]
+    [Row("rules.Nested(x.Pet);", "rules.Nested(x.Pet, Polymorphism.DeclaredOnly);")]
+    [Row("rules.Each(x.Pets);", "rules.Each(x.Pets, Polymorphism.DeclaredOnly);")]
+    [Row(
         "rules.Require(x.Pet).Nested();",
         "rules.Require(x.Pet).Nested(Polymorphism.DeclaredOnly);"
     )]
@@ -226,13 +226,13 @@ public class RulesClassPolymorphismTests
     /// The chained forms take the mode too, and a failed <c>Require</c> earlier in the chain still
     /// skips the descent.
     /// </summary>
-    [Theory]
-    [InlineData(
+    [VerifyTest]
+    [Row(
         "rules.Require(x.Pet).Nested(Polymorphism.CompileTime);",
         "if (!missingPet && x.Pet is { } nested0)",
         "validator.DescendPetCompileTime(ref ctx0, nested0)"
     )]
-    [InlineData(
+    [Row(
         "rules.Count(x.Pets, 1, 5).Each(Polymorphism.Runtime);",
         "if (x.Pets is not null && (x.Pets.Count < 1 || x.Pets.Count > 5)",
         "validator.DescendPetsRuntime(ref elementCtx0, element0)"
@@ -249,7 +249,7 @@ public class RulesClassPolymorphismTests
     /// Each descent keeps the mode it passed, so two into one property can differ. Every mode gets
     /// its own method, and a <c>DeclaredOnly</c> descent still walks the injected array.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void DescentsIntoOnePropertyWithDifferentModes_EachDispatchAsTheyAsk()
     {
         var (validator, region) = Clean(
@@ -282,13 +282,13 @@ public class RulesClassPolymorphismTests
     /// The region transcribes the body's own parameters and locals, so the parameter holding the
     /// validator takes a name the body does not use.
     /// </summary>
-    [Theory]
-    [InlineData(
+    [VerifyTest]
+    [Row(
         "Owner validator",
         "var validator1 = 1; rules.Ensure(validator1 > 0, field: \"one\"); rules.Nested(validator.Pet, Polymorphism.CompileTime);",
         "validator2"
     )]
-    [InlineData(
+    [Row(
         "Owner x",
         "var validator = x.Strict; rules.Ensure(validator || x.Pet is null); rules.Nested(x.Pet, Polymorphism.CompileTime);",
         "validator1"
@@ -331,11 +331,11 @@ public class RulesClassPolymorphismTests
     /// The region names the validator's type for the parameter it is passed, so the name has to
     /// resolve wherever the target is declared and whatever its accessibility.
     /// </summary>
-    [Theory]
-    [InlineData("namespace Sample;", "public", "", "")]
-    [InlineData("", "public", "", "")]
-    [InlineData("namespace Sample;", "internal", "", "")]
-    [InlineData("namespace Sample;", "public", "public static class Outer {", "}")]
+    [VerifyTest]
+    [Row("namespace Sample;", "public", "", "")]
+    [Row("", "public", "", "")]
+    [Row("namespace Sample;", "internal", "", "")]
+    [Row("namespace Sample;", "public", "public static class Outer {", "}")]
     public void TheValidatorParameter_ResolvesWhereverTheTargetIsDeclared(
         string ns,
         string access,
@@ -381,7 +381,7 @@ public class RulesClassPolymorphismTests
     /// The method is the validator's, so <c>ValidationModules_FailFast</c> governs it as it
     /// governs the attribute's descent.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void WithFailFastOff_TheMethodDiscardsTheAnswer()
     {
         var result = Run(
@@ -430,10 +430,13 @@ public class RulesClassPolymorphismTests
     /// A sealed type's runtime type is its declared type, so <c>Runtime</c> on it is a container
     /// lookup for nothing. Reported at the call, where the attribute reports it at the property.
     /// </summary>
-    [Theory]
-    [InlineData("rules.Nested(x.Home, Polymorphism.Runtime)")]
-    [InlineData("rules.Each(x.Homes, Polymorphism.Runtime)")]
-    public void RuntimeOnASealedTarget_IsVM1504AtTheCall(string call)
+    [VerifyTest]
+    [Row("rules.Nested(x.Home, Polymorphism.Runtime)")]
+    [Row("rules.Each(x.Homes, Polymorphism.Runtime)")]
+    public void RuntimeOnASealedTarget_IsVM1504AtTheCall(
+        string call,
+        CancellationToken cancellationToken
+    )
     {
         var result = RunSealed(call);
 
@@ -448,7 +451,7 @@ public class RulesClassPolymorphismTests
         Assert.Equal(
             call,
             diagnostic
-                .Location.SourceTree!.GetText(TestContext.Current.CancellationToken)
+                .Location.SourceTree!.GetText(cancellationToken)
                 .ToString(diagnostic.Location.SourceSpan)
         );
         Assert.Empty(result.CompilationErrors);
@@ -458,7 +461,7 @@ public class RulesClassPolymorphismTests
     /// <c>CompileTime</c> on a sealed type is allowed, as it is on the attribute. There is nothing
     /// to switch over, so the method runs the declared type's validators.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void CompileTimeOnASealedTarget_RunsTheDeclaredTypesValidators()
     {
         var result = RunSealed("rules.Nested(x.Home, Polymorphism.CompileTime)");
@@ -477,7 +480,7 @@ public class RulesClassPolymorphismTests
     /// The mode decides which code is written, so it has to be a constant, as an attribute
     /// argument always is.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AModeThatIsNotAConstant_IsVM3001()
     {
         var result = Run(
@@ -502,7 +505,7 @@ public class RulesClassPolymorphismTests
     /// that validator's class. When the validator is not generated, the region is left out with
     /// it, and the diagnostic that dropped the validator is the only error.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ATargetWithNoValidator_LeavesTheRegionOut_WhenItIsGeneric()
     {
         var result = GeneratorHarness.Run(
@@ -534,7 +537,7 @@ public class RulesClassPolymorphismTests
         Assert.DoesNotContain("Sample.EnvelopeRules_Rules.g.cs", result.Sources.Keys);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ATargetWithNoValidator_LeavesTheRegionOut_WhenItsNameCollides()
     {
         var result = GeneratorHarness.Run(

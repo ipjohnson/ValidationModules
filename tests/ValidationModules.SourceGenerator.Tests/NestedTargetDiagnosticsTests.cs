@@ -12,7 +12,7 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// below are the silent half, because a warning that fires where it should not is worse than one
 /// that never fires at all — the author's only remedy would be to delete a correct attribute.
 /// </remarks>
-public class NestedTargetDiagnosticsTests
+public partial class NestedTargetDiagnosticsTests
 {
     private static string Model(string body) =>
         $$"""
@@ -25,7 +25,7 @@ public class NestedTargetDiagnosticsTests
             {{body}}
             """;
 
-    [Fact]
+    [VerifyTest]
     public void NestedTargetWithNoRules_IsVM1501()
     {
         var result = GeneratorHarness.Run(
@@ -51,16 +51,16 @@ public class NestedTargetDiagnosticsTests
         Assert.Contains("[ValidateNested]", diagnostic.GetMessage());
     }
 
-    [Theory]
-    [InlineData("[System.ComponentModel.DataAnnotations.Display(Name = \"Street\")]")]
-    [InlineData("[System.ComponentModel.DataAnnotations.Key]")]
-    [InlineData(
+    [VerifyTest]
+    [Row("[System.ComponentModel.DataAnnotations.Display(Name = \"Street\")]")]
+    [Row("[System.ComponentModel.DataAnnotations.Key]")]
+    [Row(
         "[System.ComponentModel.DataAnnotations.DataType(System.ComponentModel.DataAnnotations.DataType.Text)]"
     )]
-    [InlineData("[System.ComponentModel.DataAnnotations.Editable(false)]")]
-    [InlineData("[System.ComponentModel.DataAnnotations.ScaffoldColumn(false)]")]
-    [InlineData("[System.ComponentModel.DataAnnotations.Compare(nameof(Other))]")]
-    [InlineData("[System.ComponentModel.DataAnnotations.EnumDataType(typeof(Kind))]")]
+    [Row("[System.ComponentModel.DataAnnotations.Editable(false)]")]
+    [Row("[System.ComponentModel.DataAnnotations.ScaffoldColumn(false)]")]
+    [Row("[System.ComponentModel.DataAnnotations.Compare(nameof(Other))]")]
+    [Row("[System.ComponentModel.DataAnnotations.EnumDataType(typeof(Kind))]")]
     public void NestedTargetWhoseOnlyDataAnnotationsAttributeCompilesToNothing_IsVM1501(
         string attribute
     )
@@ -92,7 +92,7 @@ public class NestedTargetDiagnosticsTests
         Assert.DoesNotContain("AddressValidator", result.Sources["Sample.CustomerValidator.g.cs"]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void NestedTargetWithACompiledDataAnnotationsConstraint_IsSilent()
     {
         var result = GeneratorHarness.Run(
@@ -115,7 +115,7 @@ public class NestedTargetDiagnosticsTests
         Assert.Contains("AddressValidator", result.Sources["Sample.CustomerValidator.g.cs"]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void NestedTargetWithOnlyDataAnnotationsConstraintsUnderIgnore_IsVM1501()
     {
         // Under Ignore the DataAnnotations constraint produces no rule, so Address gets no
@@ -141,7 +141,7 @@ public class NestedTargetDiagnosticsTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void CollectionElementWithNoRules_IsVM1501()
     {
         // The descent reaches the element type, so that is what the message has to name.
@@ -165,7 +165,7 @@ public class NestedTargetDiagnosticsTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void DictionaryValueWithNoRules_IsVM1501()
     {
         var result = GeneratorHarness.Run(
@@ -189,7 +189,7 @@ public class NestedTargetDiagnosticsTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void NestedTargetWithConstraints_IsSilent()
     {
         var result = GeneratorHarness.Run(
@@ -209,7 +209,7 @@ public class NestedTargetDiagnosticsTests
         Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM1501");
     }
 
-    [Fact]
+    [VerifyTest]
     public void NestedTargetWithGenerateValidator_IsSilent()
     {
         // The opt-in exists precisely for a type whose rules are not attributes, so honouring it
@@ -232,7 +232,7 @@ public class NestedTargetDiagnosticsTests
         Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM1501");
     }
 
-    [Fact]
+    [VerifyTest]
     public void NestedTargetWhoseRulesComeFromARulesClass_IsSilent()
     {
         // The case a front end cannot see on its own: Address carries no attribute, and its rules
@@ -261,7 +261,7 @@ public class NestedTargetDiagnosticsTests
         Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM1501");
     }
 
-    [Fact]
+    [VerifyTest]
     public void NestedTargetThatOnlyDescendsFurther_IsSilent()
     {
         // Address has no constraints of its own but does carry [ValidateNested], so it gets a
@@ -287,7 +287,7 @@ public class NestedTargetDiagnosticsTests
         Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM1501");
     }
 
-    [Fact]
+    [VerifyTest]
     public void NestedTargetWithNoRules_DropsTheDescentAndBuildsClean()
     {
         // The half VM1501 used to leave broken: the warning promised "descends into it and
@@ -318,7 +318,7 @@ public class NestedTargetDiagnosticsTests
         Assert.Contains("Title", validator);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TypeWhoseOnlyAskWasADroppedDescent_StillGetsAnEmptyValidator()
     {
         // IValidatorFor<Pet> must still resolve: the warning says the descent validates nothing,
@@ -342,7 +342,7 @@ public class NestedTargetDiagnosticsTests
         Assert.Contains("Sample.PetValidator.g.cs", result.Sources.Keys);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ListOfLists_IsVM1502AndBuildsClean()
     {
         // The element of List<List<Section>> is List<Section>: a constructed generic, which can
@@ -377,7 +377,7 @@ public class NestedTargetDiagnosticsTests
         Assert.Contains("Title", result.Sources["Sample.DocumentValidator.g.cs"]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ArrayOfArrays_IsVM1502AndBuildsClean()
     {
         var result = GeneratorHarness.Run(
@@ -398,7 +398,7 @@ public class NestedTargetDiagnosticsTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void NullableValueTypeElement_IsVM1502AndBuildsClean()
     {
         // The element of List<Money?> is Nullable<Money>, and the descent names its validator
@@ -421,7 +421,7 @@ public class NestedTargetDiagnosticsTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void NestedTargetFromAnotherAssemblyWithNoValidator_IsVM1505AndBuildsClean()
     {
         // System.Text has no StringBuilderValidator, so a kept descent would fail with CS0234
@@ -467,7 +467,7 @@ public class NestedTargetDiagnosticsTests
         }
         """;
 
-    [Fact]
+    [VerifyTest]
     public void NestedTargetFromAnotherAssemblyWithItsValidator_KeepsTheDescent()
     {
         // The shape the generator leaves in the other assembly: a public AddressValidator beside
@@ -490,9 +490,9 @@ public class NestedTargetDiagnosticsTests
         Assert.Contains("AddressValidator", result.Sources["Sample.OrderValidator.g.cs"]);
     }
 
-    [Theory]
-    [InlineData("")]
-    [InlineData(
+    [VerifyTest]
+    [Row("")]
+    [Row(
         """
 
             internal sealed class AddressValidator : ValidationModules.IValidatorFor<Address> {
@@ -541,7 +541,7 @@ public class NestedTargetDiagnosticsTests
         }
         """;
 
-    [Fact]
+    [VerifyTest]
     public void NestedTypeFromAnotherAssemblyWithItsValidator_KeepsTheDescent()
     {
         // The other assembly's generator names Customer.Address's validator after both types.
@@ -563,7 +563,7 @@ public class NestedTargetDiagnosticsTests
         Assert.Contains("Customer_AddressValidator", result.Sources["Sample.OrderValidator.g.cs"]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void NestedTypeFromAnotherAssemblyWithNoValidator_IsVM1505NamingTheFlattenedValidator()
     {
         var result = GeneratorHarness.RunWithReference(
@@ -578,7 +578,7 @@ public class NestedTargetDiagnosticsTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void NestedTargetFromAnotherAssemblyWithARulesClassHere_KeepsTheDescent()
     {
         // The rules class makes Address's validator in this compilation, so there is something to

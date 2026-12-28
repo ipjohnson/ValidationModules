@@ -13,7 +13,7 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// read off a rules class, not a string handed to a method. These assert the two agree, and that
 /// what lands in the emitted <c>ctx.Report</c> call is the code the derivation promised.
 /// </remarks>
-public class EnsureDerivedCodeTests
+public partial class EnsureDerivedCodeTests
 {
     private static string Rules(string condition) =>
         $$"""
@@ -55,43 +55,43 @@ public class EnsureDerivedCodeTests
         return diagnostic.Substring(opening, diagnostic.IndexOf('\'', opening) - opening);
     }
 
-    [Theory]
-    [InlineData("x.Start < x.End", "start_less_than_end")]
-    [InlineData("x.Start <= x.End", "start_less_than_or_equal_end")]
-    [InlineData("x.Nights > 0 && x.Guest != null", "nights_greater_than_0_and_guest_is_not_null")]
-    [InlineData(
+    [VerifyTest]
+    [Row("x.Start < x.End", "start_less_than_end")]
+    [Row("x.Start <= x.End", "start_less_than_or_equal_end")]
+    [Row("x.Nights > 0 && x.Guest != null", "nights_greater_than_0_and_guest_is_not_null")]
+    [Row(
         "!(x.Nights > 0 && x.Guest != null)",
         "not_group_nights_greater_than_0_and_guest_is_not_null"
     )]
-    [InlineData("x.Nights * 2 <= 30", "nights_times_2_less_than_or_equal_30")]
+    [Row("x.Nights * 2 <= 30", "nights_times_2_less_than_or_equal_30")]
     public void TheGeneratorDerivesTheSameCodeTheTransformDoes(string condition, string expected)
     {
         Assert.Equal(expected, CodeFrom(condition));
     }
 
-    [Theory]
-    [InlineData("string.IsNullOrEmpty(x.Guest)", "guest_is_null_or_empty")]
-    [InlineData("!string.IsNullOrWhiteSpace(x.Guest)", "guest_is_not_null_or_blank")]
-    [InlineData("x.Guest == null", "guest_is_null")]
-    [InlineData("x.Guest != null", "guest_is_not_null")]
-    [InlineData("x.Notes.Count == 0", "notes_is_empty")]
-    [InlineData("x.Notes.Count > 0", "notes_is_not_empty")]
+    [VerifyTest]
+    [Row("string.IsNullOrEmpty(x.Guest)", "guest_is_null_or_empty")]
+    [Row("!string.IsNullOrWhiteSpace(x.Guest)", "guest_is_not_null_or_blank")]
+    [Row("x.Guest == null", "guest_is_null")]
+    [Row("x.Guest != null", "guest_is_not_null")]
+    [Row("x.Notes.Count == 0", "notes_is_empty")]
+    [Row("x.Notes.Count > 0", "notes_is_not_empty")]
     public void IdiomsAreRecognizedThroughTheGenerator(string condition, string expected)
     {
         Assert.Equal(expected, CodeFrom(condition));
     }
 
-    [Theory]
-    [InlineData("x.Reference!.Contains(\"@\")", "reference_contains_at")]
-    [InlineData("x.Reference!.Contains(\".\")", "reference_contains_dot")]
-    [InlineData("x.Reference!.StartsWith(\"AB-\")", "reference_starts_with_ab_dash")]
+    [VerifyTest]
+    [Row("x.Reference!.Contains(\"@\")", "reference_contains_at")]
+    [Row("x.Reference!.Contains(\".\")", "reference_contains_dot")]
+    [Row("x.Reference!.StartsWith(\"AB-\")", "reference_starts_with_ab_dash")]
     public void PunctuationInALiteralSurvivesTheGenerator(string condition, string expected)
     {
         // These two collided before punctuation was named, which is one wire code for two rules.
         Assert.Equal(expected, CodeFrom(condition));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ALambdaParameterDoesNotReachTheCode()
     {
         Assert.Equal(
@@ -100,13 +100,13 @@ public class EnsureDerivedCodeTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheNullForgivingOperatorDoesNotReadAsANegation()
     {
         Assert.Equal(CodeFrom("x.Guest!.Length > 3"), CodeFrom("x.Guest.Length > 3"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheDerivedCodeIsWhatTheValidatorReports()
     {
         // The diagnostic and the emitted call have to agree, or the IDE would name a code the
@@ -116,7 +116,7 @@ public class EnsureDerivedCodeTests
         Assert.Contains("\"start_less_than_end\"", string.Concat(result.Sources.Values));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnExplicitCodeStillWins()
     {
         var result = GeneratorHarness.Run(Rules("x.Start < x.End, code: \"date_order\""));

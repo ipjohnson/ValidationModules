@@ -8,9 +8,9 @@ namespace ValidationModules.Runtime.Tests;
 /// merge rather than one replacing another, and business rules are gated on structural validation
 /// passing.
 /// </summary>
-public class ValidationRunnerTests
+public partial class ValidationRunnerTests
 {
-    [Fact]
+    [VerifyTest]
     public void Validate_RunsEveryStructuralValidatorAndMergesResults()
     {
         var runner = new ValidationRunner<Pet>(
@@ -24,24 +24,25 @@ public class ValidationRunnerTests
         Assert.Equal(["tag"], result.Errors.Select(error => error.Field));
     }
 
-    [Fact]
-    public async Task ValidateAsync_StructuralPasses_RunsBusinessRules()
+    [VerifyTest]
+    public async Task ValidateAsync_StructuralPasses_RunsBusinessRules(
+        CancellationToken cancellationToken
+    )
     {
         var runner = new ValidationRunner<Pet>(
             [PetValidator.Instance],
             [new PetNameUniquenessValidator("Rex")]
         );
 
-        var result = await runner.ValidateAsync(
-            ValidPet(),
-            cancellationToken: TestContext.Current.CancellationToken
-        );
+        var result = await runner.ValidateAsync(ValidPet(), cancellationToken: cancellationToken);
 
         Assert.Equal("duplicate", Assert.Single(result.Errors).Code);
     }
 
-    [Fact]
-    public async Task ValidateAsync_StructuralFails_SkipsBusinessRules()
+    [VerifyTest]
+    public async Task ValidateAsync_StructuralFails_SkipsBusinessRules(
+        CancellationToken cancellationToken
+    )
     {
         // The point of the gate: a uniqueness check must not reach the database for a null field.
         var business = new RecordingAsyncValidator();
@@ -49,43 +50,41 @@ public class ValidationRunnerTests
 
         var result = await runner.ValidateAsync(
             new Pet { Toys = [new Toy { Name = "ball" }] },
-            cancellationToken: TestContext.Current.CancellationToken
+            cancellationToken: cancellationToken
         );
 
         Assert.False(business.WasCalled);
         Assert.Equal("required", Assert.Single(result.Errors).Code);
     }
 
-    [Fact]
-    public async Task ValidateAsync_BusinessRuleErrors_ShareThePathVocabulary()
+    [VerifyTest]
+    public async Task ValidateAsync_BusinessRuleErrors_ShareThePathVocabulary(
+        CancellationToken cancellationToken
+    )
     {
         var runner = new ValidationRunner<Pet>([], [new NestedAsyncValidator()]);
 
-        var result = await runner.ValidateAsync(
-            ValidPet(),
-            cancellationToken: TestContext.Current.CancellationToken
-        );
+        var result = await runner.ValidateAsync(ValidPet(), cancellationToken: cancellationToken);
 
         Assert.Equal("home.postalCode", Assert.Single(result.Errors).Field);
     }
 
-    [Fact]
-    public async Task ValidateAsync_MultipleBusinessRules_RunInRegistrationOrder()
+    [VerifyTest]
+    public async Task ValidateAsync_MultipleBusinessRules_RunInRegistrationOrder(
+        CancellationToken cancellationToken
+    )
     {
         var runner = new ValidationRunner<Pet>(
             [],
             [new TaggingAsyncValidator("first"), new TaggingAsyncValidator("second")]
         );
 
-        var result = await runner.ValidateAsync(
-            ValidPet(),
-            cancellationToken: TestContext.Current.CancellationToken
-        );
+        var result = await runner.ValidateAsync(ValidPet(), cancellationToken: cancellationToken);
 
         Assert.Equal(["first", "second"], result.Errors.Select(error => error.Code));
     }
 
-    [Fact]
+    [VerifyTest]
     public void Validate_CleanValue_ReturnsTheSharedValidInstance()
     {
         var runner = new ValidationRunner<Pet>([PetValidator.Instance], []);
@@ -106,8 +105,8 @@ public class ValidationRunnerTests
     /// The runner rejects a null value as the extension methods do. The async form throws at the
     /// call, before a task exists, so a caller that never awaits still sees it.
     /// </summary>
-    [Fact]
-    public void ANullValue_IsRejectedByEveryEntryPoint()
+    [VerifyTest]
+    public void ANullValue_IsRejectedByEveryEntryPoint(CancellationToken cancellationToken)
     {
         var runner = new ValidationRunner<Pet>([PetValidator.Instance], []);
 
@@ -120,7 +119,7 @@ public class ValidationRunnerTests
             Assert
                 .Throws<ArgumentNullException>(() =>
                 {
-                    _ = runner.ValidateAsync(null!, TestContext.Current.CancellationToken);
+                    _ = runner.ValidateAsync(null!, cancellationToken);
                 })
                 .ParamName
         );
@@ -142,7 +141,7 @@ public class ValidationRunnerTests
         }
     }
 
-    [Fact]
+    [VerifyTest]
     public void Validate_CleanValue_DoesNotBoxAnEnumerator()
     {
         // The runner held both dependencies as IEnumerable<T> and foreach'd them. Iterating an
@@ -227,24 +226,28 @@ public class ValidationRunnerTests
     /// from running. Gating on HasErrors - which counts any severity - skipped them silently, and
     /// the response looked clean.
     /// </summary>
-    [Fact]
-    public async Task ValidateAsync_StructuralWarning_StillRunsAsyncValidators()
+    [VerifyTest]
+    public async Task ValidateAsync_StructuralWarning_StillRunsAsyncValidators(
+        CancellationToken cancellationToken
+    )
     {
         var runner = new ValidationRunner<Pet>([WarnsOnly.Instance], [RecordsThatItRan.Instance]);
 
-        var result = await runner.ValidateAsync(ValidPet(), TestContext.Current.CancellationToken);
+        var result = await runner.ValidateAsync(ValidPet(), cancellationToken);
 
         Assert.Contains(result.Errors, error => error.Code == "async_ran");
         Assert.True(result.IsValid is false || result.Errors.Count > 0);
     }
 
     /// <summary>A blocking error still short-circuits: that gate is the point.</summary>
-    [Fact]
-    public async Task ValidateAsync_StructuralError_SkipsAsyncValidators()
+    [VerifyTest]
+    public async Task ValidateAsync_StructuralError_SkipsAsyncValidators(
+        CancellationToken cancellationToken
+    )
     {
         var runner = new ValidationRunner<Pet>([FailsOnly.Instance], [RecordsThatItRan.Instance]);
 
-        var result = await runner.ValidateAsync(ValidPet(), TestContext.Current.CancellationToken);
+        var result = await runner.ValidateAsync(ValidPet(), cancellationToken);
 
         Assert.DoesNotContain(result.Errors, error => error.Code == "async_ran");
     }

@@ -14,26 +14,17 @@ namespace ValidationModules.Runtime.Tests;
 /// pack. Left in a shipped one, it translates the code for every consumer who happens to choose the
 /// same name, in five languages they did not write.
 /// </remarks>
-public class ShippedLanguagePackTests
+public partial class ShippedLanguagePackTests
 {
-    public static TheoryData<string> Packs()
-    {
-        var packs = new TheoryData<string>();
+    public static IEnumerable<string> Packs() =>
+        Directory
+            .EnumerateFiles(MessagesRoot, "*.validation-messages.json")
+            .OrderBy(file => file, StringComparer.Ordinal)
+            .Select(file => Path.GetFileName(file))
+            .ToList();
 
-        foreach (
-            var file in Directory
-                .EnumerateFiles(MessagesRoot, "*.validation-messages.json")
-                .OrderBy(file => file, StringComparer.Ordinal)
-        )
-        {
-            packs.Add(Path.GetFileName(file));
-        }
-
-        return packs;
-    }
-
-    [Theory]
-    [MemberData(nameof(Packs))]
+    [VerifyTest]
+    [RowSource(nameof(Packs))]
     public void EveryKey_IsAShapeKeyOrALibraryCode(string pack)
     {
         using var document = JsonDocument.Parse(File.ReadAllText(Path.Combine(MessagesRoot, pack)));

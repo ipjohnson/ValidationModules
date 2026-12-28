@@ -12,7 +12,7 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// written. The double overload's check runs in the decimal domain and takes a decimal divisor, and
 /// transcribing <c>0.25</c> as written failed with CS1503 inside generated code.
 /// </remarks>
-public class RulesMultipleOfTests
+public partial class RulesMultipleOfTests
 {
     private static string Rules(string body) =>
         $$"""
@@ -42,15 +42,15 @@ public class RulesMultipleOfTests
             }
             """;
 
-    [Theory]
-    [InlineData("rules.MultipleOf(x.Ratio, 0.25);")]
-    [InlineData("rules.For(x.Share).MultipleOf(0.25);")]
-    [InlineData("rules.MultipleOf(x.Scale, 0.5);")]
-    [InlineData("rules.MultipleOf(x.Quantity, 0.5);")]
-    [InlineData("rules.MultipleOf(x.Ratio, Steps.Quarter);")]
-    [InlineData("rules.MultipleOf(x.Quantity, 5);")]
-    [InlineData("rules.MultipleOf(x.Units, 5);")]
-    [InlineData("rules.MultipleOf(x.Price, 0.05m);")]
+    [VerifyTest]
+    [Row("rules.MultipleOf(x.Ratio, 0.25);")]
+    [Row("rules.For(x.Share).MultipleOf(0.25);")]
+    [Row("rules.MultipleOf(x.Scale, 0.5);")]
+    [Row("rules.MultipleOf(x.Quantity, 0.5);")]
+    [Row("rules.MultipleOf(x.Ratio, Steps.Quarter);")]
+    [Row("rules.MultipleOf(x.Quantity, 5);")]
+    [Row("rules.MultipleOf(x.Units, 5);")]
+    [Row("rules.MultipleOf(x.Price, 0.05m);")]
     public void EveryOverload_BindsAndTranscribesClean(string statement)
     {
         var result = GeneratorHarness.Run(Rules($"        {statement}"));
@@ -64,15 +64,15 @@ public class RulesMultipleOfTests
     /// receiver as well as the nullable one a <c>Range</c> returns, for every numeric type rather
     /// than only the three the entry overloads name.
     /// </summary>
-    [Theory]
-    [InlineData("rules.For(x.Ratio).MultipleOf(0.5);", "IsMultipleOf(x.Ratio, 0.5m)")]
-    [InlineData("rules.For(x.Scale).MultipleOf(0.5f);", "IsMultipleOf(x.Scale, 0.5m)")]
-    [InlineData("rules.For(x.Quantity).MultipleOf(5);", "x.Quantity % 5 != 0")]
-    [InlineData("rules.For(x.Price).MultipleOf(0.05m);", "x.Price % 0.05m != 0")]
-    [InlineData("rules.For(x.Crates).MultipleOf((ushort)6);", "x.Crates % 6 != 0")]
-    [InlineData("rules.Range(x.Quantity, 1, 100).MultipleOf(5);", "x.Quantity % 5 != 0")]
-    [InlineData("rules.For(x.Units).MultipleOf(5);", "x.Units.Value % 5L != 0")]
-    [InlineData("rules.For(x.Share).MultipleOf(0.25);", "IsMultipleOf(x.Share.Value, 0.25m)")]
+    [VerifyTest]
+    [Row("rules.For(x.Ratio).MultipleOf(0.5);", "IsMultipleOf(x.Ratio, 0.5m)")]
+    [Row("rules.For(x.Scale).MultipleOf(0.5f);", "IsMultipleOf(x.Scale, 0.5m)")]
+    [Row("rules.For(x.Quantity).MultipleOf(5);", "x.Quantity % 5 != 0")]
+    [Row("rules.For(x.Price).MultipleOf(0.05m);", "x.Price % 0.05m != 0")]
+    [Row("rules.For(x.Crates).MultipleOf((ushort)6);", "x.Crates % 6 != 0")]
+    [Row("rules.Range(x.Quantity, 1, 100).MultipleOf(5);", "x.Quantity % 5 != 0")]
+    [Row("rules.For(x.Units).MultipleOf(5);", "x.Units.Value % 5L != 0")]
+    [Row("rules.For(x.Share).MultipleOf(0.25);", "IsMultipleOf(x.Share.Value, 0.25m)")]
     public void AChainOnAnyNumericType_TakesMultipleOf(string statement, string expected)
     {
         var result = GeneratorHarness.Run(Rules($"        {statement}"));
@@ -86,7 +86,7 @@ public class RulesMultipleOfTests
     /// The chain accepts any <c>INumber&lt;T&gt;</c>, which admits types the check has no divisor
     /// form for, such as <c>nint</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AChainOnANumberTheCheckCannotDivide_IsVM1004()
     {
         var result = GeneratorHarness.Run(Rules("        rules.For(x.Handle).MultipleOf(4);"));
@@ -98,7 +98,7 @@ public class RulesMultipleOfTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void DoubleDivisor_IsTheDecimalLiteralTheAttributeWouldEmit()
     {
         var result = GeneratorHarness.Run(Rules("        rules.MultipleOf(x.Ratio, 0.1);"));
@@ -108,7 +108,7 @@ public class RulesMultipleOfTests
         Assert.Contains("IsMultipleOf(x.Ratio, 0.1m)", region);
     }
 
-    [Fact]
+    [VerifyTest]
     public void NonConstantDoubleDivisor_IsConvertedWhereTheCheckReadsIt()
     {
         var result = GeneratorHarness.Run(
@@ -120,7 +120,7 @@ public class RulesMultipleOfTests
         Assert.Contains("IsMultipleOf(x.Ratio, (decimal)(Steps.Quarter))", region);
     }
 
-    [Fact]
+    [VerifyTest]
     public void IntegralDivisor_KeepsTheModuloForm()
     {
         var result = GeneratorHarness.Run(Rules("        rules.MultipleOf(x.Quantity, 5);"));
@@ -134,10 +134,10 @@ public class RulesMultipleOfTests
     /// A constant divisor gets the attribute path's check as well as its literal. Zero reached the
     /// emitter as <c>% 0</c>, which is CS0020 inside generated code for an integral member.
     /// </summary>
-    [Theory]
-    [InlineData("rules.MultipleOf(x.Quantity, 0);")]
-    [InlineData("rules.MultipleOf(x.Ratio, -0.5);")]
-    [InlineData("rules.MultipleOf(x.Price, 0m);")]
+    [VerifyTest]
+    [Row("rules.MultipleOf(x.Quantity, 0);")]
+    [Row("rules.MultipleOf(x.Ratio, -0.5);")]
+    [Row("rules.MultipleOf(x.Price, 0m);")]
     public void ZeroOrNegativeDivisor_IsVM1104(string statement)
     {
         var result = GeneratorHarness.Run(Rules($"        {statement}"));

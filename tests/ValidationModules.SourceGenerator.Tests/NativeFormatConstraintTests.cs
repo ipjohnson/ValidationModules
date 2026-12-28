@@ -16,13 +16,13 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// emitted validator is the same file - asserted as equality rather than as two snapshots, so the
 /// two paths cannot drift apart quietly.
 /// </remarks>
-public class NativeFormatConstraintTests
+public partial class NativeFormatConstraintTests
 {
     /// <summary>
     /// The brief's shape: one model file, one using, all seven attributes. No CS0104 is possible
     /// because the second namespace is never imported, and every code reaches the wire.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AllSeven_CompileFromTheSingleUsing_AndEmitTheirCodes()
     {
         var result = GeneratorHarness.Run(
@@ -67,15 +67,15 @@ public class NativeFormatConstraintTests
     /// The parity contract itself: for each of the seven, the native spelling and the
     /// DataAnnotations spelling reach the identical emitted validator.
     /// </summary>
-    [Theory]
-    [InlineData("[EmailAddress]")]
-    [InlineData("[Phone]")]
-    [InlineData("[Url]")]
-    [InlineData("[CreditCard]")]
-    [InlineData("[Base64String]")]
-    [InlineData("[FileExtensions]")]
-    [InlineData("""[FileExtensions(Extensions = "pdf, .tar.gz")]""")]
-    [InlineData("""[DeniedValues("admin", "root", "system")]""")]
+    [VerifyTest]
+    [Row("[EmailAddress]")]
+    [Row("[Phone]")]
+    [Row("[Url]")]
+    [Row("[CreditCard]")]
+    [Row("[Base64String]")]
+    [Row("[FileExtensions]")]
+    [Row("""[FileExtensions(Extensions = "pdf, .tar.gz")]""")]
+    [Row("""[DeniedValues("admin", "root", "system")]""")]
     public void EachOfTheSeven_EmitsIdenticallyFromEitherNamespace(string attribute)
     {
         var native = GeneratorHarness.Run(Model("ValidationModules.Constraints", attribute));
@@ -95,7 +95,7 @@ public class NativeFormatConstraintTests
     /// <c>[Url]</c> is the one format check with a second member type, and the overload choice
     /// must not depend on which namespace the attribute came from.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Url_OnAUriMember_EmitsIdenticallyFromEitherNamespace()
     {
         const string model = """
@@ -128,7 +128,7 @@ public class NativeFormatConstraintTests
     /// The applicability rule travels with the kind, not the namespace: a native format attribute
     /// on a non-string member is the same VM1001 the bridged one reports.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void NativeFormatAttribute_OnANonString_IsVM1001()
     {
         var result = GeneratorHarness.Run(
@@ -152,7 +152,7 @@ public class NativeFormatConstraintTests
     /// <c>ValidationConstraintAttribute</c> like every native constraint, so <c>Code</c>,
     /// <c>Message</c> and <c>When</c> need no special-casing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void NativeFormatAttribute_CarriesTheBaseOverrides()
     {
         var result = GeneratorHarness.Run(

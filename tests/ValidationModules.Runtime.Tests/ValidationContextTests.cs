@@ -8,16 +8,16 @@ namespace ValidationModules.Runtime.Tests;
 /// producing "the same" errors in different orders are not substitutable, so these are the
 /// assertions the conformance suite will eventually run against every engine.
 /// </summary>
-public class ValidationContextTests
+public partial class ValidationContextTests
 {
-    [Fact]
+    [VerifyTest]
     public void TheResolvedFieldNamesFlag_TakesPaddingTheStructAlreadyHad()
     {
         // Every descent copies the context, so a field that grew it would cost on every Push.
         Assert.Equal(32, System.Runtime.CompilerServices.Unsafe.SizeOf<ValidationContext>());
     }
 
-    [Fact]
+    [VerifyTest]
     public void Add_RootField_HasNoPathPrefix()
     {
         var result = PetValidator.Instance.Validate(new Pet { Toys = [new Toy { Name = "ball" }] });
@@ -25,7 +25,7 @@ public class ValidationContextTests
         Assert.Equal("name", result.Errors[0].Field);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Push_NestedObject_PrefixesFieldWithParent()
     {
         var pet = ValidPet() with { Home = new Address() };
@@ -35,7 +35,7 @@ public class ValidationContextTests
         Assert.Contains(result.Errors, error => error.Field == "home.postalCode");
     }
 
-    [Fact]
+    [VerifyTest]
     public void PushIndex_CollectionElement_UsesBracketedIndex()
     {
         var pet = ValidPet() with { Toys = [new Toy { Name = "ball" }, new Toy()] };
@@ -45,7 +45,7 @@ public class ValidationContextTests
         Assert.Equal("toys[1].name", Assert.Single(result.Errors).Field);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Push_SequentialSiblingDescents_EachReportItsOwnPath()
     {
         // The shape every engine emits: descend, use, unwind, descend again. The emitter scopes
@@ -70,7 +70,7 @@ public class ValidationContextTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void Push_ParentAddsAfterAChildHasUnwound_StillReportsItsOwnPath()
     {
         // A parent context stays valid across a completed child descent - the child's segments sit
@@ -89,7 +89,7 @@ public class ValidationContextTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AddHere_AddsAgainstTheObjectRatherThanAField()
     {
         var collector = new ValidationErrorCollector();
@@ -100,7 +100,7 @@ public class ValidationContextTests
         Assert.Equal("home", Assert.Single(collector.ToResult().Errors).Field);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Push_TwoDeep_ReportsEverySegment()
     {
         // The boundary case for elision: two descents is the whole path, so the marker must not
@@ -115,7 +115,7 @@ public class ValidationContextTests
         Assert.Equal("body.lines[3].sku", Assert.Single(collector.ToResult().Errors).Field);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Push_ThreeDeep_ElidesTheMiddleAndSaysSo()
     {
         var collector = new ValidationErrorCollector();
@@ -129,7 +129,7 @@ public class ValidationContextTests
         Assert.Equal("body...address.postalCode", Assert.Single(collector.ToResult().Errors).Field);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Push_FarDeeper_StillKeepsOnlyOutermostAndImmediateParent()
     {
         var collector = new ValidationErrorCollector();
@@ -145,7 +145,7 @@ public class ValidationContextTests
         Assert.Equal("body...level19.name", Assert.Single(collector.ToResult().Errors).Field);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Push_IndexedOutermostSegment_KeepsItsIndex()
     {
         // Rendering `toys.owner.name` for what is really `toys[3].owner.name` would not be a
@@ -160,7 +160,7 @@ public class ValidationContextTests
         Assert.Equal("toys[3].owner.name", Assert.Single(collector.ToResult().Errors).Field);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Push_IndexAndKeyOnBothRetainedSegments_SurviveElision()
     {
         var collector = new ValidationErrorCollector();
@@ -174,7 +174,7 @@ public class ValidationContextTests
         Assert.Equal("lines[2]...tags[a].value", Assert.Single(collector.ToResult().Errors).Field);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AddHere_AtDepth_PathsTheObjectRatherThanAField()
     {
         var collector = new ValidationErrorCollector();
@@ -188,7 +188,7 @@ public class ValidationContextTests
         Assert.Equal("body...lines[4]", Assert.Single(collector.ToResult().Errors).Field);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Push_PastMaxDepth_ThrowsRatherThanOverflowingTheStack()
     {
         var context = new ValidationContext(new ValidationErrorCollector());
@@ -203,7 +203,7 @@ public class ValidationContextTests
         Assert.Contains("cycle", exception.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Validate_MultipleFailures_EmitsInDeclarationOrder()
     {
         var pet = new Pet { Home = new Address(), Toys = [new Toy()] };
@@ -216,7 +216,7 @@ public class ValidationContextTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void Validate_FailedRequired_SuppressesOtherConstraintsOnTheSameField()
     {
         var pet = ValidPet() with { Name = "   " };
@@ -227,7 +227,7 @@ public class ValidationContextTests
         Assert.Equal("required", error.Code);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Validate_MultipleFailures_CollectsAllOfThem()
     {
         var pet = new Pet { Home = new Address(), Toys = [new Toy(), new Toy()] };
@@ -237,7 +237,7 @@ public class ValidationContextTests
         Assert.Equal(4, result.Errors.Count);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ErrorCount_SnapshottedAroundABlock_DetectsLocalFailure()
     {
         var collector = new ValidationErrorCollector();
@@ -251,7 +251,7 @@ public class ValidationContextTests
         Assert.Equal(1, after);
     }
 
-    [Fact]
+    [VerifyTest]
     public void HasBlockingErrorsSince_CountsOnlyErrorsRecordedAfterTheMark()
     {
         var context = new ValidationContext(new ValidationErrorCollector());
@@ -272,7 +272,7 @@ public class ValidationContextTests
         Assert.True(context.HasBlockingErrorsSince(mark));
     }
 
-    [Fact]
+    [VerifyTest]
     public void HasBlockingErrorsSince_TheDefaultMark_IsTheStartOfThePass()
     {
         var context = new ValidationContext(new ValidationErrorCollector());
@@ -284,7 +284,7 @@ public class ValidationContextTests
         Assert.True(context.HasBlockingErrorsSince(default));
     }
 
-    [Fact]
+    [VerifyTest]
     public void MarkAndHasBlockingErrorsSince_AllocateNothing()
     {
         // Generated validators with object-level rules take a mark on every pass, clean ones
@@ -305,7 +305,7 @@ public class ValidationContextTests
         Assert.False(blocked);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Constructor_NullCollector_Throws()
     {
         Assert.Throws<ArgumentNullException>(() => new ValidationContext(null!));
@@ -322,7 +322,7 @@ public class ValidationContextTests
 
     // ---- path mode -----------------------------------------------------------------------
 
-    [Fact]
+    [VerifyTest]
     public void Bounded_IsTheDefault_AndElidesTheMiddle()
     {
         var collector = new ValidationErrorCollector();
@@ -333,7 +333,7 @@ public class ValidationContextTests
         Assert.Equal("body...address.postalCode", Assert.Single(collector.ToResult().Errors).Field);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Full_RendersEverySegmentWalked()
     {
         var collector = new ValidationErrorCollector(ValidationPathMode.Full);
@@ -347,7 +347,7 @@ public class ValidationContextTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void Full_KeepsIndicesAndKeysOnEverySegment()
     {
         var collector = new ValidationErrorCollector(ValidationPathMode.Full);
@@ -365,7 +365,7 @@ public class ValidationContextTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void Full_AtDepthOneAndZero_MatchesBounded()
     {
         var full = new ValidationErrorCollector(ValidationPathMode.Full);
@@ -380,7 +380,7 @@ public class ValidationContextTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void Full_ReportsTheContainerItselfWithAddHere()
     {
         var collector = new ValidationErrorCollector(ValidationPathMode.Full);
@@ -393,7 +393,7 @@ public class ValidationContextTests
 
     // ---- depth-first contract ------------------------------------------------------------
 
-    [Fact]
+    [VerifyTest]
     public void Push_TwoLiveSiblingContexts_ThrowsRatherThanReportingTheWrongPath()
     {
         var collector = new ValidationErrorCollector();
@@ -413,7 +413,7 @@ public class ValidationContextTests
         Assert.Contains("no longer describes where it was created", exception.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Push_ContextUsedAfterADeeperDescentUnwound_IsStillValid()
     {
         // The legitimate shape: a parent reports on itself after a child has finished.
@@ -430,7 +430,7 @@ public class ValidationContextTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void Push_LoopOverElements_ReusesTheSameDepthWithoutTripping()
     {
         var collector = new ValidationErrorCollector();

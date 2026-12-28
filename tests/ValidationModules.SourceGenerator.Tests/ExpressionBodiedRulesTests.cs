@@ -21,7 +21,7 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// than at the one rules class responsible.
 /// </para>
 /// </remarks>
-public class ExpressionBodiedRulesTests
+public partial class ExpressionBodiedRulesTests
 {
     private static string Rules(string describe) =>
         $$"""
@@ -41,7 +41,7 @@ public class ExpressionBodiedRulesTests
     private const string Arrow = " => rules.Require(x.Name);";
     private const string Block = " { rules.Require(x.Name); }";
 
-    [Fact]
+    [VerifyTest]
     public void ArrowForm_GeneratesTheValidatorRatherThanCrashingTheGenerator()
     {
         var result = GeneratorHarness.Run(Rules(Arrow));
@@ -58,7 +58,7 @@ public class ExpressionBodiedRulesTests
     /// whole companion rather than probing for a substring pins that the arrow form carries the
     /// rule through the transcriber, not merely that something was emitted under the right name.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ArrowForm_EmitsExactlyWhatTheBlockFormEmits()
     {
         var arrow = GeneratorHarness.Run(Rules(Arrow));
@@ -78,7 +78,7 @@ public class ExpressionBodiedRulesTests
     /// The arrow form is transcribed under the same rules as a block - here, plain computation is
     /// legal and lands in the region.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ArrowFormWithOrdinaryComputation_Transcribes()
     {
         var result = GeneratorHarness.Run(Rules(" => System.Console.WriteLine(x.Name);"));
@@ -95,7 +95,7 @@ public class ExpressionBodiedRulesTests
     /// And the invariants still hold with no statement to anchor to - the diagnostic lands on the
     /// expression itself.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ArrowFormThatLeaksTheBuilder_IsStillVM3002()
     {
         var result = GeneratorHarness.Run(

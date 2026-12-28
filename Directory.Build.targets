@@ -1,6 +1,17 @@
 <Project>
 
     <!--
+        VSTest started each test host in the output directory, and dotnet test on
+        Microsoft.Testing.Platform starts it in the caller's. WebApplicationFactory reads
+        MvcTestingAppManifest.json relative to the working directory, so ApiDemo.Tests needs the
+        output directory. Set here rather than in tests/TestProject.props because OutDir is not yet
+        defined when a props file is evaluated.
+    -->
+    <PropertyGroup Condition="'$(IsTestingPlatformApplication)' == 'true' And '$(RunWorkingDirectory)' == ''">
+        <RunWorkingDirectory>$(OutDir)</RunWorkingDirectory>
+    </PropertyGroup>
+
+    <!--
         Imported after the project body, so $(IsPackable) is known here.
         Everything below applies only to the shipping packages under src/.
     -->

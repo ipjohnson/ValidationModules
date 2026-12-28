@@ -21,7 +21,7 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// VM5002, so the tests make an emit throw through <see cref="GeneratorHarness.RunWithFailingEmit"/>.
 /// </para>
 /// </remarks>
-public class GeneratorFailureTests
+public partial class GeneratorFailureTests
 {
     private const string Pet = """
         using ValidationModules.Constraints;
@@ -33,7 +33,7 @@ public class GeneratorFailureTests
         }
         """;
 
-    [Fact]
+    [VerifyTest]
     public void AValidatorWhoseEmitThrows_IsNotRegistered()
     {
         var result = GeneratorHarness.RunWithFailingEmit(
@@ -65,7 +65,7 @@ public class GeneratorFailureTests
     /// A validator that nests another constructs it when no container supplies one, so it names
     /// the nested validator's class.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ANestedValidatorWhoseEmitThrows_TakesTheValidatorThatNestsItWithIt()
     {
         var result = GeneratorHarness.RunWithFailingEmit(
@@ -95,7 +95,7 @@ public class GeneratorFailureTests
         Assert.Contains("TagValidator", registration);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ACompanionWhoseEmitThrows_TakesItsValidatorWithIt()
     {
         var result = GeneratorHarness.RunWithFailingEmit(
@@ -127,7 +127,7 @@ public class GeneratorFailureTests
         Assert.Contains("PetValidator", registration);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AFragmentContainerWhoseEmitThrows_TakesItsCallersWithIt()
     {
         var result = GeneratorHarness.RunWithFailingEmit(
@@ -156,7 +156,7 @@ public class GeneratorFailureTests
         Assert.Contains("Sample.PetValidator.g.cs", result.Sources.Keys);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ALanguagePackWhoseEmitThrows_IsNotRegistered()
     {
         var result = GeneratorHarness.RunWithFailingEmit(
@@ -181,7 +181,7 @@ public class GeneratorFailureTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AHealthyCompilation_ReportsNoVM5002()
     {
         var result = GeneratorHarness.Run(Pet);

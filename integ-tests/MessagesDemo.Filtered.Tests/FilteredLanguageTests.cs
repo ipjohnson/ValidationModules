@@ -12,12 +12,12 @@ namespace MessagesDemo.Filtered.Tests;
 /// <c>&lt;ValidationModulesLanguages&gt;fr&lt;/ValidationModulesLanguages&gt;</c> set - so French
 /// exists, and German is not disabled but absent.
 /// </summary>
-public class FilteredLanguageTests
+public partial class FilteredLanguageTests
 {
     private static ServiceProvider Services() =>
         new ServiceCollection().AddMessagesDemoFilteredTestsValidators().BuildServiceProvider();
 
-    [Fact]
+    [VerifyTest]
     public void OnlyTheOptedInLanguage_WasCompiledIn()
     {
         using var services = Services();
@@ -27,7 +27,7 @@ public class FilteredLanguageTests
         Assert.Equal("fr", pack.Culture);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheOptedInLanguage_Renders_AndTheExcludedOneFallsBackToDefaults()
     {
         using var services = Services();

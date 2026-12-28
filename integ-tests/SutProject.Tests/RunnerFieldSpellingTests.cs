@@ -14,9 +14,10 @@ namespace SutProject.Tests;
 /// <c>nameof</c> spelling <c>Name</c>, in the same result list. A client keying off
 /// <c>errors["name"]</c> silently missed the async failure.
 /// </remarks>
-public class RunnerFieldSpellingTests
+public partial class RunnerFieldSpellingTests
 {
-    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+    private static CancellationToken Ct =>
+        TestContext.Current?.CancellationToken ?? CancellationToken.None;
 
     private sealed class NameIsTaken : IAsyncValidatorFor<Pet>
     {
@@ -70,7 +71,7 @@ public class RunnerFieldSpellingTests
             Toys = new List<Toy> { new() { Name = "ball" } },
         };
 
-    [Fact]
+    [VerifyTest]
     public async Task GeneratedAndHandWrittenFailures_OnOneProperty_ShareOneWireName()
     {
         await using var provider = Provider<NameIsTaken>();
@@ -90,7 +91,7 @@ public class RunnerFieldSpellingTests
         Assert.Equal(structuralField, businessField);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task ADeliberatelyShapedField_SurvivesUntouched()
     {
         await using var provider = Provider<StepZeroIsWrong>();

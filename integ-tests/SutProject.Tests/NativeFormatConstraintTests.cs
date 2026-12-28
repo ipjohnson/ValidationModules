@@ -8,7 +8,7 @@ namespace SutProject.Tests;
 /// <c>ConstraintChecks</c> pins: the generator tests prove the emitted text matches the
 /// DataAnnotations spelling, and this proves the compiled validator gives the BCL's answers.
 /// </summary>
-public class NativeFormatConstraintTests
+public partial class NativeFormatConstraintTests
 {
     private static ValidationResult Validate(Registration value)
     {
@@ -17,7 +17,7 @@ public class NativeFormatConstraintTests
         return collector.ToResult();
     }
 
-    [Fact]
+    [VerifyTest]
     public void CleanValue_IsValid()
     {
         var result = Validate(
@@ -39,15 +39,15 @@ public class NativeFormatConstraintTests
 
     /// <summary>Every property is nullable and unconstrained by [Required]: null passes, as the
     /// BCL attributes read it - presence is [Required]'s question.</summary>
-    [Fact]
+    [VerifyTest]
     public void AllNull_IsValid()
     {
         Assert.True(Validate(new Registration()).IsValid);
     }
 
-    [Theory]
-    [InlineData("no-at-sign", "email")]
-    [InlineData("two@@signs", "email")]
+    [VerifyTest]
+    [Row("no-at-sign", "email")]
+    [Row("two@@signs", "email")]
     public void Email_FailsWithItsCode(string value, string code)
     {
         var result = Validate(new Registration { Email = value });
@@ -57,7 +57,7 @@ public class NativeFormatConstraintTests
         Assert.Equal(code, error.Code);
     }
 
-    [Fact]
+    [VerifyTest]
     public void EachFormat_FailsUnderItsOwnCode()
     {
         var result = Validate(

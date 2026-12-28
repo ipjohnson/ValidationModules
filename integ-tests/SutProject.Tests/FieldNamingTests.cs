@@ -13,7 +13,7 @@ namespace SutProject.Tests;
 /// and through the validator alone, because the two used to disagree: the namer respelled names
 /// the generator had already resolved.
 /// </remarks>
-public class FieldNamingTests
+public partial class FieldNamingTests
 {
     private static ValidationResult ThroughTheRunner<T>(T value)
     {
@@ -27,7 +27,7 @@ public class FieldNamingTests
         return scope.ServiceProvider.GetRequiredService<ValidationRunner<T>>().Validate(value);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ADisplayName_LabelsTheMessage_AndTheFieldIsTheWireName()
     {
         var error = Assert.Single(
@@ -38,7 +38,7 @@ public class FieldNamingTests
         Assert.Equal("Postal code is required.", error.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnAuthoredMessage_NamesTheFieldByItsLabel()
     {
         var error = Assert.Single(
@@ -49,7 +49,7 @@ public class FieldNamingTests
         Assert.Equal("Nick name needs a value.", error.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ResolvedNames_ReachTheErrorUnchanged_WithAndWithoutARunner()
     {
         var empty = new Contact();
@@ -61,7 +61,7 @@ public class FieldNamingTests
         Assert.Equal(direct, runner);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AValidatableObjectsMemberName_TakesTheResolvedFieldName()
     {
         var error = Assert.Single(ThroughTheRunner(new Registrant()).Errors);
@@ -69,7 +69,7 @@ public class FieldNamingTests
         Assert.Equal("given_name", error.Field);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ACustomValidationResultsMemberName_TakesTheResolvedFieldName()
     {
         var error = Assert.Single(ThroughTheRunner(new Applicant { FamilyName = "x" }).Errors);
@@ -77,7 +77,7 @@ public class FieldNamingTests
         Assert.Equal("family_name", error.Field);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AResourceMessage_FillsZeroWithTheDisplayName()
     {
         var messages = new SignatoryValidator()
@@ -90,7 +90,7 @@ public class FieldNamingTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnEnsureMessage_NamesMembersByTheirFieldNames()
     {
         var stay = new Stay
@@ -106,7 +106,7 @@ public class FieldNamingTests
         Assert.Equal("start_date < end_date.", error.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ARulesClassRule_LabelsItsMessageToo()
     {
         var missing = Assert.Single(new ParcelValidator().Validate(new Parcel()).Errors);

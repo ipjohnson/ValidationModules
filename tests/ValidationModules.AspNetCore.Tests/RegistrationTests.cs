@@ -14,9 +14,9 @@ namespace ValidationModules.AspNetCore.Tests;
 /// against are invisible from the outside: a missing fallback renderer only shows up as a 500 on an
 /// exception nothing else handles, and a duplicated handler only shows up as work done twice.
 /// </remarks>
-public class RegistrationTests
+public partial class RegistrationTests
 {
-    [Fact]
+    [VerifyTest]
     public void RegistersAProblemDetailsFallback_SoUseExceptionHandlerCanBuild()
     {
         var services = new ServiceCollection().AddValidationProblemDetails();
@@ -24,7 +24,7 @@ public class RegistrationTests
         Assert.Contains(services, d => d.ServiceType == typeof(IProblemDetailsService));
     }
 
-    [Fact]
+    [VerifyTest]
     public void RegistersTheValidationHandler()
     {
         var services = new ServiceCollection().AddValidationProblemDetails();
@@ -41,7 +41,7 @@ public class RegistrationTests
     /// A library and its host can both call this. Before <c>TryAddEnumerable</c>, that put two of
     /// each handler in the chain - harmless until one of them does work that is not idempotent.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void CallingItTwice_AddsEachHandlerOnce()
     {
         var services = new ServiceCollection()
@@ -56,7 +56,7 @@ public class RegistrationTests
         Assert.Equal(handlers.Count, handlers.Distinct().Count());
     }
 
-    [Fact]
+    [VerifyTest]
     public void ConfigureIsApplied()
     {
         var provider = new ServiceCollection()

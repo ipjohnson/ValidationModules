@@ -19,7 +19,7 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// because C# already bakes a const at every use site.
 /// </para>
 /// </remarks>
-public class RegionScopeTests
+public partial class RegionScopeTests
 {
     private static GeneratorHarness.Result Run(string members, string statement) =>
         GeneratorHarness.Run(
@@ -57,11 +57,11 @@ public class RegionScopeTests
 
     // -- qualification -------------------------------------------------------------------------
 
-    [Theory]
-    [InlineData("    internal const int Max = 10;")]
-    [InlineData("    public const int Max = 10;")]
-    [InlineData("    internal static readonly int Max = 10;")]
-    [InlineData("    public static int Max => 10;")]
+    [VerifyTest]
+    [Row("    internal const int Max = 10;")]
+    [Row("    public const int Max = 10;")]
+    [Row("    internal static readonly int Max = 10;")]
+    [Row("    public static int Max => 10;")]
     public void ANonPrivateMember_IsQualifiedRatherThanCopied(string member)
     {
         var region = Region(member, "rules.Ensure(x.Count <= Max);");
@@ -73,7 +73,7 @@ public class RegionScopeTests
     /// The point of qualifying rather than copying: the region reads the same field the author's
     /// file names, so a value that changes changes for the validator too.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AStaticReadonlyField_IsReadRatherThanBaked()
     {
         var region = Region(
@@ -85,7 +85,7 @@ public class RegionScopeTests
         Assert.DoesNotContain("<= 10", region);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnInternalMethod_IsQualified()
     {
         var region = Region(
@@ -96,7 +96,7 @@ public class RegionScopeTests
         Assert.Contains("global::Sample.ModelRules.Ok(x)", region);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AConstantUsedAsAChainBound_IsRewrittenTheSameWay()
     {
         // Island arguments are check text, not raw text: a private const bound bakes by value
@@ -111,7 +111,7 @@ public class RegionScopeTests
         Assert.DoesNotContain("ModelRules.Max", region);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnIfCondition_IsRewrittenTheSameWay()
     {
         // Control flow is C# now, and its conditions transcribe under the same rewrites the
@@ -124,7 +124,7 @@ public class RegionScopeTests
         Assert.Contains("global::Sample.ModelRules.Max", region);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AGenericMethod_IsQualified()
     {
         var region = Region(
@@ -135,7 +135,7 @@ public class RegionScopeTests
         Assert.Contains("global::Sample.ModelRules.Positive<int>(x.Count)", region);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ANestedType_IsQualified()
     {
         var region = Region(
@@ -150,7 +150,7 @@ public class RegionScopeTests
     /// A rules class declared inside another type reaches that type's members by their bare
     /// names, and the companion is not declared inside it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AMemberOfTheTypeThatEnclosesTheRulesClass_IsQualifiedWithThatType()
     {
         var result = GeneratorHarness.Run(
@@ -186,7 +186,7 @@ public class RegionScopeTests
         Assert.Contains("(int)global::Sample.Catalog.Size.Small", region);
     }
 
-    [Fact]
+    [VerifyTest]
     public void APrivateNestedType_IsVM3004()
     {
         var result = Run(
@@ -201,7 +201,7 @@ public class RegionScopeTests
 
     // -- what is left alone ---------------------------------------------------------------------
 
-    [Fact]
+    [VerifyTest]
     public void AMemberOfAnotherClass_IsUntouched()
     {
         var result = GeneratorHarness.Run(
@@ -230,9 +230,9 @@ public class RegionScopeTests
     /// A static local function names the rules class as its containing type, but it is not a
     /// member. It is transcribed with the body, so qualifying its call failed with CS0117.
     /// </summary>
-    [Theory]
-    [InlineData("static bool")]
-    [InlineData("bool")]
+    [VerifyTest]
+    [Row("static bool")]
+    [Row("bool")]
     public void ALocalFunction_IsCalledAsWritten(string declaration)
     {
         var region = Region(
@@ -247,7 +247,7 @@ public class RegionScopeTests
         Assert.DoesNotContain("ModelRules.IsLong", region);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheSubjectParameterIsNotRewritten()
     {
         var region = Region(string.Empty, "rules.Ensure(x.Count > 0);");
@@ -263,10 +263,10 @@ public class RegionScopeTests
     /// cross by value without the region and the author's file being able to disagree, because C#
     /// already bakes a const at every use site.
     /// </summary>
-    [Theory]
-    [InlineData("    private const int Max = 10;", "x.Count <= Max", "10")]
-    [InlineData("    private const string Max = \"ab\";", "x.Name == Max", "\"ab\"")]
-    [InlineData("    private const bool Max = true;", "x.Count > 0 == Max", "true")]
+    [VerifyTest]
+    [Row("    private const int Max = 10;", "x.Count <= Max", "10")]
+    [Row("    private const string Max = \"ab\";", "x.Name == Max", "\"ab\"")]
+    [Row("    private const bool Max = true;", "x.Count > 0 == Max", "true")]
     public void APrivateConstant_IsCarriedAcrossByValue(
         string member,
         string condition,
@@ -279,7 +279,7 @@ public class RegionScopeTests
         Assert.DoesNotContain("ModelRules.Max", region);
     }
 
-    [Fact]
+    [VerifyTest]
     public void APrivateMethod_IsVM3004RatherThanAnErrorInGeneratedCode()
     {
         var result = Run(
@@ -290,7 +290,7 @@ public class RegionScopeTests
         Assert.Contains(result.Diagnostics, d => d.Id == "VM3004");
     }
 
-    [Fact]
+    [VerifyTest]
     public void APrivateStaticReadonlyField_IsVM3004()
     {
         var result = Run(
@@ -309,15 +309,15 @@ public class RegionScopeTests
     /// not decoration - without it <c>1.5</c> is a double where a decimal was meant, and <c>10</c>
     /// is an int where a double was.
     /// </summary>
-    [Theory]
-    [InlineData("decimal", "1.5m", "1.5m")]
-    [InlineData("double", "1.5", "1.5D")]
-    [InlineData("double", "10.0", "10D")]
-    [InlineData("float", "1.5f", "1.5F")]
-    [InlineData("long", "10L", "10L")]
-    [InlineData("uint", "10U", "10U")]
-    [InlineData("ulong", "10UL", "10UL")]
-    [InlineData("short", "10", "10")]
+    [VerifyTest]
+    [Row("decimal", "1.5m", "1.5m")]
+    [Row("double", "1.5", "1.5D")]
+    [Row("double", "10.0", "10D")]
+    [Row("float", "1.5f", "1.5F")]
+    [Row("long", "10L", "10L")]
+    [Row("uint", "10U", "10U")]
+    [Row("ulong", "10UL", "10UL")]
+    [Row("short", "10", "10")]
     public void APrivateConstantOfAnyNumericType_IsWrittenBackWithItsType(
         string type,
         string literal,
@@ -337,7 +337,7 @@ public class RegionScopeTests
     /// default in .NET Core 3.0, and this generator is netstandard2.0 and may be loaded into a .NET
     /// Framework host — where the default would quietly drop the last two digits here.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADoubleConstant_KeepsEveryDigit()
     {
         var region = Region(
@@ -351,7 +351,7 @@ public class RegionScopeTests
     /// <summary>
     /// A decimal carries its scale, and the two are the same value but not the same representation.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADecimalConstant_KeepsItsScale()
     {
         var region = Region(
@@ -367,7 +367,7 @@ public class RegionScopeTests
     /// itself. A cast rather than a member name because a value need not name one — a `[Flags]`
     /// combination is an ordinary constant.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnEnumConstant_IsWrittenBackAsACast()
     {
         var result = GeneratorHarness.Run(
@@ -397,7 +397,7 @@ public class RegionScopeTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ANullConstant_IsWrittenBackAsNull()
     {
         var region = Region(
@@ -411,10 +411,10 @@ public class RegionScopeTests
     /// <summary>
     /// The three floating-point values that have no literal form are named instead.
     /// </summary>
-    [Theory]
-    [InlineData("double.NaN", "double.NaN")]
-    [InlineData("double.PositiveInfinity", "double.PositiveInfinity")]
-    [InlineData("double.NegativeInfinity", "double.NegativeInfinity")]
+    [VerifyTest]
+    [Row("double.NaN", "double.NaN")]
+    [Row("double.PositiveInfinity", "double.PositiveInfinity")]
+    [Row("double.NegativeInfinity", "double.NegativeInfinity")]
     public void AFloatingPointConstantWithNoLiteralForm_IsNamed(string literal, string expected)
     {
         var region = Region(

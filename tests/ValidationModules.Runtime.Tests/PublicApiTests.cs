@@ -14,12 +14,12 @@ namespace ValidationModules.Runtime.Tests;
 ///
 /// A failure here is not automatically a bug. It means the surface moved, and someone has to decide
 /// whether that is intended. To accept a change:
-///     UPDATE_SNAPSHOTS=1 dotnet test tests/ValidationModules.Runtime.Tests
+///     UPDATE_SNAPSHOTS=1 dotnet test --project tests/ValidationModules.Runtime.Tests
 /// then read the diff before committing it.
 /// </summary>
-public class PublicApiTests
+public partial class PublicApiTests
 {
-    [Fact]
+    [VerifyTest]
     public void RuntimeApi()
     {
         Snapshot.Match(ApiOf(typeof(IValidatorFor<>)));
@@ -36,7 +36,7 @@ public class PublicApiTests
     /// <c>AddValidatedOptions&lt;T&gt;()</c>, so its constructor is not worth freezing. If it
     /// appears here, someone has widened it and should say why.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void OptionsApi()
     {
         Snapshot.Match(

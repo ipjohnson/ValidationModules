@@ -11,7 +11,7 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// An unreadable value still has a default to fall back to, so the build succeeds either way.
 /// Without VM5004, <c>snake_case</c> gives camelCase field names and nothing says why.
 /// </remarks>
-public class BuildPropertyValueTests
+public partial class BuildPropertyValueTests
 {
     private const string Source = """
         using ValidationModules.Constraints;
@@ -29,10 +29,10 @@ public class BuildPropertyValueTests
         }
         """;
 
-    [Theory]
-    [InlineData("snakecase")]
-    [InlineData("SNAKECASE")]
-    [InlineData(" SnakeCase ")]
+    [VerifyTest]
+    [Row("snakecase")]
+    [Row("SNAKECASE")]
+    [Row(" SnakeCase ")]
     public void FieldNaming_IgnoresCase(string setting)
     {
         var result = GeneratorHarness.Run(Source, ("ValidationModules_FieldNaming", setting));
@@ -45,7 +45,7 @@ public class BuildPropertyValueTests
     /// The registration gets the setting in its documented spelling, so the namer it registers is
     /// the policy the literals were named with.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void FieldNaming_InAnotherCase_RegistersTheMatchingNamer()
     {
         var result = GeneratorHarness.Run(Source, ("ValidationModules_FieldNaming", "snakecase"));
@@ -56,9 +56,9 @@ public class BuildPropertyValueTests
         );
     }
 
-    [Theory]
-    [InlineData("error")]
-    [InlineData("ERROR")]
+    [VerifyTest]
+    [Row("error")]
+    [Row("ERROR")]
     public void PatternPolicy_IgnoresCase(string setting)
     {
         var result = GeneratorHarness.Run(Source, ("ValidationModules_PatternPolicy", setting));
@@ -67,7 +67,7 @@ public class BuildPropertyValueTests
         Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Registration_IgnoresCase()
     {
         var none = GeneratorHarness.Run(Source, ("ValidationModules_Registration", "none"));
@@ -83,28 +83,23 @@ public class BuildPropertyValueTests
         );
     }
 
-    [Theory]
-    [InlineData(
+    [VerifyTest]
+    [Row(
         "ValidationModules_Registration",
         "Services",
         "Auto",
         "Auto, DependencyModules, ServiceCollection or None"
     )]
-    [InlineData(
+    [Row(
         "ValidationModules_FieldNaming",
         "snake_case",
         "CamelCase",
         "CamelCase, PascalCase, AsDeclared or SnakeCase"
     )]
-    [InlineData("ValidationModules_PatternPolicy", "Strict", "Auto", "Auto, Error, Warn or Allow")]
-    [InlineData("ValidationModules_DataAnnotations", "Skip", "Compile", "Compile or Ignore")]
-    [InlineData("ValidationModules_FailFast", "Off", "Enabled", "Enabled, Disabled, true or false")]
-    [InlineData(
-        "ValidationModules_CaptureValues",
-        "No",
-        "Enabled",
-        "Enabled, Disabled, true or false"
-    )]
+    [Row("ValidationModules_PatternPolicy", "Strict", "Auto", "Auto, Error, Warn or Allow")]
+    [Row("ValidationModules_DataAnnotations", "Skip", "Compile", "Compile or Ignore")]
+    [Row("ValidationModules_FailFast", "Off", "Enabled", "Enabled, Disabled, true or false")]
+    [Row("ValidationModules_CaptureValues", "No", "Enabled", "Enabled, Disabled, true or false")]
     public void AnUnrecognisedValue_IsVM5004(
         string property,
         string setting,
@@ -124,7 +119,7 @@ public class BuildPropertyValueTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnUnrecognisedFieldNaming_MeansCamelCase()
     {
         var result = GeneratorHarness.Run(Source, ("ValidationModules_FieldNaming", "snake_case"));
@@ -136,7 +131,7 @@ public class BuildPropertyValueTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnUnrecognisedPatternPolicy_MeansAuto()
     {
         var result = GeneratorHarness.Run(
@@ -153,7 +148,7 @@ public class BuildPropertyValueTests
     /// Reported from the options alone, so a project with nothing to validate still hears about a
     /// setting that would change what it generates once it has.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnUnrecognisedValue_IsReportedWithNothingToValidate()
     {
         var result = GeneratorHarness.Run(
@@ -171,7 +166,7 @@ public class BuildPropertyValueTests
         Assert.Single(result.Diagnostics, d => d.Id == "VM5004");
     }
 
-    [Fact]
+    [VerifyTest]
     public void EachUnrecognisedProperty_IsReportedOnce()
     {
         var result = GeneratorHarness.Run(
@@ -204,21 +199,21 @@ public class BuildPropertyValueTests
     /// MSBuild hands an unset <c>CompilerVisibleProperty</c> over as an empty string, so empty has
     /// to read as unset.
     /// </summary>
-    [Theory]
-    [InlineData("ValidationModules_Registration", "AUTO")]
-    [InlineData("ValidationModules_Registration", "servicecollection")]
-    [InlineData("ValidationModules_Registration", "")]
-    [InlineData("ValidationModules_FieldNaming", "camelcase")]
-    [InlineData("ValidationModules_FieldNaming", "asdeclared")]
-    [InlineData("ValidationModules_FieldNaming", "   ")]
-    [InlineData("ValidationModules_PatternPolicy", "auto")]
-    [InlineData("ValidationModules_PatternPolicy", "Allow")]
-    [InlineData("ValidationModules_DataAnnotations", "compile")]
-    [InlineData("ValidationModules_DataAnnotations", "IGNORE")]
-    [InlineData("ValidationModules_FailFast", "Enabled")]
-    [InlineData("ValidationModules_FailFast", "TRUE")]
-    [InlineData("ValidationModules_CaptureValues", "disabled")]
-    [InlineData("ValidationModules_CaptureValues", "False")]
+    [VerifyTest]
+    [Row("ValidationModules_Registration", "AUTO")]
+    [Row("ValidationModules_Registration", "servicecollection")]
+    [Row("ValidationModules_Registration", "")]
+    [Row("ValidationModules_FieldNaming", "camelcase")]
+    [Row("ValidationModules_FieldNaming", "asdeclared")]
+    [Row("ValidationModules_FieldNaming", "   ")]
+    [Row("ValidationModules_PatternPolicy", "auto")]
+    [Row("ValidationModules_PatternPolicy", "Allow")]
+    [Row("ValidationModules_DataAnnotations", "compile")]
+    [Row("ValidationModules_DataAnnotations", "IGNORE")]
+    [Row("ValidationModules_FailFast", "Enabled")]
+    [Row("ValidationModules_FailFast", "TRUE")]
+    [Row("ValidationModules_CaptureValues", "disabled")]
+    [Row("ValidationModules_CaptureValues", "False")]
     public void AnAcceptedOrEmptyValue_IsNotReported(string property, string setting)
     {
         var result = GeneratorHarness.Run(Source, (property, setting));

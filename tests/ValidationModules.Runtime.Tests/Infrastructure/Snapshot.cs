@@ -9,7 +9,7 @@ namespace ValidationModules.Runtime.Tests.Infrastructure;
 /// unintended changes to generated output show up as a reviewable diff.
 ///
 /// To accept new output, re-run the tests with UPDATE_SNAPSHOTS=1:
-///     UPDATE_SNAPSHOTS=1 dotnet test tests/ValidationModules.Runtime.Tests
+///     UPDATE_SNAPSHOTS=1 dotnet test --project tests/ValidationModules.Runtime.Tests
 /// and review the resulting changes under tests/ValidationModules.Runtime.Tests/Snapshots.
 ///
 /// Snapshots are read from the build output, where they are copied by the project file.

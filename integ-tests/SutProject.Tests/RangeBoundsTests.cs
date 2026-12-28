@@ -12,7 +12,7 @@ namespace SutProject.Tests;
 /// These assert the comparison it compiles to accepts and rejects the right values, including at
 /// the bound itself, which is where an off-by-one lands.
 /// </remarks>
-public class RangeBoundsTests
+public partial class RangeBoundsTests
 {
     private static Booking Valid() =>
         new()
@@ -23,7 +23,7 @@ public class RangeBoundsTests
             Effective = new DateTime(2020, 6, 15),
         };
 
-    [Fact]
+    [VerifyTest]
     public void CleanValue_IsValid()
     {
         Assert.True(new BookingValidator().IsValid(Valid()));
@@ -34,10 +34,10 @@ public class RangeBoundsTests
     /// emitted as the type's extreme, which reached a caller as "must be between 1 and
     /// 7.9228162514264338E+28" for a specification that set only <c>minimum</c>.
     /// </summary>
-    [Theory]
-    [InlineData(0, false)]
-    [InlineData(1, true)]
-    [InlineData(int.MaxValue, true)]
+    [VerifyTest]
+    [Row(0, false)]
+    [Row(1, true)]
+    [Row(int.MaxValue, true)]
     public void RangeWithOnlyAMinimum_HasNoUpperBound(int value, bool expected)
     {
         var allocation = new Allocation
@@ -50,10 +50,10 @@ public class RangeBoundsTests
         Assert.Equal(expected, new AllocationValidator().IsValid(allocation));
     }
 
-    [Theory]
-    [InlineData(int.MinValue, true)]
-    [InlineData(99, true)]
-    [InlineData(100, false)]
+    [VerifyTest]
+    [Row(int.MinValue, true)]
+    [Row(99, true)]
+    [Row(100, false)]
     public void RangeWithOnlyAMaximum_HasNoLowerBound(int value, bool expected)
     {
         var allocation = new Allocation
@@ -66,7 +66,7 @@ public class RangeBoundsTests
         Assert.Equal(expected, new AllocationValidator().IsValid(allocation));
     }
 
-    [Fact]
+    [VerifyTest]
     public void OneSidedRange_NamesOnlyTheBoundThatWasDeclared()
     {
         var result = new AllocationValidator().Validate(
@@ -88,11 +88,11 @@ public class RangeBoundsTests
     /// double-to-decimal conversion, so this used to emit <c>fractional &lt; 0.5</c> and fail to
     /// compile - which is why the assertion that matters is that the comparison runs at all.
     /// </summary>
-    [Theory]
-    [InlineData("0.49", false)]
-    [InlineData("0.5", true)]
-    [InlineData("9.99", true)]
-    [InlineData("10.00", false)]
+    [VerifyTest]
+    [Row("0.49", false)]
+    [Row("0.5", true)]
+    [Row("9.99", true)]
+    [Row("10.00", false)]
     public void RangeWithAFractionalNumericBound_ComparesAgainstADecimal(
         string value,
         bool expected
@@ -108,11 +108,11 @@ public class RangeBoundsTests
         Assert.Equal(expected, new AllocationValidator().IsValid(allocation));
     }
 
-    [Theory]
-    [InlineData(1999, 12, 31, false)]
-    [InlineData(2000, 1, 1, true)] // the lower bound itself — inclusive
-    [InlineData(2100, 12, 31, true)] // the upper bound itself — inclusive
-    [InlineData(2101, 1, 1, false)]
+    [VerifyTest]
+    [Row(1999, 12, 31, false)]
+    [Row(2000, 1, 1, true)] // the lower bound itself — inclusive
+    [Row(2100, 12, 31, true)] // the upper bound itself — inclusive
+    [Row(2101, 1, 1, false)]
     public void DateOnlyBounds_AreInclusiveAndParsedInTheRightOrder(
         int year,
         int month,
@@ -130,11 +130,11 @@ public class RangeBoundsTests
         Assert.Equal(expected, new BookingValidator().IsValid(booking));
     }
 
-    [Theory]
-    [InlineData("-0.01", false)]
-    [InlineData("0.00", true)]
-    [InlineData("9.99", true)]
-    [InlineData("10.00", false)]
+    [VerifyTest]
+    [Row("-0.01", false)]
+    [Row("0.00", true)]
+    [Row("9.99", true)]
+    [Row("10.00", false)]
     public void DecimalBounds_KeepTheirPrecision(string price, bool expected)
     {
         // The suffix matters: without it the bound is a double, and 9.99 as a double is not 9.99.
@@ -146,11 +146,11 @@ public class RangeBoundsTests
         Assert.Equal(expected, new BookingValidator().IsValid(booking));
     }
 
-    [Theory]
-    [InlineData(-1, false)]
-    [InlineData(0, true)]
-    [InlineData(86_399, true)]
-    [InlineData(86_400, false)]
+    [VerifyTest]
+    [Row(-1, false)]
+    [Row(0, true)]
+    [Row(86_399, true)]
+    [Row(86_400, false)]
     public void TimeSpanBounds_AreParsedAsAnElapsedDuration(int seconds, bool expected)
     {
         var booking = Valid() with { Window = TimeSpan.FromSeconds(seconds) };
@@ -158,7 +158,7 @@ public class RangeBoundsTests
         Assert.Equal(expected, new BookingValidator().IsValid(booking));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ExclusiveUpperBound_RejectsTheBoundItself()
     {
         Assert.False(
@@ -169,7 +169,7 @@ public class RangeBoundsTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void OutOfRange_ReportsTheRangeCode()
     {
         var result = new BookingValidator().Validate(
@@ -184,7 +184,7 @@ public class RangeBoundsTests
         Assert.Equal("starts", error.Field);
     }
 
-    [Fact]
+    [VerifyTest]
     public void OutOfRange_RendersTheBoundsInTheMessage()
     {
         // The message and the comparison take the same expression, so this also pins that they
@@ -202,7 +202,7 @@ public class RangeBoundsTests
         Assert.Contains("2100", message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void EveryBoundedPropertyFailsIndependently()
     {
         var booking = new Booking

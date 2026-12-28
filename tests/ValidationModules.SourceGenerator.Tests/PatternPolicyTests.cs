@@ -14,7 +14,7 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// roughly 25% larger, or 60% with a timeout, not a broken build, and it only fires where that
 /// matters.
 /// </remarks>
-public class PatternPolicyTests
+public partial class PatternPolicyTests
 {
     private const string InlinePattern = """
         using ValidationModules.Constraints;
@@ -44,7 +44,7 @@ public class PatternPolicyTests
         }
         """;
 
-    [Fact]
+    [VerifyTest]
     public void InlinePattern_NotAotFacing_IsAccepted()
     {
         var result = GeneratorHarness.Run(InlinePattern);
@@ -56,7 +56,7 @@ public class PatternPolicyTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void InlinePattern_PublishAot_IsAnError()
     {
         var result = GeneratorHarness.Run(InlinePattern, ("PublishAot", "true"));
@@ -65,7 +65,7 @@ public class PatternPolicyTests
         Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
     }
 
-    [Fact]
+    [VerifyTest]
     public void InlinePattern_IsAotCompatible_IsAlsoAnError()
     {
         // PublishAot is only ever true in the executable. A class library holding the models would
@@ -75,7 +75,7 @@ public class PatternPolicyTests
         Assert.Single(result.Diagnostics, d => d.Id == "VM1301");
     }
 
-    [Fact]
+    [VerifyTest]
     public void InlinePattern_RejectedUnderAot_IsDroppedWhileTheRestOfTheTypeIsStillEmitted()
     {
         var source = """
@@ -105,7 +105,7 @@ public class PatternPolicyTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void InlinePattern_PolicyWarn_ReportsButStillEmits()
     {
         var result = GeneratorHarness.Run(
@@ -122,7 +122,7 @@ public class PatternPolicyTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void InlinePattern_PolicyAllow_IsSilentEvenUnderAot()
     {
         var result = GeneratorHarness.Run(
@@ -134,7 +134,7 @@ public class PatternPolicyTests
         Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM1301");
     }
 
-    [Fact]
+    [VerifyTest]
     public void InlinePattern_PolicyError_FiresWithoutAnyAotSignal()
     {
         // What a library shipping to AOT consumers sets, so the failure lands on its own build.
@@ -146,7 +146,7 @@ public class PatternPolicyTests
         Assert.Single(result.Diagnostics, d => d.Id == "VM1301");
     }
 
-    [Fact]
+    [VerifyTest]
     public void ReferencedPattern_UnderAot_IsAcceptedAndCallsTheMember()
     {
         var result = GeneratorHarness.Run(ReferencedPattern, ("PublishAot", "true"));
@@ -175,7 +175,7 @@ public class PatternPolicyTests
         }
         """;
 
-    [Fact]
+    [VerifyTest]
     public void RegularExpression_PublishAot_IsAnErrorAndIsDropped()
     {
         // It compiles to the inline form's field and roots the same parser and interpreter, so an
@@ -191,7 +191,7 @@ public class PatternPolicyTests
         Assert.Contains("ReportRequired(ctx, \"name\"", emitted);
     }
 
-    [Fact]
+    [VerifyTest]
     public void RegularExpression_PolicyWarn_ReportsButStillEmits()
     {
         var result = GeneratorHarness.Run(
@@ -210,7 +210,7 @@ public class PatternPolicyTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void RegularExpression_NotAotFacing_IsAccepted()
     {
         var result = GeneratorHarness.Run(RegularExpressionModel);
@@ -218,7 +218,7 @@ public class PatternPolicyTests
         Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM1301");
     }
 
-    [Fact]
+    [VerifyTest]
     public void RegularExpression_VM1301_PrintsTheReplacementWithTheSameMeaning()
     {
         // Replacing the attribute is the fix, and the expression changes on the way: anchored,
@@ -239,7 +239,7 @@ public class PatternPolicyTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void InlinePattern_VM1301_PointsAtTheReferencedForm()
     {
         var result = GeneratorHarness.Run(InlinePattern, ("PublishAot", "true"));
@@ -250,7 +250,7 @@ public class PatternPolicyTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void RegularExpression_VM1301_GivesTheTimeoutItsCost()
     {
         // A timeout needs a Regex constructor that takes RegexOptions, and every one of those keeps
@@ -266,7 +266,7 @@ public class PatternPolicyTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void RegularExpression_MinusOneTimeout_VM1301_GivesNoTimeoutCost()
     {
         var result = GeneratorHarness.Run(
@@ -280,9 +280,9 @@ public class PatternPolicyTests
         Assert.DoesNotContain("490 KB", message);
     }
 
-    [Theory]
-    [InlineData("MatchTimeoutMilliseconds = 100")]
-    [InlineData("Options = RegexOptions.IgnoreCase")]
+    [VerifyTest]
+    [Row("MatchTimeoutMilliseconds = 100")]
+    [Row("Options = RegexOptions.IgnoreCase")]
     public void InlinePattern_WithOptionsOrATimeout_VM1301_GivesTheirCost(string setting)
     {
         var result = GeneratorHarness.Run(InlinePatternWith(setting), ("PublishAot", "true"));
@@ -294,9 +294,9 @@ public class PatternPolicyTests
         );
     }
 
-    [Theory]
-    [InlineData("Options = RegexOptions.Compiled")]
-    [InlineData("MatchTimeoutMilliseconds = -1")]
+    [VerifyTest]
+    [Row("Options = RegexOptions.Compiled")]
+    [Row("MatchTimeoutMilliseconds = -1")]
     public void InlinePattern_PassingNoOptions_VM1301_GivesNoOptionsCost(string setting)
     {
         // Compiled is removed and reported as VM1302, and -1 is no timeout, so both leave the
@@ -309,7 +309,7 @@ public class PatternPolicyTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void RegularExpression_UnderIgnore_IsNotReported()
     {
         // Nothing is compiled from it, so there is no inline field to object to. VM2001 is the
@@ -325,9 +325,9 @@ public class PatternPolicyTests
 
     // Options and MatchTimeoutMilliseconds on the reference form - VM1303.
 
-    [Theory]
-    [InlineData("Options = RegexOptions.IgnoreCase")]
-    [InlineData("MatchTimeoutMilliseconds = 50")]
+    [VerifyTest]
+    [Row("Options = RegexOptions.IgnoreCase")]
+    [Row("MatchTimeoutMilliseconds = 50")]
     public void ReferencedPattern_SettingItCannotRead_IsVM1303(string setting)
     {
         // The referenced regex was built with its own options and timeout, so the setting does
@@ -341,7 +341,7 @@ public class PatternPolicyTests
         Assert.Contains("'Sample.PetPatterns.Sku'", diagnostic.GetMessage());
     }
 
-    [Fact]
+    [VerifyTest]
     public void ReferencedPattern_VM1303_PrintsTheGeneratedRegexToWrite()
     {
         var result = GeneratorHarness.Run(
@@ -370,7 +370,7 @@ public class PatternPolicyTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ReferencedPattern_VM1303_WithNoDeclarationToRead_PrintsAPlaceholder()
     {
         // A field holding a regex built elsewhere has no [GeneratedRegex] to merge into.
@@ -384,7 +384,7 @@ public class PatternPolicyTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ReferencedPattern_Compiled_IsVM1303AndNotVM1302()
     {
         // There is no Regex constructor on this form to take the flag, so VM1302's news does not
@@ -398,7 +398,7 @@ public class PatternPolicyTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ReferencedPattern_WithoutSettings_IsSilent()
     {
         var result = GeneratorHarness.Run(ReferencedPattern);
@@ -426,7 +426,7 @@ public class PatternPolicyTests
 
     // A match timeout fails the pattern rather than throwing out of Validate.
 
-    [Fact]
+    [VerifyTest]
     public void EveryPatternForm_MatchesThroughTheTimeoutSafeCheck()
     {
         // The input that exhausts a timeout is the hostile input the timeout exists for, so it has
@@ -443,7 +443,7 @@ public class PatternPolicyTests
         }
     }
 
-    [Fact]
+    [VerifyTest]
     public void RulesClassPattern_MatchesThroughTheTimeoutSafeCheck()
     {
         var result = GeneratorHarness.Run(
@@ -478,7 +478,7 @@ public class PatternPolicyTests
 
     // An empty string passes [RegularExpression] untested, as it does in DataAnnotations.
 
-    [Fact]
+    [VerifyTest]
     public void RegularExpression_PassesAnEmptyStringWithoutMatching()
     {
         // RegularExpressionAttribute.IsValid returns true for null and "", and leaves emptiness to
@@ -490,7 +490,7 @@ public class PatternPolicyTests
         Assert.Contains("!string.IsNullOrEmpty(value.Code) && !global::ValidationModules", emitted);
     }
 
-    [Fact]
+    [VerifyTest]
     public void NativePattern_StillMatchesAnEmptyString()
     {
         // The native attribute follows JSON Schema, where "" is a string like any other.
@@ -500,10 +500,10 @@ public class PatternPolicyTests
         Assert.Contains("value.Sku is not null && !global::ValidationModules", emitted);
     }
 
-    [Theory]
-    [InlineData("public static int Sku() => 0;", "does not return Regex")]
-    [InlineData("public Regex Sku() => null!;", "is not static")]
-    [InlineData("public static Regex Sku(int x) => null!;", "takes parameters")]
+    [VerifyTest]
+    [Row("public static int Sku() => 0;", "does not return Regex")]
+    [Row("public Regex Sku() => null!;", "is not static")]
+    [Row("public static Regex Sku(int x) => null!;", "takes parameters")]
     public void ReferencedPattern_UnusableMember_IsAnError(string member, string reason)
     {
         var source = $$"""
@@ -526,7 +526,7 @@ public class PatternPolicyTests
         Assert.Contains(reason, diagnostic.GetMessage());
     }
 
-    [Fact]
+    [VerifyTest]
     public void ReferencedPattern_MissingMember_IsAnError()
     {
         var source = """
@@ -554,10 +554,12 @@ public class PatternPolicyTests
 
     private static string SpanText(Diagnostic diagnostic) =>
         diagnostic
-            .Location.SourceTree!.GetText(TestContext.Current.CancellationToken)
+            .Location.SourceTree!.GetText(
+                TestContext.Current?.CancellationToken ?? CancellationToken.None
+            )
             .ToString(diagnostic.Location.SourceSpan);
 
-    [Fact]
+    [VerifyTest]
     public void InlinePattern_OnABaseProperty_IsReportedOnceWhereItIsDeclared()
     {
         var result = GeneratorHarness.Run(
@@ -586,7 +588,7 @@ public class PatternPolicyTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void InlinePattern_OnAHiddenBaseProperty_IsReportedOnceWhereItIsDeclared()
     {
         var result = GeneratorHarness.Run(
@@ -610,7 +612,7 @@ public class PatternPolicyTests
     /// form, and nothing else in this compilation reports it. Under Error its check is dropped, so
     /// staying quiet would drop it without a word.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void InlinePattern_OnABaseFromAReferencedAssembly_IsStillReported()
     {
         var result = GeneratorHarness.RunWithReference(
@@ -641,7 +643,7 @@ public class PatternPolicyTests
     /// The same exception for VM1107. An internal regex member is usable in its own assembly and is
     /// not visible here, so the check is dropped, and a quiet read would drop it without a word.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void UnusableReferencedPattern_OnABaseFromAReferencedAssembly_IsStillReported()
     {
         var result = GeneratorHarness.RunWithReference(
@@ -670,7 +672,7 @@ public class PatternPolicyTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void UnusableReferencedPattern_OnABaseProperty_IsReportedOnceWhereItIsDeclared()
     {
         var result = GeneratorHarness.Run(
@@ -699,7 +701,7 @@ public class PatternPolicyTests
 
     // MatchTimeoutMilliseconds - the attribute's only ReDoS mitigation.
 
-    [Fact]
+    [VerifyTest]
     public void MatchTimeout_IsPassedToTheEmittedRegex()
     {
         // The property was public, documented, and had exactly one occurrence in src/ - its own
@@ -722,7 +724,7 @@ public class PatternPolicyTests
         Assert.Contains("TimeSpan.FromMilliseconds(250)", emitted);
     }
 
-    [Fact]
+    [VerifyTest]
     public void NoMatchTimeout_KeepsTheSingleArgumentConstructor()
     {
         // An unset timeout means none, and the single-argument form is load-bearing: it is the only
@@ -736,11 +738,11 @@ public class PatternPolicyTests
         Assert.DoesNotContain("TimeSpan", emitted);
     }
 
-    [Theory]
-    [InlineData("0")]
-    [InlineData("-2")]
-    [InlineData("-2147483648")]
-    [InlineData("2147483647")]
+    [VerifyTest]
+    [Row("0")]
+    [Row("-2")]
+    [Row("-2147483648")]
+    [Row("2147483647")]
     public void MatchTimeout_TheRegexConstructorRejects_IsVM1304AndIgnored(string timeout)
     {
         // Passed on, the value would throw from the validator's static Regex field when the type
@@ -758,10 +760,10 @@ public class PatternPolicyTests
         Assert.DoesNotContain("TimeSpan", result.Sources["Sample.PetValidator.g.cs"]);
     }
 
-    [Theory]
-    [InlineData("-1")]
-    [InlineData("1")]
-    [InlineData("2147483646")]
+    [VerifyTest]
+    [Row("-1")]
+    [Row("1")]
+    [Row("2147483646")]
     public void MatchTimeout_TheRegexConstructorAccepts_IsNotReported(string timeout)
     {
         // -1 is Regex.InfiniteMatchTimeout in milliseconds, and 2147483646 is the longest timeout
@@ -772,7 +774,7 @@ public class PatternPolicyTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void RegularExpression_WithoutATimeout_UsesTheDataAnnotationsDefault()
     {
         // RegularExpressionAttribute's constructor sets MatchTimeoutInMilliseconds to 2000, so a
@@ -784,7 +786,7 @@ public class PatternPolicyTests
         Assert.Contains("TimeSpan.FromMilliseconds(2000)", emitted);
     }
 
-    [Fact]
+    [VerifyTest]
     public void RegularExpression_MatchTimeout_IsPassedToTheEmittedRegex()
     {
         var emitted = GeneratorHarness
@@ -794,7 +796,7 @@ public class PatternPolicyTests
         Assert.Contains("TimeSpan.FromMilliseconds(150)", emitted);
     }
 
-    [Fact]
+    [VerifyTest]
     public void RegularExpression_MinusOneTimeout_KeepsTheSingleArgumentConstructor()
     {
         // DataAnnotations builds the Regex from the pattern alone when the timeout is -1.
@@ -804,9 +806,9 @@ public class PatternPolicyTests
         Assert.DoesNotContain("TimeSpan", result.Sources["Sample.FormValidator.g.cs"]);
     }
 
-    [Theory]
-    [InlineData("0")]
-    [InlineData("-5")]
+    [VerifyTest]
+    [Row("0")]
+    [Row("-5")]
     public void RegularExpression_TimeoutTheRegexConstructorRejects_IsVM1304AndKeepsTheDefault(
         string timeout
     )

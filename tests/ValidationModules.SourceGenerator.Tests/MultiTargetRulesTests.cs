@@ -13,7 +13,7 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// which is what lands each overload on its own target whatever order anything is written in - and
 /// what makes an explicitly implemented <c>Describe</c> visible at all.
 /// </remarks>
-public class MultiTargetRulesTests
+public partial class MultiTargetRulesTests
 {
     private const string TwoTargets = """
         using ValidationModules;
@@ -44,7 +44,7 @@ public class MultiTargetRulesTests
         }
         """;
 
-    [Fact]
+    [VerifyTest]
     public void TwoTargets_ProduceTwoValidatorsAndOneCompanion()
     {
         var result = GeneratorHarness.Run(TwoTargets);
@@ -69,7 +69,7 @@ public class MultiTargetRulesTests
         Assert.Contains("global::Sample.Customer x", companion);
     }
 
-    [Fact]
+    [VerifyTest]
     public void EachValidator_CallsItsOwnRegion()
     {
         var result = GeneratorHarness.Run(TwoTargets);
@@ -84,7 +84,7 @@ public class MultiTargetRulesTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ASharedPrivateConstant_BakesIntoBothRegions()
     {
         // The cohesion payoff: the class's own members serve every region, under the same
@@ -94,7 +94,7 @@ public class MultiTargetRulesTests
         Assert.Equal(2, companion.Split("Length > 40").Length - 1);
     }
 
-    [Fact]
+    [VerifyTest]
     public void PairingFollowsTheImplementation_NotDeclarationOrder()
     {
         // Interfaces listed one way, overloads written the other: each region must still carry its
@@ -137,7 +137,7 @@ public class MultiTargetRulesTests
         Assert.Contains("ReportRequired(ctx, \"name\")", companion);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnExplicitlyImplementedDescribe_IsRead()
     {
         // An explicit implementation's metadata name is not "Describe", so the old name lookup
@@ -167,7 +167,7 @@ public class MultiTargetRulesTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ABrokenRegion_DropsOnlyItself()
     {
         // One target's body fails transcription; the other target still gets its validator, and
@@ -210,7 +210,7 @@ public class MultiTargetRulesTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void FacetFields_StayDistinctAcrossRegions()
     {
         // Both regions cache a facet validator; merged into one companion, the fields must not

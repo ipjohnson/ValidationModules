@@ -11,7 +11,7 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// a golden file per branch worth having: the interesting failure is one branch drifting from the
 /// other, and that is visible in a diff and invisible in a substring assertion.
 /// </remarks>
-public class RegistrationEmitterTests
+public partial class RegistrationEmitterTests
 {
     private const string TwoTypes = """
         using ValidationModules.Constraints;
@@ -57,7 +57,7 @@ public class RegistrationEmitterTests
     private static string Registration(params (string Key, string Value)[] properties) =>
         Registration(compiles: true, properties);
 
-    [Fact]
+    [VerifyTest]
     public void ServiceCollectionBranch_EmitsAnIServiceCollectionExtension()
     {
         // Strongly typed AddSingleton calls rather than a table of (Type, factory) records: the
@@ -66,7 +66,7 @@ public class RegistrationEmitterTests
         Snapshot.Match(Registration(("ValidationModules_Registration", "ServiceCollection")));
     }
 
-    [Fact]
+    [VerifyTest]
     public void DependencyModulesBranch_EmitsAModuleWrappingTheSameExtension()
     {
         // One body, two wrappers — plan §7.3. The module is a single call into the extension rather
@@ -76,7 +76,7 @@ public class RegistrationEmitterTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void DependencyModulesBranch_DelegatesRatherThanRepeatingTheRegistrations()
     {
         var source = Registration(
@@ -102,7 +102,7 @@ public class RegistrationEmitterTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void NoneEmitsNothingAtAll()
     {
         // The escape hatch for DM arriving transitively into a project that does not want its
@@ -113,7 +113,7 @@ public class RegistrationEmitterTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void WithoutDependencyModulesReferenced_TheDefaultIsTheServiceCollectionBranch()
     {
         // The harness compilation does not reference DependencyModules, so this is the probe's
@@ -122,7 +122,7 @@ public class RegistrationEmitterTests
         Assert.DoesNotContain("IDependencyModule", Registration());
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheExtensionLandsInTheDependencyInjectionNamespace()
     {
         // Where a composition root has already imported, so the method turns up on IntelliSense
@@ -130,7 +130,7 @@ public class RegistrationEmitterTests
         Assert.Contains("namespace Microsoft.Extensions.DependencyInjection", Registration());
     }
 
-    [Fact]
+    [VerifyTest]
     public void NoValidatorRegistrationTableIsEmitted()
     {
         // ValidatorRegistration and AddValidationModules(IReadOnlyList<…>) stay in the runtime for
@@ -141,11 +141,11 @@ public class RegistrationEmitterTests
         Assert.DoesNotContain("ValidatorRegistration", source);
     }
 
-    [Theory]
-    [InlineData(null, "CamelCaseFieldNamer")]
-    [InlineData("SnakeCase", "SnakeCaseFieldNamer")]
-    [InlineData("PascalCase", "PascalCaseFieldNamer")]
-    [InlineData("AsDeclared", "PascalCaseFieldNamer")]
+    [VerifyTest]
+    [Row(null, "CamelCaseFieldNamer")]
+    [Row("SnakeCase", "SnakeCaseFieldNamer")]
+    [Row("PascalCase", "PascalCaseFieldNamer")]
+    [Row("AsDeclared", "PascalCaseFieldNamer")]
     public void TheRegisteredNamerMatchesThePolicyTheLiteralsWereEmittedWith(
         string? policy,
         string expected
@@ -163,7 +163,7 @@ public class RegistrationEmitterTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void RegistrationIsOrderedByNamespaceThenValidatorName()
     {
         // Ordered so the emitted table does not reshuffle between builds, which would turn every
@@ -206,7 +206,7 @@ public class RegistrationEmitterTests
         Assert.Equal(order.OrderBy(index => index).ToList(), order);
     }
 
-    [Fact]
+    [VerifyTest]
     public void NoValidatedTypes_EmitsNoRegistrationRatherThanAnEmptyTable()
     {
         var result = GeneratorHarness.Run(
@@ -222,13 +222,13 @@ public class RegistrationEmitterTests
         Assert.DoesNotContain("GeneratedValidatorRegistration.g.cs", result.Sources.Keys);
     }
 
-    [Theory]
-    [InlineData("My-App", "AddMyAppValidators")]
-    [InlineData("app2-signupapi", "AddApp2SignupapiValidators")]
-    [InlineData("7Eleven", "Add_7ElevenValidators")]
-    [InlineData("My..App", "AddMyAppValidators")]
-    [InlineData("My.App", "AddMyAppValidators")]
-    [InlineData("my_lib", "AddMyLibValidators")]
+    [VerifyTest]
+    [Row("My-App", "AddMyAppValidators")]
+    [Row("app2-signupapi", "AddApp2SignupapiValidators")]
+    [Row("7Eleven", "Add_7ElevenValidators")]
+    [Row("My..App", "AddMyAppValidators")]
+    [Row("My.App", "AddMyAppValidators")]
+    [Row("my_lib", "AddMyLibValidators")]
     public void AssemblyNameThatIsNotAnIdentifier_IsSanitizedIntoTheMethodName(
         string assemblyName,
         string expected

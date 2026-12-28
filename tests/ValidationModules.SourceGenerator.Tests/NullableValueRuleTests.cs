@@ -9,7 +9,7 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// one habit: unsuffixed bound literals inferring the wrong <c>TValue</c> (an opaque CS1503 plus
 /// VM3001), and a compiling rule whose wire path was <c>batteryKwh.value</c>.
 /// </summary>
-public class NullableValueRuleTests
+public partial class NullableValueRuleTests
 {
     private static string Rules(string body) =>
         $$"""
@@ -28,7 +28,7 @@ public class NullableValueRuleTests
             }
             """;
 
-    [Fact]
+    [VerifyTest]
     public void ValueUnwrap_ReportsVM3104_NamingTheFix()
     {
         var result = GeneratorHarness.Run(
@@ -45,7 +45,7 @@ public class NullableValueRuleTests
     /// The unwrap is corrected as well as reported: the rule compiles against the member itself,
     /// so the wire path is <c>batteryKwh</c> and the message leaf stops being <c>value</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ValueUnwrap_DerivesTheMemberPath_NotTheValueHop()
     {
         var result = GeneratorHarness.Run(
@@ -65,7 +65,7 @@ public class NullableValueRuleTests
     /// VM3104 beside it names the habit. The unsuffixed-literal shape that used to live here now
     /// binds through the range pair's plain overload - RangeInferenceTests owns it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ValueUnwrap_OnAnUnresolvableCall_ReportsVM3104BesideVM3001()
     {
         var result = GeneratorHarness.Run(
@@ -77,7 +77,7 @@ public class NullableValueRuleTests
         Assert.Contains("x.BatteryKwh", unwrap.GetMessage());
     }
 
-    [Fact]
+    [VerifyTest]
     public void NullableValue_WithoutTheUnwrap_IsClean()
     {
         var result = GeneratorHarness.Run(Rules("        rules.Range(x.BatteryKwh, 10m, 300m);"));
@@ -90,7 +90,7 @@ public class NullableValueRuleTests
     /// <c>.Value</c> on something that is not a subject path - here a local - is not this
     /// diagnostic's business; VM3007 already owns "not a member path".
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ValueOnANonSubjectPath_IsNotVM3104()
     {
         var result = GeneratorHarness.Run(

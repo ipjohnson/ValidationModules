@@ -11,7 +11,7 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// on the one rule it was written on: the descent a property declares elsewhere keeps pushing the
 /// property's own wire name, and so does every other rule anchored there.
 /// </remarks>
-public class EnsureFieldRenameTests
+public partial class EnsureFieldRenameTests
 {
     private const string Source = """
         using ValidationModules;
@@ -39,7 +39,7 @@ public class EnsureFieldRenameTests
         }
         """;
 
-    [Fact]
+    [VerifyTest]
     public void ExplicitField_DoesNotRenameTheNestedDescent()
     {
         // The reported corruption this pins: an unrelated nested error moved from `ship.zone.city`
@@ -53,7 +53,7 @@ public class EnsureFieldRenameTests
         Assert.DoesNotContain("ctx.Push(\"shipping_address\")", emitted);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ExplicitField_StillRenamesItsOwnError()
     {
         // The complement: the rename has to survive on the rule it was written on, which now lives
@@ -63,7 +63,7 @@ public class EnsureFieldRenameTests
         Assert.Contains("\"shipping_address\"", result.Sources["Sample.OrderRules_Rules.g.cs"]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ExplicitField_DoesNotRenameOtherConstraintsOnTheAnchor()
     {
         var source = """
@@ -93,7 +93,7 @@ public class EnsureFieldRenameTests
         Assert.Contains("\"reference_state\"", result.Sources["Sample.OrderRules_Rules.g.cs"]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ExplicitField_IsNotPutThroughTheFieldNamer()
     {
         // A rename is the author's literal string. It is the one field name the namer must leave
@@ -104,7 +104,7 @@ public class EnsureFieldRenameTests
         Assert.Contains("\"shipping_address\"", result.Sources["Sample.OrderRules_Rules.g.cs"]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void FieldFromNameof_TakesTheWireName()
     {
         // nameof through the subject is the one field: spelling that names a member rather than

@@ -8,7 +8,7 @@ namespace ValidationModules.AspNetCore.Tests;
 /// object, and the <c>validationCodes</c> extension stays exactly what it was - the stable
 /// vocabulary must not depend on how prose was rendered.
 /// </summary>
-public class ValidationProblemFormatterTests
+public partial class ValidationProblemFormatterTests
 {
     private static ValidationResult TwoFailures()
     {
@@ -21,7 +21,7 @@ public class ValidationProblemFormatterTests
         return collector.ToResult();
     }
 
-    [Fact]
+    [VerifyTest]
     public void NoFormatter_KeepsTheDefaultRender()
     {
         var errors = ValidationProblem.ToDictionary(TwoFailures());
@@ -33,7 +33,7 @@ public class ValidationProblemFormatterTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void Formatter_RewritesMessages_AndTheCodesStayPut()
     {
         var options = new ValidationProblemOptions
@@ -58,7 +58,7 @@ public class ValidationProblemFormatterTests
         Assert.Equal("string_length", Assert.Single(codes["nickname"]));
     }
 
-    [Fact]
+    [VerifyTest]
     public void Formatter_IsWhereAResponseOptsIntoValues()
     {
         var options = new ValidationProblemOptions

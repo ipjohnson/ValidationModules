@@ -16,7 +16,7 @@ namespace SutProject.Tests;
 /// does not start. nesting.md documents this exact shape as supported, and category trees, comment
 /// threads, BOMs and org charts all have it.
 /// </remarks>
-public class RecursiveModelTests
+public partial class RecursiveModelTests
 {
     private static ServiceProvider Provider()
     {
@@ -31,7 +31,7 @@ public class RecursiveModelTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void SelfReferentialModel_DoesNotBlockContainerValidation()
     {
         using var provider = Provider();
@@ -39,7 +39,7 @@ public class RecursiveModelTests
         Assert.NotNull(provider.GetRequiredService<IValidatorFor<Node>>());
     }
 
-    [Fact]
+    [VerifyTest]
     public void SelfReferentialModel_ResolvedFromTheContainer_StillValidatesDownTheTree()
     {
         // Resolving it is not enough - a fix that broke the cycle by dropping the nested descent
@@ -57,7 +57,7 @@ public class RecursiveModelTests
         Assert.Equal("child.child.label", Assert.Single(validator.Validate(node).Errors).Field);
     }
 
-    [Fact]
+    [VerifyTest]
     public void MutuallyRecursiveModels_DoNotBlockContainerValidation()
     {
         // A cycle of length two is not visibly different to the container, so testing for a
@@ -68,7 +68,7 @@ public class RecursiveModelTests
         Assert.NotNull(provider.GetRequiredService<IValidatorFor<Book>>());
     }
 
-    [Fact]
+    [VerifyTest]
     public void MutuallyRecursiveModels_StillValidateThroughEachOther()
     {
         using var provider = Provider();
@@ -85,7 +85,7 @@ public class RecursiveModelTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void MutuallyRecursiveCycle_IsValid_ThrowsRatherThanAbortingTheProcess()
     {
         var author = new Author { Name = "Le Guin" };

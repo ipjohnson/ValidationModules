@@ -24,12 +24,12 @@ namespace ValidationModules.AspNetCore.Tests;
 /// </para>
 /// <para>
 /// To accept an intended change:
-/// <c>UPDATE_SNAPSHOTS=1 dotnet test tests/ValidationModules.AspNetCore.Tests</c>
+/// <c>UPDATE_SNAPSHOTS=1 dotnet test --project tests/ValidationModules.AspNetCore.Tests</c>
 /// </para>
 /// </remarks>
-public class PublicApiTests
+public partial class PublicApiTests
 {
-    [Fact]
+    [VerifyTest]
     public void AspNetCoreApi()
     {
         Snapshot.Match(

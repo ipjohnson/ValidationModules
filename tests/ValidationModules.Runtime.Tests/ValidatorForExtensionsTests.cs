@@ -5,15 +5,15 @@ using Xunit;
 
 namespace ValidationModules.Runtime.Tests;
 
-public class ValidatorForExtensionsTests
+public partial class ValidatorForExtensionsTests
 {
-    [Fact]
+    [VerifyTest]
     public void IsValid_CleanValue_IsTrue()
     {
         Assert.True(PetValidator.Instance.IsValid(ValidPet()));
     }
 
-    [Fact]
+    [VerifyTest]
     public void IsValid_FailingValue_IsFalse()
     {
         Assert.False(PetValidator.Instance.IsValid(new Pet()));
@@ -25,7 +25,7 @@ public class ValidatorForExtensionsTests
     /// member. <c>PetValidator</c> leaves <c>IsValid</c> to the interface's default, so the last
     /// call covers that path.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EveryEntryPoint_RejectsANullValue()
     {
         IValidatorFor<Pet> validator = PetValidator.Instance;
@@ -42,13 +42,14 @@ public class ValidatorForExtensionsTests
     private static void AssertRejectsNull(Action call) =>
         Assert.Equal("value", Assert.Throws<ArgumentNullException>(call).ParamName);
 
-    [Fact]
+    [VerifyTest]
+    [AllowNoChecks]
     public void ValidateAndThrow_CleanValue_DoesNotThrow()
     {
         PetValidator.Instance.ValidateAndThrow(ValidPet());
     }
 
-    [Fact]
+    [VerifyTest]
     public void ValidateAndThrow_FailingValue_ThrowsCarryingTheResult()
     {
         var exception = Assert.Throws<ValidationException>(() =>
@@ -58,7 +59,7 @@ public class ValidatorForExtensionsTests
         Assert.Contains(exception.Result.Errors, error => error.Field == "name");
     }
 
-    [Fact]
+    [VerifyTest]
     public void ValidateInto_UsesTheCallerSCollector()
     {
         var collector = new ValidationErrorCollector();
@@ -71,7 +72,7 @@ public class ValidatorForExtensionsTests
         Assert.Equal("name", Assert.Single(collector.ToResult().Errors).Field);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ValidateInto_DoesNotResetTheCollector()
     {
         // The caller owns the lifecycle; a filter validating a body and then a query string wants
@@ -87,13 +88,13 @@ public class ValidatorForExtensionsTests
         Assert.Equal(2, collector.ToResult().Errors.Count);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Validate_NullValidator_Throws()
     {
         Assert.Throws<ArgumentNullException>(() => ((IValidatorFor<Pet>)null!).Validate(new Pet()));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AddValidationModules_RegistersEachValidatorAndTheDefaultNamer()
     {
         var services = new ServiceCollection();
@@ -119,7 +120,7 @@ public class ValidatorForExtensionsTests
         Assert.IsType<CamelCaseFieldNamer>(provider.GetRequiredService<IValidationFieldNamer>());
     }
 
-    [Fact]
+    [VerifyTest]
     public void AddValidationModules_KeepsANamerTheConsumerAlreadyRegistered()
     {
         var services = new ServiceCollection();
@@ -132,7 +133,7 @@ public class ValidatorForExtensionsTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AddValidationRunner_ResolvesWithTheRegisteredValidators()
     {
         var services = new ServiceCollection();

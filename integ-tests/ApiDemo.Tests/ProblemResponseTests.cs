@@ -17,9 +17,10 @@ namespace ApiDemo.Tests;
 /// validation. Both travel through middleware the test hosts elsewhere in this repository do not
 /// build.
 /// </remarks>
-public class ProblemResponseTests
+public partial class ProblemResponseTests
 {
-    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+    private static CancellationToken Ct =>
+        TestContext.Current?.CancellationToken ?? CancellationToken.None;
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -51,7 +52,7 @@ public class ProblemResponseTests
 
     // ---- the filter path ------------------------------------------------------------------
 
-    [Fact]
+    [VerifyTest]
     public async Task ValidBody_ReachesTheHandler()
     {
         using var api = DemoApi.Development();
@@ -62,7 +63,7 @@ public class ProblemResponseTests
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task InvalidBody_IsAProblemDocumentCarryingPathsAndCodes()
     {
         using var api = DemoApi.Development();
@@ -96,7 +97,7 @@ public class ProblemResponseTests
     /// 400 while /orders/strict overrides to 422 - and each body's type member matches its own
     /// status rather than pointing every failure at the definition of 400.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task PerEndpointStatus_OverridesOneEndpointAndItsTypeMember()
     {
         using var api = DemoApi.Development();
@@ -125,7 +126,7 @@ public class ProblemResponseTests
     /// A type-level failure lands under the empty key, in both dictionaries. The guide's response
     /// sample never showed one, so nothing pinned it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public async Task ObjectLevelFailure_UsesTheEmptyFieldKey()
     {
         using var api = DemoApi.Development();
@@ -150,7 +151,7 @@ public class ProblemResponseTests
 
     // ---- the thrown path ------------------------------------------------------------------
 
-    [Fact]
+    [VerifyTest]
     public async Task ValidateAndThrow_DeeperIn_ProducesTheSameShape()
     {
         using var api = DemoApi.Development();
@@ -175,9 +176,9 @@ public class ProblemResponseTests
     /// The body never parsed, so validation never ran. This has to be a 400 a client can read -
     /// the documented recipe used to turn it into a 500 carrying a message about a 404.
     /// </summary>
-    [Theory]
-    [InlineData("Development")]
-    [InlineData("Production")]
+    [VerifyTest]
+    [Row("Development")]
+    [Row("Production")]
     public async Task MalformedJson_IsABadRequest(string environment)
     {
         using var api = new DemoApi(environment);
@@ -196,9 +197,9 @@ public class ProblemResponseTests
     /// An ordinary fault must stay a 500 and must not be dressed up as a validation problem - the
     /// handler declines it, and something downstream still has to render it.
     /// </summary>
-    [Theory]
-    [InlineData("Development")]
-    [InlineData("Production")]
+    [VerifyTest]
+    [Row("Development")]
+    [Row("Production")]
     public async Task NonValidationException_StaysAServerError(string environment)
     {
         using var api = new DemoApi(environment);

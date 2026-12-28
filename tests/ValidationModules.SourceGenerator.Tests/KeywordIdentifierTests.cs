@@ -21,9 +21,9 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// That one is reachable by writing perfectly normal C#, so it is the likelier of the two.
 /// </para>
 /// </remarks>
-public class KeywordIdentifierTests
+public partial class KeywordIdentifierTests
 {
-    [Fact]
+    [VerifyTest]
     public void Generate_PropertyNamedWithAKeyword_EmitsCompilableCode()
     {
         var result = GeneratorHarness.Run(
@@ -42,22 +42,22 @@ public class KeywordIdentifierTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Theory]
-    [InlineData("@object")]
-    [InlineData("@class")]
-    [InlineData("@int")]
-    [InlineData("@string")]
-    [InlineData("@event")]
-    [InlineData("@return")]
-    [InlineData("@default")]
-    [InlineData("@null")]
-    [InlineData("@base")]
-    [InlineData("@this")]
-    [InlineData("@new")]
-    [InlineData("@lock")]
-    [InlineData("@params")]
-    [InlineData("@operator")]
-    [InlineData("@namespace")]
+    [VerifyTest]
+    [Row("@object")]
+    [Row("@class")]
+    [Row("@int")]
+    [Row("@string")]
+    [Row("@event")]
+    [Row("@return")]
+    [Row("@default")]
+    [Row("@null")]
+    [Row("@base")]
+    [Row("@this")]
+    [Row("@new")]
+    [Row("@lock")]
+    [Row("@params")]
+    [Row("@operator")]
+    [Row("@namespace")]
     public void Generate_EveryKeywordAsAScalarProperty_EmitsCompilableCode(string property)
     {
         var result = GeneratorHarness.Run(
@@ -82,7 +82,7 @@ public class KeywordIdentifierTests
     /// <c>object</c>. Getting this backwards is the obvious way to fix the compile error and would
     /// silently change every payload the property appears in.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Generate_KeywordProperty_KeepsTheAtSignOutOfTheFieldName()
     {
         var result = GeneratorHarness.Run(
@@ -110,15 +110,15 @@ public class KeywordIdentifierTests
     /// constructor parameter is the property name camel-cased, and <c>Object</c> camel-cases onto a
     /// keyword. Nested, because that is what makes the validator take constructor parameters at all.
     /// </summary>
-    [Theory]
-    [InlineData("Object")]
-    [InlineData("Event")]
-    [InlineData("Default")]
-    [InlineData("Base")]
-    [InlineData("Operator")]
-    [InlineData("Namespace")]
-    [InlineData("Lock")]
-    [InlineData("Params")]
+    [VerifyTest]
+    [Row("Object")]
+    [Row("Event")]
+    [Row("Default")]
+    [Row("Base")]
+    [Row("Operator")]
+    [Row("Namespace")]
+    [Row("Lock")]
+    [Row("Params")]
     public void Generate_NestedPropertyThatCamelCasesOntoAKeyword_EmitsCompilableCode(
         string property
     )
@@ -143,7 +143,7 @@ public class KeywordIdentifierTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Generate_NestedPropertyNamedWithAKeyword_EmitsCompilableCode()
     {
         var result = GeneratorHarness.Run(
@@ -166,7 +166,7 @@ public class KeywordIdentifierTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Generate_CollectionPropertyNamedWithAKeyword_EmitsCompilableCode()
     {
         var result = GeneratorHarness.Run(
@@ -190,7 +190,7 @@ public class KeywordIdentifierTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Generate_DictionaryPropertyNamedWithAKeyword_EmitsCompilableCode()
     {
         var result = GeneratorHarness.Run(
@@ -214,7 +214,7 @@ public class KeywordIdentifierTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Generate_ValidatedTypeNamedWithAKeyword_EmitsCompilableCode()
     {
         var result = GeneratorHarness.Run(
@@ -232,7 +232,7 @@ public class KeywordIdentifierTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Generate_NamespaceSegmentNamedWithAKeyword_EmitsCompilableCode()
     {
         var result = GeneratorHarness.Run(
@@ -259,7 +259,7 @@ public class KeywordIdentifierTests
     /// A nested type in a keyword-named namespace, so the emitted validator has to qualify a type
     /// across the escape rather than only declare one inside it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Generate_NestedTypeInAKeywordNamespace_EmitsCompilableCode()
     {
         var result = GeneratorHarness.Run(
@@ -288,12 +288,12 @@ public class KeywordIdentifierTests
     /// escapes every identifier that <i>looks</i> keyword-ish would still compile, but it would
     /// churn the emitted text for names that never needed it.
     /// </summary>
-    [Theory]
-    [InlineData("value")]
-    [InlineData("record")]
-    [InlineData("var")]
-    [InlineData("async")]
-    [InlineData("nameof")]
+    [VerifyTest]
+    [Row("value")]
+    [Row("record")]
+    [Row("var")]
+    [Row("async")]
+    [Row("nameof")]
     public void Generate_ContextualKeywordAsAProperty_EmitsCompilableCode(string property)
     {
         var result = GeneratorHarness.Run(
@@ -316,7 +316,7 @@ public class KeywordIdentifierTests
     /// The registration extension names itself after the assembly, so a keyword-shaped assembly name
     /// reaches the same problem from the other side.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Generate_KeywordShapedAssemblyName_EmitsCompilableRegistration()
     {
         var result = GeneratorHarness.Run(

@@ -9,7 +9,7 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// assembly resolves every registered <c>IValidatorFor&lt;TFacet&gt;</c> through the pass's
 /// services, loudly.
 /// </summary>
-public class FacetCompositionTests
+public partial class FacetCompositionTests
 {
     private const string SameCompilation = """
         using ValidationModules;
@@ -37,7 +37,7 @@ public class FacetCompositionTests
         }
         """;
 
-    [Fact]
+    [VerifyTest]
     public void ASameCompilationFacet_BindsStaticallyThroughACachedValidator()
     {
         var result = GeneratorHarness.Run(SameCompilation);
@@ -58,7 +58,7 @@ public class FacetCompositionTests
         Assert.DoesNotContain("GetService", region);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheFacetInterfaceItself_GetsAGeneratedValidator()
     {
         // [GenerateValidator] already allows AttributeTargets.Interface; the facet's own validator
@@ -68,7 +68,7 @@ public class FacetCompositionTests
         Assert.Contains(result.Sources.Keys, key => key.Contains("IAuditedValidator"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ACrossAssemblyFacet_ResolvesTheClosedServiceAndThrowsNamingTheModule()
     {
         var shared = GeneratorHarness.CompileToReference(
@@ -123,7 +123,7 @@ public class FacetCompositionTests
         Assert.Contains("InvalidOperationException", region);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ASameCompilationFacetWithNoRules_IsVM3105()
     {
         // A facet declared here with nothing declaring rules for it would make the As a silent
@@ -153,7 +153,7 @@ public class FacetCompositionTests
         Assert.Contains(result.Diagnostics, d => d.Id == "VM3105");
     }
 
-    [Fact]
+    [VerifyTest]
     public void AFacetWhoseRulesComeFromARulesClass_IsSilent()
     {
         // The facet's rules arrive from another rules class rather than attributes - the pre-scan
@@ -194,7 +194,7 @@ public class FacetCompositionTests
     /// A rules class may describe several facets. The pre-scan records every target it implements,
     /// not only the first, so an As over the second one is not accused of having no rules.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AFacetDescribedByAMultiTargetRulesClass_IsSilent()
     {
         var result = GeneratorHarness.Run(
@@ -229,7 +229,7 @@ public class FacetCompositionTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheArgument_MustBeTheSubject()
     {
         // A facet of a child is Nested's territory, where the path pushes.
@@ -244,8 +244,8 @@ public class FacetCompositionTests
     /// A facet is an interface or base type of the subject. The subject's own type would run the
     /// validator the call is in, which calls the same region again until the stack overflows.
     /// </summary>
-    [Fact]
-    public void TheSubjectsOwnType_IsVM3110AndDoesNotDescend()
+    [VerifyTest]
+    public void TheSubjectsOwnType_IsVM3110AndDoesNotDescend(CancellationToken cancellationToken)
     {
         var result = GeneratorHarness.Run(
             """
@@ -276,7 +276,7 @@ public class FacetCompositionTests
         Assert.Equal(
             "rules.As<Pet>(x)",
             diagnostic
-                .Location.SourceTree!.GetText(TestContext.Current.CancellationToken)
+                .Location.SourceTree!.GetText(cancellationToken)
                 .ToString(diagnostic.Location.SourceSpan)
         );
         Assert.DoesNotContain(
@@ -289,8 +289,10 @@ public class FacetCompositionTests
     /// In a generic fragment, <c>As&lt;T&gt;</c> over the fragment's subject parameter is the
     /// subject's own type in every expansion. It used to be dropped without a word.
     /// </summary>
-    [Fact]
-    public void AFragmentsAsOverItsSubjectTypeParameter_IsVM3110()
+    [VerifyTest]
+    public void AFragmentsAsOverItsSubjectTypeParameter_IsVM3110(
+        CancellationToken cancellationToken
+    )
     {
         var result = GeneratorHarness.Run(
             AttributedFacet
@@ -316,7 +318,7 @@ public class FacetCompositionTests
         Assert.Equal(
             "rules.As<T>(audited)",
             diagnostic
-                .Location.SourceTree!.GetText(TestContext.Current.CancellationToken)
+                .Location.SourceTree!.GetText(cancellationToken)
                 .ToString(diagnostic.Location.SourceSpan)
         );
     }
@@ -325,7 +327,7 @@ public class FacetCompositionTests
     /// The facet is compared after the fragment's type arguments are put in, so a facet passed as
     /// a type argument is validated like one written out.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AFragmentsAsOverAFacetTypeParameter_BindsTheFacet()
     {
         var result = GeneratorHarness.Run(
@@ -354,7 +356,7 @@ public class FacetCompositionTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnAsUnderAnIf_IsGuardedLikeAnyIsland()
     {
         var result = GeneratorHarness.Run(
@@ -406,7 +408,7 @@ public class FacetCompositionTests
     /// The facet's validator checks its attributes when the <c>As</c> runs it, so the implementer's
     /// validator leaves them out. An implementer with no <c>As</c> still takes them.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnAttributedFacet_IsCheckedByTheFacetAlone()
     {
         var result = GeneratorHarness.Run(AttributedFacet);
@@ -425,7 +427,7 @@ public class FacetCompositionTests
     /// Only the facet's declarations are handed over. The implementer's own declaration of the same
     /// property keeps its constraints.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheImplementersOwnDeclaration_KeepsItsConstraints()
     {
         var result = GeneratorHarness.Run(
@@ -459,7 +461,7 @@ public class FacetCompositionTests
         Assert.DoesNotContain("string.IsNullOrWhiteSpace(value.CreatedBy)", invoice);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ABaseClassFacet_IsCheckedByTheFacetAlone()
     {
         var result = GeneratorHarness.Run(
@@ -497,7 +499,7 @@ public class FacetCompositionTests
     /// A facet from a referenced assembly resolves a validator generated there from the same
     /// declarations, so it is handed over the same way.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ACrossAssemblyAttributedFacet_IsCheckedByTheFacetAlone()
     {
         var shared = GeneratorHarness.CompileToReference(
@@ -543,7 +545,7 @@ public class FacetCompositionTests
     }
 
     /// <summary>An <c>As</c> inside a fragment hands the facet over for every caller.</summary>
-    [Fact]
+    [VerifyTest]
     public void AnAsInAFragment_HandsTheFacetOverToTheCaller()
     {
         var result = GeneratorHarness.Run(

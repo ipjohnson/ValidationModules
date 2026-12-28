@@ -8,7 +8,7 @@ namespace ValidationModules.Runtime.Tests;
 /// reads it, the value is captured but never rendered by any default, and the read side decides
 /// the text.
 /// </summary>
-public class StructuredErrorTests
+public partial class StructuredErrorTests
 {
     private static ValidationError Single(Action<ValidationContext> report)
     {
@@ -21,7 +21,7 @@ public class StructuredErrorTests
 
     // -- Rendering ------------------------------------------------------------------------------
 
-    [Fact]
+    [VerifyTest]
     public void StructuredError_RendersItsMessageOnRead()
     {
         var error = new ValidationError(
@@ -35,7 +35,7 @@ public class StructuredErrorTests
         Assert.Equal(error.Message, error.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void FinishedStringError_KeepsItsTextAndCannotReRender()
     {
         var error = new ValidationError("name", "custom", "exactly this text");
@@ -44,7 +44,7 @@ public class StructuredErrorTests
         Assert.Null(error.MessageInfo);
     }
 
-    [Fact]
+    [VerifyTest]
     public void NestedPath_RendersTheLeafFieldOnly()
     {
         // The composed helpers always built the message from the site's own field name; the path
@@ -59,7 +59,7 @@ public class StructuredErrorTests
         Assert.Equal("name is required.", error.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void DisplayName_LabelsTheMessage_AndLeavesTheFieldAlone()
     {
         // [Display(Name)] labels prose, the way DataAnnotations uses it. The field is the key a
@@ -78,7 +78,7 @@ public class StructuredErrorTests
         Assert.Equal("shipTo.postalCode", error.Field);
     }
 
-    [Fact]
+    [VerifyTest]
     public void DisplayName_FillsTheDataAnnotationsZeroHole()
     {
         // A resource template written for Validator.TryValidateObject puts the display name at {0},
@@ -95,7 +95,7 @@ public class StructuredErrorTests
         Assert.Equal("LastName is missing", error.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Deconstruct_StillAnswersTheOldPositionalShape()
     {
         var (field, code, message) = new ValidationError(
@@ -110,7 +110,7 @@ public class StructuredErrorTests
         Assert.Equal("age must be between 0 and 30.", message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ArgumentFormatting_IsInvariantByDefault_AndTakesAProviderOnRequest()
     {
         var error = new ValidationError(
@@ -127,7 +127,7 @@ public class StructuredErrorTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void Renderer_HonoursEscapes_AndLeavesUnknownHolesVerbatim()
     {
         var error = new ValidationError(
@@ -142,7 +142,7 @@ public class StructuredErrorTests
 
     // -- The value: captured, never rendered by a default ---------------------------------------
 
-    [Fact]
+    [VerifyTest]
     public void Helpers_CaptureTheValue_AndNoDefaultSurfaceRendersIt()
     {
         var error = Single(context => context.ReportPattern("sku", value: "SECRET-123"));
@@ -152,7 +152,7 @@ public class StructuredErrorTests
         Assert.DoesNotContain("SECRET-123", error.ToString());
     }
 
-    [Fact]
+    [VerifyTest]
     public void ToString_IsFieldCodeMessage()
     {
         var error = new ValidationError(
@@ -165,7 +165,7 @@ public class StructuredErrorTests
         Assert.Equal("name: required - name is required.", error.ToString());
     }
 
-    [Fact]
+    [VerifyTest]
     public void ValidationException_NeverRendersTheValue()
     {
         var result = ValidationResult.FromErrors([
@@ -182,7 +182,7 @@ public class StructuredErrorTests
 
     // -- Equality --------------------------------------------------------------------------------
 
-    [Fact]
+    [VerifyTest]
     public void SameSiteFailures_CompareEqual()
     {
         var info = new ValidationMessageInfo(ValidationMessageTemplates.RangeBetween, 0, 30);
@@ -194,7 +194,7 @@ public class StructuredErrorTests
         Assert.Equal(first, second);
     }
 
-    [Fact]
+    [VerifyTest]
     public void DifferentSites_AreDifferentErrors_EvenWhenTheTextMatches()
     {
         var first = new ValidationError(
@@ -216,7 +216,7 @@ public class StructuredErrorTests
 
     // -- The read side ---------------------------------------------------------------------------
 
-    [Fact]
+    [VerifyTest]
     public void MessageMap_OverridesExactlyTheMappedCodes()
     {
         var map = new ValidationMessageMap().Map(
@@ -241,7 +241,7 @@ public class StructuredErrorTests
         Assert.Equal("sku is not in the required format.", pattern.ToMessage(map));
     }
 
-    [Fact]
+    [VerifyTest]
     public void MessageMap_DispatchesUserCodes_LikeBuiltIns()
     {
         var map = new ValidationMessageMap().Map(
@@ -254,7 +254,7 @@ public class StructuredErrorTests
         Assert.Equal("la date de fin doit suivre la date de début.", error.ToMessage(map));
     }
 
-    [Fact]
+    [VerifyTest]
     public void Formatter_IsTheOneWayAValueReachesText()
     {
         var diagnostic = new ValidationMessageMap().Map(
@@ -268,7 +268,7 @@ public class StructuredErrorTests
         Assert.Equal("sku is not in the required format.", error.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Provider_IsReadPerRender_AndRendersDataAnnotationsHoles()
     {
         // The resx shape: the template is read on every render, which is what lets
@@ -294,7 +294,7 @@ public class StructuredErrorTests
 
     // -- The new wordings ------------------------------------------------------------------------
 
-    [Fact]
+    [VerifyTest]
     public void DeniedValues_SayMustNot()
     {
         var error = Single(context => context.ReportDeniedValues("role", "admin, root"));
@@ -303,11 +303,11 @@ public class StructuredErrorTests
         Assert.Equal("role must not be one of: admin, root.", error.Message);
     }
 
-    [Theory]
-    [InlineData(false, false, "age must be between 1 and 10.")]
-    [InlineData(true, false, "age must be greater than 1 and at most 10.")]
-    [InlineData(false, true, "age must be at least 1 and less than 10.")]
-    [InlineData(true, true, "age must be greater than 1 and less than 10.")]
+    [VerifyTest]
+    [Row(false, false, "age must be between 1 and 10.")]
+    [Row(true, false, "age must be greater than 1 and at most 10.")]
+    [Row(false, true, "age must be at least 1 and less than 10.")]
+    [Row(true, true, "age must be greater than 1 and less than 10.")]
     public void ExclusiveRangeBounds_FinallySaySo(
         bool exclusiveMin,
         bool exclusiveMax,
@@ -327,9 +327,9 @@ public class StructuredErrorTests
         Assert.Equal(expected, error.Message);
     }
 
-    [Theory]
-    [InlineData(false, "age must be at least 18.")]
-    [InlineData(true, "age must be greater than 18.")]
+    [VerifyTest]
+    [Row(false, "age must be at least 18.")]
+    [Row(true, "age must be greater than 18.")]
     public void ExclusiveLowerBoundAlone_SaysGreaterThan(bool exclusive, string expected)
     {
         var error = Single(context => context.ReportRangeAtLeast("age", 18, exclusive: exclusive));
@@ -337,9 +337,9 @@ public class StructuredErrorTests
         Assert.Equal(expected, error.Message);
     }
 
-    [Theory]
-    [InlineData(false, "age must be at most 65.")]
-    [InlineData(true, "age must be less than 65.")]
+    [VerifyTest]
+    [Row(false, "age must be at most 65.")]
+    [Row(true, "age must be less than 65.")]
     public void ExclusiveUpperBoundAlone_SaysLessThan(bool exclusive, string expected)
     {
         var error = Single(context => context.ReportRangeAtMost("age", 65, exclusive: exclusive));

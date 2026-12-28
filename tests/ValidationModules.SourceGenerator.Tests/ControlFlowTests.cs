@@ -11,7 +11,7 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// so two engines would evaluate a condition the same number of times; with one engine, what the
 /// code says is the spec - a condition evaluates where written, every time it is reached.
 /// </remarks>
-public class ControlFlowTests
+public partial class ControlFlowTests
 {
     private static GeneratorHarness.Result Run(string body, string extraTypes = "") =>
         GeneratorHarness.Run(
@@ -53,7 +53,7 @@ public class ControlFlowTests
 
     // -- if/else -------------------------------------------------------------------------------
 
-    [Fact]
+    [VerifyTest]
     public void AnIfGuardedChain_ExpandsInsideTheBranch()
     {
         var region = Region(
@@ -72,7 +72,7 @@ public class ControlFlowTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ElseBranches_CarryTheirOwnIslands()
     {
         var region = Region(
@@ -95,7 +95,7 @@ public class ControlFlowTests
         Assert.Contains("ReportRequired(ctx, \"reason\")", region);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ASwitchStatement_CarriesIslandsPerSection()
     {
         var region = Region(
@@ -123,7 +123,7 @@ public class ControlFlowTests
     /// The old surface hoisted each distinct condition to one evaluation per pass, so two engines
     /// would agree. One engine, one rule: a condition written twice evaluates twice.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AConditionWrittenTwice_EvaluatesWhereWritten()
     {
         var region = Region(
@@ -146,7 +146,7 @@ public class ControlFlowTests
         Assert.Equal(2, region.Split("Gate.Open()").Length - 1);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ComputationFeedingACondition_Transcribes()
     {
         var region = Region(
@@ -162,7 +162,7 @@ public class ControlFlowTests
         Assert.Contains("if (digits > 3)\n        {", region);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnEnsureUnderAnIf_IsGuardedByTheBranchAlone()
     {
         var region = Region(
@@ -184,7 +184,7 @@ public class ControlFlowTests
     /// An early return ends this rules class's checks and nothing else - the region is a method,
     /// and the attribute region and other rules classes still run.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnEarlyReturn_EndsTheRegionWithContinue()
     {
         var region = Region(
@@ -203,7 +203,7 @@ public class ControlFlowTests
     /// <summary>
     /// Statements keep body order through mixed control flow - the body is the validator.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void BodyOrder_IsEmissionOrder()
     {
         var region = Region(

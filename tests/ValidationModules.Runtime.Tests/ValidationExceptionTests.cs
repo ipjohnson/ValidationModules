@@ -11,7 +11,7 @@ namespace ValidationModules.Runtime.Tests;
 /// <see cref="ValidationResult"/>, so what matters here is that the result survives the throw
 /// intact and that the message is usable in a log without unpacking it.
 /// </remarks>
-public class ValidationExceptionTests
+public partial class ValidationExceptionTests
 {
     private static ValidationResult Failing(params (string Field, string Code)[] errors)
     {
@@ -25,7 +25,7 @@ public class ValidationExceptionTests
         return collector.ToResult();
     }
 
-    [Fact]
+    [VerifyTest]
     public void Result_IsTheResultItWasGiven()
     {
         var result = Failing(("name", ValidationCodes.Required));
@@ -33,7 +33,7 @@ public class ValidationExceptionTests
         Assert.Same(result, new ValidationException(result).Result);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Message_NamesTheFirstFailure()
     {
         var exception = new ValidationException(Failing(("name", ValidationCodes.Required)));
@@ -42,7 +42,7 @@ public class ValidationExceptionTests
         Assert.Contains(ValidationCodes.Required, exception.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Message_CountsTheRemainderRatherThanListingEveryFailure()
     {
         // A message is for a log line. The full set is on Result for anything that wants it.
@@ -59,7 +59,7 @@ public class ValidationExceptionTests
         Assert.DoesNotContain("sku", exception.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Message_ForOneFailure_DoesNotSayAndZeroMore()
     {
         Assert.DoesNotContain(
@@ -68,7 +68,7 @@ public class ValidationExceptionTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void EmptyResult_StillProducesAMessage()
     {
         // Not a shape anything produces, but the constructor must not index into an empty list.
@@ -77,19 +77,25 @@ public class ValidationExceptionTests
         Assert.False(string.IsNullOrWhiteSpace(exception.Message));
     }
 
-    [Fact]
+    [VerifyTest]
     public void NullResult_Throws()
     {
         Assert.Throws<ArgumentNullException>(() => new ValidationException(null!));
     }
 
-    [Fact]
+    [VerifyTest]
     public void IsAnException_SoOrdinaryCatchClausesWork()
     {
-        var caught = Record.Exception(void () =>
+        Exception? caught = null;
+
+        try
         {
             throw new ValidationException(Failing(("name", ValidationCodes.Required)));
-        });
+        }
+        catch (Exception exception)
+        {
+            caught = exception;
+        }
 
         Assert.IsType<ValidationException>(caught);
     }

@@ -13,9 +13,9 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// the way <see cref="NativeFormatConstraintTests"/> does, as equality between the two emitted
 /// validators, so the two readings cannot drift apart quietly.
 /// </remarks>
-public class StringLengthArgumentTests
+public partial class StringLengthArgumentTests
 {
-    [Fact]
+    [VerifyTest]
     public void OnePositionalArgument_EmitsIdenticallyFromEitherNamespace()
     {
         var native = GeneratorHarness.Run(
@@ -33,7 +33,7 @@ public class StringLengthArgumentTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void OnePositionalArgument_IsTheMaximum()
     {
         var result = GeneratorHarness.Run(
@@ -46,7 +46,7 @@ public class StringLengthArgumentTests
         Assert.DoesNotContain("value.Name.Length < 50", emitted);
     }
 
-    [Fact]
+    [VerifyTest]
     public void NamedMinimum_EmitsIdenticallyToMinimumLength()
     {
         var native = GeneratorHarness.Run(
@@ -72,9 +72,9 @@ public class StringLengthArgumentTests
     /// fails to compile instead of going on meaning something the one-argument form no longer does.
     /// The troubleshooting page names these two errors.
     /// </summary>
-    [Theory]
-    [InlineData("[StringLength(3, 40)]", "CS1729")]
-    [InlineData("[StringLength(min: 3)]", "CS1739")]
+    [VerifyTest]
+    [Row("[StringLength(3, 40)]", "CS1729")]
+    [Row("[StringLength(min: 3)]", "CS1739")]
     public void MinimumFirstForms_DoNotCompile(string attribute, string error)
     {
         var result = GeneratorHarness.Run(Model("ValidationModules.Constraints", attribute));

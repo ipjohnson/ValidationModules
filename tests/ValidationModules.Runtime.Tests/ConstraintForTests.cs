@@ -9,7 +9,7 @@ namespace ValidationModules.Runtime.Tests;
 /// with the terse custom default when it does not. The knobs are the contract under test - they
 /// are what makes <c>Code</c> and <c>Message</c> behave identically across every custom shape.
 /// </summary>
-public class ConstraintForTests
+public partial class ConstraintForTests
 {
     private sealed class BareEvenAttribute : Attribute, IConstraintFor<int>
     {
@@ -23,7 +23,7 @@ public class ConstraintForTests
         public bool IsValid(int value) => value % 2 == 0;
     }
 
-    [Fact]
+    [VerifyTest]
     public void DefaultValidate_PassingValue_ReportsNothingAndContinues()
     {
         var collector = new ValidationErrorCollector();
@@ -36,7 +36,7 @@ public class ConstraintForTests
         Assert.Empty(collector.ToResult().Errors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void DefaultValidate_ReportsTheCustomCodeAndTerseMessage()
     {
         var error = Single(new BareEvenAttribute(), 3);
@@ -46,7 +46,7 @@ public class ConstraintForTests
         Assert.Equal("count", error.Field);
     }
 
-    [Fact]
+    [VerifyTest]
     public void DefaultValidate_HonoursACodeFromTheConstraintBase()
     {
         var error = Single(new KnobbedEvenAttribute { Code = "pair" }, 3);
@@ -55,7 +55,7 @@ public class ConstraintForTests
         Assert.Equal("count is invalid.", error.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void DefaultValidate_HonoursAMessageAndSubstitutesTheField()
     {
         // Substituted when the failure is reported rather than at generation time: the instance is
@@ -66,7 +66,7 @@ public class ConstraintForTests
         Assert.Equal("count must come in pairs", error.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void DefaultValidate_HonoursBothKnobsTogether()
     {
         var error = Single(new KnobbedEvenAttribute { Code = "pair", Message = "unpaired" }, 3);
@@ -79,7 +79,7 @@ public class ConstraintForTests
     /// A declared Message is the application's own text, as it is on every other attribute shape,
     /// so a language pack with an entry for the code leaves it alone.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void DefaultValidate_ReportsADeclaredMessageAsAuthored()
     {
         var error = Single(new KnobbedEvenAttribute { Message = "{field} must come in pairs." }, 3);
@@ -95,7 +95,7 @@ public class ConstraintForTests
     /// Without a declared Message the text is the library's terse default, which a pack may
     /// reword under the declared Code.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void DefaultValidate_ACodeWithoutAMessage_StaysReplaceable()
     {
         var error = Single(new KnobbedEvenAttribute { Code = "pair" }, 3);

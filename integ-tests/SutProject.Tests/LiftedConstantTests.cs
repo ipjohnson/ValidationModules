@@ -13,7 +13,7 @@ namespace SutProject.Tests;
 /// site anyway — but only if the literal we write reads back as the same value <i>and</i> the same
 /// type, which is what these check where a golden file could not.
 /// </remarks>
-public class LiftedConstantTests
+public partial class LiftedConstantTests
 {
     private static readonly IValidatorFor<Quote> Validator = new QuoteValidator();
 
@@ -29,7 +29,7 @@ public class LiftedConstantTests
     /// Exactly on the bound. A decimal rendered without its suffix would not have compiled; one
     /// rendered through a double would land a hair off and fail here.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADecimalConstantKeepsItsValueToTheLastPlace()
     {
         Assert.True(Validator.Validate(Valid()).IsValid);
@@ -43,7 +43,7 @@ public class LiftedConstantTests
     /// <summary>
     /// The digits a lossy round-trip would drop are the ones that decide this case.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADoubleConstantKeepsEveryDigit()
     {
         Assert.True(Validator.Validate(Valid()).IsValid);
@@ -56,7 +56,7 @@ public class LiftedConstantTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnEnumConstantStillNamesItsMember()
     {
         // Restricted is Tier.Premium, so the guarded rule only runs for a premium quote.

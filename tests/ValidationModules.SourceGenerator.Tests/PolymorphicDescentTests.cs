@@ -17,7 +17,7 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// day a type moved to a package - and unearned confidence is worse than no feature.
 /// </para>
 /// </remarks>
-public class PolymorphicDescentTests
+public partial class PolymorphicDescentTests
 {
     private const string Hierarchy = """
         public abstract record Payment {
@@ -82,7 +82,7 @@ public class PolymorphicDescentTests
 
     // -- modes ---------------------------------------------------------------------------------
 
-    [Fact]
+    [VerifyTest]
     public void CompileTime_EmitsATypeSwitchOverTheSubtypes()
     {
         var body = Run("[ValidateNested(Polymorphism.CompileTime)]").Checkout;
@@ -98,7 +98,7 @@ public class PolymorphicDescentTests
     /// makes the second arm unreachable. Sorting by inheritance depth descending is what prevents
     /// it, and getting it wrong is a compile error rather than a wrong answer.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void SwitchArms_AreOrderedMostDerivedFirst()
     {
         var body = Run("[ValidateNested(Polymorphism.CompileTime)]").Checkout;
@@ -116,7 +116,7 @@ public class PolymorphicDescentTests
     /// base's failures twice - which is why inherited constraint collection is a prerequisite for
     /// dispatch rather than a companion to it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void DeclaredTypeValidators_RunOnlyInTheDefaultArm()
     {
         var body = Run("[ValidateNested(Polymorphism.CompileTime)]").Checkout;
@@ -130,7 +130,7 @@ public class PolymorphicDescentTests
         Assert.Equal(1, Occurrences(body, "validatorsPayment[vi].Validate"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void DeclaredOnly_EmitsNoSwitchAtAll()
     {
         var body = Run("[ValidateNested(Polymorphism.DeclaredOnly)]").Checkout;
@@ -139,7 +139,7 @@ public class PolymorphicDescentTests
         Assert.Contains("validatorsPayment[vi].Validate", body);
     }
 
-    [Fact]
+    [VerifyTest]
     public void NoModeAtAll_BehavesAsDeclaredOnly()
     {
         var body = Run("[ValidateNested]").Checkout;
@@ -151,7 +151,7 @@ public class PolymorphicDescentTests
     /// Lazily created, because eager construction would allocate on every branch never taken and a
     /// validator costs 24 bytes to build.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void SubtypeValidators_AreHeldInLazyFields()
     {
         var body = Run("[ValidateNested(Polymorphism.CompileTime)]").Checkout;
@@ -160,7 +160,7 @@ public class PolymorphicDescentTests
         Assert.Contains("??= new()).Validate(ref ctxPayment, __typed)", body);
     }
 
-    [Fact]
+    [VerifyTest]
     public void IsValid_MirrorsTheSwitch()
     {
         var body = Run("[ValidateNested(Polymorphism.CompileTime)]").Checkout;
@@ -178,13 +178,13 @@ public class PolymorphicDescentTests
     /// that came and went across an assembly boundary would reintroduce the layout-dependence the
     /// whole design exists to avoid.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void UnsealedTargetWithNoMode_IsVM1503()
     {
         Assert.Contains(Run("[ValidateNested]").Result.Diagnostics, d => d.Id == "VM1503");
     }
 
-    [Fact]
+    [VerifyTest]
     public void SealedTarget_NeedsNoModeAndDoesNotWarn()
     {
         var result = GeneratorHarness.Run(
@@ -211,9 +211,9 @@ public class PolymorphicDescentTests
     /// <summary>
     /// An author who wrote <c>DeclaredOnly</c> has made the decision and should not be asked again.
     /// </summary>
-    [Theory]
-    [InlineData("[ValidateNested(Polymorphism.DeclaredOnly)]")]
-    [InlineData("[ValidateNested(Polymorphism.CompileTime)]")]
+    [VerifyTest]
+    [Row("[ValidateNested(Polymorphism.DeclaredOnly)]")]
+    [Row("[ValidateNested(Polymorphism.CompileTime)]")]
     public void AnExplicitMode_SilencesVM1503(string nested)
     {
         Assert.DoesNotContain(Run(nested).Result.Diagnostics, d => d.Id == "VM1503");
@@ -226,7 +226,7 @@ public class PolymorphicDescentTests
     /// decides which validator runs. The two are emitted as separate concerns around one
     /// <c>ctx.Push</c>, which is what lets them compose without either knowing about the other.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ADescentCanBeBothConditionalAndPolymorphic()
     {
         var result = GeneratorHarness.Run(
@@ -258,7 +258,7 @@ public class PolymorphicDescentTests
     /// <summary>
     /// Dispatch reaches collection elements too - a list of payments is as ordinary as one payment.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void CollectionElements_DispatchThroughTheSameSwitch()
     {
         var result = GeneratorHarness.Run(
@@ -289,7 +289,7 @@ public class PolymorphicDescentTests
     /// A subtype declared with no constraints of its own still has a validator, because it inherits
     /// its base's - so there is a class for the arm to name.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void SubtypeAddingNothingOfItsOwn_StillGetsAnArm()
     {
         var result = GeneratorHarness.Run(
@@ -321,7 +321,7 @@ public class PolymorphicDescentTests
 
     // -- Polymorphism.Runtime --------------------------------------------------------------------
 
-    [Fact]
+    [VerifyTest]
     public void Runtime_ResolvesThroughTheContextRatherThanEmittingASwitch()
     {
         var body = Run("[ValidateNested(Polymorphism.Runtime)]").Checkout;
@@ -341,7 +341,7 @@ public class PolymorphicDescentTests
     /// dynamically falls back to the interface default, which walks <c>Validate</c> - correct, just
     /// not free, and the same trade an applied rule already makes.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Runtime_SuppressesTheBooleanFastPath()
     {
         // The typed signature, not the bare name: the adapter beside the validator declares an
@@ -356,7 +356,7 @@ public class PolymorphicDescentTests
     /// The adapters are what a runtime lookup finds. Emitted for every validated type in an assembly
     /// that dispatches dynamically, so a registry miss can only mean the assembly never registered.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Runtime_EmitsAnAdapterForEveryValidatedType()
     {
         var result = Run("[ValidateNested(Polymorphism.Runtime)]").Result;
@@ -389,9 +389,9 @@ public class PolymorphicDescentTests
     /// And none at all for an assembly that does not, because a registration roots its adapter and
     /// nobody should pay for a mode they never asked for.
     /// </summary>
-    [Theory]
-    [InlineData("[ValidateNested(Polymorphism.CompileTime)]")]
-    [InlineData("[ValidateNested(Polymorphism.DeclaredOnly)]")]
+    [VerifyTest]
+    [Row("[ValidateNested(Polymorphism.CompileTime)]")]
+    [Row("[ValidateNested(Polymorphism.DeclaredOnly)]")]
     public void WithoutARuntimeDescent_NoAdaptersAreEmitted(string nested)
     {
         var emitted = string.Concat(Run(nested).Result.Sources.Values);
@@ -404,7 +404,7 @@ public class PolymorphicDescentTests
     /// A sealed or value type's runtime type can never differ from its declared type, so dispatching
     /// on it buys a container lookup and nothing else.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void RuntimeOnASealedTarget_IsVM1504()
     {
         var result = GeneratorHarness.Run(

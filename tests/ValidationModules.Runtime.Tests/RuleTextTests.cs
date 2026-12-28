@@ -13,45 +13,45 @@ namespace ValidationModules.Runtime.Tests;
 /// and the code an <c>Ensure</c> bakes into generated source come from exactly one render, and two
 /// implementations would agree only until someone edited one of them.
 /// </remarks>
-public class RuleTextTests
+public partial class RuleTextTests
 {
     private static string Name(string clr) => CamelCaseFieldNamer.Instance.ToFieldName(clr);
 
-    [Theory]
-    [InlineData("x => x.Age", "Age")]
-    [InlineData("pet => pet.Age", "Age")]
-    [InlineData("(x) => x.Age", "Age")]
-    [InlineData("(Pet x) => x.Age", "Age")]
-    [InlineData("static x => x.Age", "Age")]
-    [InlineData("x =>\n    x.Age", "Age")]
+    [VerifyTest]
+    [Row("x => x.Age", "Age")]
+    [Row("pet => pet.Age", "Age")]
+    [Row("(x) => x.Age", "Age")]
+    [Row("(Pet x) => x.Age", "Age")]
+    [Row("static x => x.Age", "Age")]
+    [Row("x =>\n    x.Age", "Age")]
     public void PropertyOfSelector_ReadsTheProperty(string selector, string expected)
     {
         Assert.Equal(expected, RuleText.PropertyOfSelector(selector));
     }
 
-    [Fact]
+    [VerifyTest]
     public void PropertyOfSelector_OnANestedPath_TakesTheOutermostProperty()
     {
         // The error is pathed against the property this type owns; "postalCode" belongs to Address.
         Assert.Equal("Home", RuleText.PropertyOfSelector("x => x.Home.PostalCode"));
     }
 
-    [Theory]
-    [InlineData("x => x.Age + 1")]
-    [InlineData("x => 3")]
-    [InlineData("x => Other.Age")]
-    [InlineData(null)]
+    [VerifyTest]
+    [Row("x => x.Age + 1")]
+    [Row("x => 3")]
+    [Row("x => Other.Age")]
+    [Row(null)]
     public void PropertyOfSelector_OnSomethingThatIsNotAPath_IsNull(string? selector)
     {
         // VM3007's case. Naming the error "age" for "x => x.Age + 1" would be a guess.
         Assert.Null(RuleText.PropertyOfSelector(selector));
     }
 
-    [Theory]
-    [InlineData("x => x.Start < x.End", "Start")]
-    [InlineData("x => x.Age is >= 0 and <= 30", "Age")]
-    [InlineData("x => !string.IsNullOrWhiteSpace(x.Name)", "Name")]
-    [InlineData("x => Patterns.Sku().IsMatch(x.Sku)", "Sku")]
+    [VerifyTest]
+    [Row("x => x.Start < x.End", "Start")]
+    [Row("x => x.Age is >= 0 and <= 30", "Age")]
+    [Row("x => !string.IsNullOrWhiteSpace(x.Name)", "Name")]
+    [Row("x => Patterns.Sku().IsMatch(x.Sku)", "Sku")]
     public void AnchorOfPredicate_TakesTheFirstMemberOfTheParameter(
         string predicate,
         string expected
@@ -60,14 +60,14 @@ public class RuleTextTests
         Assert.Equal(expected, RuleText.AnchorOfPredicate(predicate));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnchorOfPredicate_WhenThePredicateNeverReadsItsParameter_IsNull()
     {
         // VM3102's case: nothing to anchor to and no field: supplied.
         Assert.Null(RuleText.AnchorOfPredicate("x => Constants.Enabled"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnchorOfPredicate_DoesNotMistakeAMemberNamedLikeTheParameter()
     {
         // "other.x" is a member of something else. Anchoring to "Name" here would be wrong twice:
@@ -75,12 +75,12 @@ public class RuleTextTests
         Assert.Equal("Real", RuleText.AnchorOfPredicate("x => Other.x.Name == x.Real"));
     }
 
-    [Theory]
-    [InlineData("x => x.Start < x.End", "start < end.")]
-    [InlineData("x => x.Age is >= 0 and <= 30", "age is >= 0 and <= 30.")]
-    [InlineData("x => x.Name.Length is >= 1 and <= 100", "name.Length is >= 1 and <= 100.")]
-    [InlineData("x => !string.IsNullOrWhiteSpace(x.Name)", "!string.IsNullOrWhiteSpace(name).")]
-    [InlineData("x => Patterns.Sku().IsMatch(x.Sku)", "Patterns.Sku().IsMatch(sku).")]
+    [VerifyTest]
+    [Row("x => x.Start < x.End", "start < end.")]
+    [Row("x => x.Age is >= 0 and <= 30", "age is >= 0 and <= 30.")]
+    [Row("x => x.Name.Length is >= 1 and <= 100", "name.Length is >= 1 and <= 100.")]
+    [Row("x => !string.IsNullOrWhiteSpace(x.Name)", "!string.IsNullOrWhiteSpace(name).")]
+    [Row("x => Patterns.Sku().IsMatch(x.Sku)", "Patterns.Sku().IsMatch(sku).")]
     public void RenderPredicate_StripsTheParameterAndNamesTheMembers(
         string predicate,
         string expected
@@ -89,7 +89,7 @@ public class RuleTextTests
         Assert.Equal(expected, RuleText.RenderPredicate(predicate, Name));
     }
 
-    [Fact]
+    [VerifyTest]
     public void RenderPredicate_NormalizesWhitespace()
     {
         // The runtime gets this text from the compiler and the generator reads it off a syntax node.
@@ -101,7 +101,7 @@ public class RuleTextTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void RenderPredicate_LeavesStringLiteralsAlone()
     {
         // "x." inside a literal is text, not a member access, and collapsing its spaces would edit
@@ -112,16 +112,16 @@ public class RuleTextTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void RenderPredicate_DoesNotDoubleThePeriod()
     {
         Assert.Equal("name.Length > 3.", RuleText.RenderPredicate("x => x.Name.Length > 3.", Name));
     }
 
-    [Theory]
-    [InlineData("x => x.Home?.PostalCode != null", "home?.PostalCode != null.")]
-    [InlineData("x => x.Home!.PostalCode.Length > 3", "home!.PostalCode.Length > 3.")]
-    [InlineData("x => x.Count!=0", "count!=0.")]
+    [VerifyTest]
+    [Row("x => x.Home?.PostalCode != null", "home?.PostalCode != null.")]
+    [Row("x => x.Home!.PostalCode.Length > 3", "home!.PostalCode.Length > 3.")]
+    [Row("x => x.Count!=0", "count!=0.")]
     public void RenderPredicate_KeepsMemberAccessSeparatorsAsWritten(
         string predicate,
         string expected
@@ -130,7 +130,7 @@ public class RuleTextTests
         Assert.Equal(expected, RuleText.RenderPredicate(predicate, Name));
     }
 
-    [Fact]
+    [VerifyTest]
     public void RenderPredicate_HandsEachMemberPathToThePathNamer()
     {
         // The generator's form: it has the symbols to spell every segment, so it receives the
@@ -150,22 +150,22 @@ public class RuleTextTests
         Assert.Equal(["Home/PostalCode", "Name"], paths);
     }
 
-    [Theory]
-    [InlineData("x => x.Start < x.End", "start_less_than_end")]
-    [InlineData("x => x.Total <= x.CreditLimit", "total_less_than_or_equal_credit_limit")]
-    [InlineData("x => x.Start > x.End", "start_greater_than_end")]
-    [InlineData("x => x.Count >= x.Minimum", "count_greater_than_or_equal_minimum")]
-    [InlineData("x => x.Status == x.Wanted", "status_equal_wanted")]
-    [InlineData("x => x.CustomsCode != null", "customs_code_is_not_null")]
-    [InlineData("x => x.Paid && x.Shipped", "paid_and_shipped")]
-    [InlineData("x => x.Paid || x.Waived", "paid_or_waived")]
-    [InlineData("x => !x.Cancelled", "not_cancelled")]
+    [VerifyTest]
+    [Row("x => x.Start < x.End", "start_less_than_end")]
+    [Row("x => x.Total <= x.CreditLimit", "total_less_than_or_equal_credit_limit")]
+    [Row("x => x.Start > x.End", "start_greater_than_end")]
+    [Row("x => x.Count >= x.Minimum", "count_greater_than_or_equal_minimum")]
+    [Row("x => x.Status == x.Wanted", "status_equal_wanted")]
+    [Row("x => x.CustomsCode != null", "customs_code_is_not_null")]
+    [Row("x => x.Paid && x.Shipped", "paid_and_shipped")]
+    [Row("x => x.Paid || x.Waived", "paid_or_waived")]
+    [Row("x => !x.Cancelled", "not_cancelled")]
     public void CodeOfPredicate_SpellsTheOperator(string predicate, string expected)
     {
         Assert.Equal(expected, RuleText.CodeOfPredicate(predicate, Name));
     }
 
-    [Fact]
+    [VerifyTest]
     public void CodeOfPredicate_WideningABoundMovesTheCode()
     {
         // The whole point. A key that survived this edit would assert that nothing happened, and a
@@ -176,7 +176,7 @@ public class RuleTextTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void CodeOfPredicate_FollowsTheWireNameRatherThanTheClrName()
     {
         // The reason this derives from the render. A property renamed in C# behind a pinned
@@ -190,7 +190,7 @@ public class RuleTextTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void CodeOfPredicate_ReadsALiteralAsPartOfTheRule()
     {
         // Comparing against a different value is a different rule, so the code moves with it.
@@ -204,11 +204,11 @@ public class RuleTextTests
         );
     }
 
-    [Theory]
-    [InlineData("x => x.Name.Length > 3", "name_length_greater_than_3")]
-    [InlineData("x => !string.IsNullOrWhiteSpace(x.Name)", "name_is_not_null_or_blank")]
-    [InlineData("x => x.HTTPStatus == 200", "http_status_equal_200")]
-    [InlineData("x => x.Total * 2 > x.Limit", "total_times_2_greater_than_limit")]
+    [VerifyTest]
+    [Row("x => x.Name.Length > 3", "name_length_greater_than_3")]
+    [Row("x => !string.IsNullOrWhiteSpace(x.Name)", "name_is_not_null_or_blank")]
+    [Row("x => x.HTTPStatus == 200", "http_status_equal_200")]
+    [Row("x => x.Total * 2 > x.Limit", "total_times_2_greater_than_limit")]
     public void CodeOfPredicate_SplitsHumpsAndAcronymsAndDropsStructure(
         string predicate,
         string expected
@@ -217,7 +217,7 @@ public class RuleTextTests
         Assert.Equal(expected, RuleText.CodeOfPredicate(predicate, Name));
     }
 
-    [Fact]
+    [VerifyTest]
     public void CodeOfPredicate_IsUnaffectedByFormatting()
     {
         Assert.Equal(
@@ -226,13 +226,13 @@ public class RuleTextTests
         );
     }
 
-    [Theory]
-    [InlineData("x => string.IsNullOrEmpty(x.Name)", "name_is_null_or_empty")]
-    [InlineData("x => !string.IsNullOrEmpty(x.Name)", "name_is_not_null_or_empty")]
-    [InlineData("x => string.IsNullOrWhiteSpace(x.Name)", "name_is_null_or_blank")]
-    [InlineData("x => x.Name == null", "name_is_null")]
-    [InlineData("x => x.Items.Count == 0", "items_is_empty")]
-    [InlineData("x => x.Items.Length > 0", "items_is_not_empty")]
+    [VerifyTest]
+    [Row("x => string.IsNullOrEmpty(x.Name)", "name_is_null_or_empty")]
+    [Row("x => !string.IsNullOrEmpty(x.Name)", "name_is_not_null_or_empty")]
+    [Row("x => string.IsNullOrWhiteSpace(x.Name)", "name_is_null_or_blank")]
+    [Row("x => x.Name == null", "name_is_null")]
+    [Row("x => x.Items.Count == 0", "items_is_empty")]
+    [Row("x => x.Items.Length > 0", "items_is_not_empty")]
     public void CodeOfPredicate_NamesAnIdiomForWhatItAsserts(string predicate, string expected)
     {
         // The subject comes first even though the tokens do not, which is the readability the
@@ -240,7 +240,7 @@ public class RuleTextTests
         Assert.Equal(expected, RuleText.CodeOfPredicate(predicate, Name));
     }
 
-    [Fact]
+    [VerifyTest]
     public void CodeOfPredicate_TwoSpellingsOfOneAssertion_Agree()
     {
         // Collapsing these is the point of the table, not a collision.
@@ -250,7 +250,7 @@ public class RuleTextTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void CodeOfPredicate_AnIdiomInsideALargerRule_KeepsTheRest()
     {
         // The emptiness idiom only fires when the comparison is the whole rule; a count being
@@ -266,7 +266,7 @@ public class RuleTextTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void CodeOfPredicate_DropsLambdaParameters()
     {
         // A parameter name is not part of the rule, so renaming one must not move the code.
@@ -276,7 +276,7 @@ public class RuleTextTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void CodeOfPredicate_KeepsPrecedenceAndPunctuation()
     {
         // Both pairs used to collide, which is two different rules under one wire code.
@@ -291,37 +291,37 @@ public class RuleTextTests
         );
     }
 
-    [Theory]
-    [InlineData("@", "at")]
-    [InlineData(".", "dot")]
-    [InlineData("-", "dash")]
-    [InlineData("_", "underscore")]
-    [InlineData("/", "slash")]
-    [InlineData(":", "colon")]
-    [InlineData(";", "semicolon")]
-    [InlineData(",", "comma")]
-    [InlineData("+", "plus")]
-    [InlineData("*", "star")]
-    [InlineData("#", "hash")]
-    [InlineData("%", "percent")]
-    [InlineData("&", "amp")]
-    [InlineData("?", "question")]
-    [InlineData("!", "bang")]
-    [InlineData("=", "equals")]
-    [InlineData("|", "pipe")]
-    [InlineData("^", "caret")]
-    [InlineData("~", "tilde")]
-    [InlineData("$", "dollar")]
-    [InlineData("'", "quote")]
-    [InlineData("(", "lparen")]
-    [InlineData(")", "rparen")]
-    [InlineData("[", "lbracket")]
-    [InlineData("]", "rbracket")]
-    [InlineData("{", "lbrace")]
-    [InlineData("}", "rbrace")]
-    [InlineData("<", "lt")]
-    [InlineData(">", "gt")]
-    [InlineData("\u00a7", "cpa7")]
+    [VerifyTest]
+    [Row("@", "at")]
+    [Row(".", "dot")]
+    [Row("-", "dash")]
+    [Row("_", "underscore")]
+    [Row("/", "slash")]
+    [Row(":", "colon")]
+    [Row(";", "semicolon")]
+    [Row(",", "comma")]
+    [Row("+", "plus")]
+    [Row("*", "star")]
+    [Row("#", "hash")]
+    [Row("%", "percent")]
+    [Row("&", "amp")]
+    [Row("?", "question")]
+    [Row("!", "bang")]
+    [Row("=", "equals")]
+    [Row("|", "pipe")]
+    [Row("^", "caret")]
+    [Row("~", "tilde")]
+    [Row("$", "dollar")]
+    [Row("'", "quote")]
+    [Row("(", "lparen")]
+    [Row(")", "rparen")]
+    [Row("[", "lbracket")]
+    [Row("]", "rbracket")]
+    [Row("{", "lbrace")]
+    [Row("}", "rbrace")]
+    [Row("<", "lt")]
+    [Row(">", "gt")]
+    [Row("\u00a7", "cpa7")]
     public void CodeOfPredicate_NamesPunctuationInsideALiteral(string literal, string expected)
     {
         // Every one of these is a wire contract. Dropping punctuation collided Contains("@") with
@@ -332,7 +332,7 @@ public class RuleTextTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void CodeOfPredicate_NamesABackslashInALiteral()
     {
         // Separate from the theory because the escape has to survive being read as source. The
@@ -343,7 +343,7 @@ public class RuleTextTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void CodeOfPredicate_IgnoresTheNullForgivingOperator()
     {
         // "!" after a value tells the compiler what the author knows. Reading it as a negation
@@ -357,7 +357,7 @@ public class RuleTextTests
         Assert.Equal("not_cancelled", RuleText.CodeOfPredicate("x => !x.Cancelled", Name));
     }
 
-    [Fact]
+    [VerifyTest]
     public void CodeOfPredicate_ReadsATypedLambdaHead()
     {
         // "(Line l) => …" names a type then a parameter; the parameter is the last identifier, and
@@ -368,7 +368,7 @@ public class RuleTextTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void CodeOfPredicate_DoesNotMistakeAParenthesisInsideALiteralForTheEndOfAnIdiom()
     {
         // MatchingParenthesis skips literals, so the argument is not cut short at that ')' and the
@@ -384,7 +384,7 @@ public class RuleTextTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void CodeOfPredicate_WithNothingDerivable_IsNull()
     {
         // The caller keeps the generic code rather than emitting an empty one.

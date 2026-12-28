@@ -9,7 +9,12 @@ namespace SutProject.Tests;
 /// <c>[PerValidationInstance]</c> constructs per check, and the constraint base's knobs are
 /// honoured by the interface's default <c>Validate</c>.
 /// </summary>
-public class ConstraintInterfaceTests
+/// <remarks>
+/// Every <c>BulletinValidator</c> pass constructs a <see cref="StampedAttribute"/>, so each test here
+/// moves the counter that <c>PerValidationInstance_ConstructsAFreshInstanceAtEveryCheck</c> reads.
+/// </remarks>
+[Resource("StampedAttribute.Constructions")]
+public partial class ConstraintInterfaceTests
 {
     private static Bulletin Valid() =>
         new()
@@ -19,13 +24,13 @@ public class ConstraintInterfaceTests
             Batch = 2,
         };
 
-    [Fact]
+    [VerifyTest]
     public void Validate_CleanValue_IsValid()
     {
         Assert.True(new BulletinValidator().IsValid(Valid()));
     }
 
-    [Fact]
+    [VerifyTest]
     public void Validate_FailingValue_ReportsTheAttributesOwnError()
     {
         var collector = new ValidationErrorCollector();
@@ -39,7 +44,7 @@ public class ConstraintInterfaceTests
         Assert.Equal("channel must be one of: email, sms.", error.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Validate_NullMember_SkipsTheCheckAndFailsOnlyRequired()
     {
         var collector = new ValidationErrorCollector();
@@ -51,7 +56,7 @@ public class ConstraintInterfaceTests
         Assert.Equal(ValidationCodes.Required, error.Code);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Validate_DefaultValidate_HonoursTheDeclarationsKnobs()
     {
         var collector = new ValidationErrorCollector();
@@ -65,7 +70,7 @@ public class ConstraintInterfaceTests
         Assert.Equal("batch must come in pairs", error.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void SharedInstance_IsConstructedOnceForAnyNumberOfPasses()
     {
         var validator = new BulletinValidator();
@@ -85,7 +90,7 @@ public class ConstraintInterfaceTests
         Assert.Equal(1, constructed);
     }
 
-    [Fact]
+    [VerifyTest]
     public void PerValidationInstance_ConstructsAFreshInstanceAtEveryCheck()
     {
         var validator = new BulletinValidator();

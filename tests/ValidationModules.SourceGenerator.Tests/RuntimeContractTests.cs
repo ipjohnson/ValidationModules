@@ -16,9 +16,9 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// would not help either - two definitions of one metadata name make
 /// <c>GetTypeByMetadataName</c> return null, which is the missing case, not the old one.
 /// </remarks>
-public class RuntimeContractTests
+public partial class RuntimeContractTests
 {
-    [Fact]
+    [VerifyTest]
     public void Probe_ReportsWhenRuntimeIsAbsent()
     {
         var diagnostic = EmitterContract.Probe(Compile(""));
@@ -28,7 +28,7 @@ public class RuntimeContractTests
         Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Probe_ReportsWhenContractIsOlderThanRequired()
     {
         var diagnostic = EmitterContract.Probe(
@@ -39,7 +39,7 @@ public class RuntimeContractTests
         Assert.Equal("VM5001", diagnostic.Id);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Probe_NamesBothVersionsInTheMessage()
     {
         var message = EmitterContract.Probe(Compile(MarkerWith(0)))!.GetMessage();
@@ -48,7 +48,7 @@ public class RuntimeContractTests
         Assert.Contains("is contract 0", message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Probe_PassesWhenContractMatchesExactly()
     {
         Assert.Null(
@@ -56,7 +56,7 @@ public class RuntimeContractTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void Probe_PassesWhenContractIsNewerThanRequired()
     {
         Assert.Null(
@@ -64,7 +64,7 @@ public class RuntimeContractTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ResolveRuntimeContract_TreatsAMarkerWithNoVersionFieldAsZero()
     {
         var source = "namespace ValidationModules { public static class RuntimeContract { } }";
@@ -72,7 +72,7 @@ public class RuntimeContractTests
         Assert.Equal(0, EmitterContract.ResolveRuntimeContract(Compile(source)));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ResolveRuntimeContract_TreatsANonIntegerVersionAsZero()
     {
         var source = """
@@ -84,7 +84,7 @@ public class RuntimeContractTests
         Assert.Equal(0, EmitterContract.ResolveRuntimeContract(Compile(source)));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ResolveRuntimeContract_IgnoresANonConstantVersion()
     {
         var source = """
@@ -101,7 +101,7 @@ public class RuntimeContractTests
     /// it fails every build that references the package, so the ordinary path is pinned explicitly
     /// rather than left to be implied by other tests passing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Generator_DoesNotReportVM5001AgainstTheRealRuntime()
     {
         var result = GeneratorHarness.Run(
@@ -126,7 +126,7 @@ public class RuntimeContractTests
     /// bump to <see cref="EmitterContract.RequiredRuntimeContract"/> without the matching bump to
     /// <c>RuntimeContract.Version</c> would ship a package that rejects its own sibling.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void RequiredContract_DoesNotExceedTheRuntimeInThisRepo()
     {
         Assert.True(
@@ -139,7 +139,7 @@ public class RuntimeContractTests
     /// MSBuild hosts read the props rather than the constant, so the two are one value in two files
     /// and nothing but this test keeps them together.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void PropsContractVersion_MatchesTheRuntimeConstant()
     {
         var path = Path.Combine(AppContext.BaseDirectory, "ValidationModules.Runtime.props");
