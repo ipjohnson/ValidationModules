@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using System.Reflection;
 using Microsoft.CodeAnalysis;
@@ -231,6 +232,18 @@ public static class GeneratorHarness
         return references;
     }
 
+    /// <summary>
+    /// One reference per assembly for the whole run. Each one holds its own copy of the assembly's
+    /// metadata in native memory, which the garbage collector does not count. A new set per run of
+    /// the generator took the test process past 11 GB.
+    /// </summary>
+    private static readonly ConcurrentDictionary<string, MetadataReference> References = new(
+        StringComparer.Ordinal
+    );
+
+    private static MetadataReference CreateReference(string location) =>
+        MetadataReference.CreateFromFile(location);
+
     private static List<MetadataReference> BaseReferences()
     {
         // Touch the types first: GetAssemblies returns only what is already loaded, and nothing in
@@ -270,7 +283,7 @@ public static class GeneratorHarness
             .Where(assembly => !assembly.IsDynamic && !string.IsNullOrEmpty(assembly.Location))
             .Select(assembly => assembly.Location)
             .Distinct(StringComparer.Ordinal)
-            .Select(location => (MetadataReference)MetadataReference.CreateFromFile(location))
+            .Select(location => References.GetOrAdd(location, CreateReference))
             .ToList();
     }
 
