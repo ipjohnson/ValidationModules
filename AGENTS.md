@@ -168,8 +168,9 @@ UPDATE_SNAPSHOTS=1 dotnet test --project tests/ValidationModules.Runtime.Tests  
 ```
 
 The test projects run on VerificationGlue.Tests over Microsoft.Testing.Platform, which `global.json`
-selects. `dotnet test` takes `--project` or `--solution` rather than a positional path, and
-arguments for the test application, such as `--filter-uid` or `--vg-max-parallel`, follow directly.
+selects. Options for the test application, such as `--filter-uid` or `--vg-max-parallel`, go straight
+on the `dotnet test` command line. Tests of one class run in parallel, so tests that share static
+state need a common `[Resource]` key.
 
 `TreatWarningsAsErrors` is on only when `ContinuousIntegrationBuild=true`. Leave the solution
 warning-free.

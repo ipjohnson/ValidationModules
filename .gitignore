@@ -202,7 +202,7 @@ website/node_modules/
 website/.vitepress/dist/
 website/.vitepress/cache/
 
-# Coverage output from `dotnet test --collect`
+# Coverage output from `dotnet test --coverage`
 TestResults/
 **/TestResults/
 
