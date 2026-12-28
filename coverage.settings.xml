@@ -14,9 +14,14 @@
     <CodeCoverage>
         <ModulePaths>
             <Exclude>
+                <!--
+                    A pattern is matched against the module's full path, so each one is anchored to
+                    the file name. Otherwise it also drops the product assemblies that are copied
+                    into the output folder of a project with that name.
+                -->
                 <!-- The benchmark projects are measurement harnesses, not product code. -->
-                <ModulePath>.*ValidationModules\.Benchmarks.*</ModulePath>
-                <ModulePath>.*SutProject.*</ModulePath>
+                <ModulePath>.*[/\\]ValidationModules\.Benchmarks[^/\\]*$</ModulePath>
+                <ModulePath>.*[/\\]SutProject[^/\\]*$</ModulePath>
             </Exclude>
         </ModulePaths>
 
