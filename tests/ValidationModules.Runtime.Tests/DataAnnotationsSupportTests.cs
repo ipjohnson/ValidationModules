@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using ValidationModules.Naming;
 using VerificationGlue.Fluent;
+using VerificationGlue.Mocks;
 using static VerificationGlue.VerifySyntax;
 using DataAnnotationsContext = System.ComponentModel.DataAnnotations.ValidationContext;
 using DataAnnotationsResult = System.ComponentModel.DataAnnotations.ValidationResult;
@@ -39,12 +40,6 @@ public partial class DataAnnotationsSupportTests
     private sealed class Payload
     {
         public int Count { get; set; }
-    }
-
-    private sealed class Provider : IServiceProvider
-    {
-        public object? GetService(Type serviceType) =>
-            serviceType == typeof(string) ? "here" : null;
     }
 
     [VerifyTest]
@@ -128,7 +123,9 @@ public partial class DataAnnotationsSupportTests
     [VerifyTest]
     public void Validate_ContextRequiringAttribute_ReachesThePassesServices()
     {
-        var collector = new ValidationErrorCollector(new Provider());
+        var services = Mock.Of<IServiceProvider>();
+        services.Setup().GetService(typeof(string)).Returns("here");
+        var collector = new ValidationErrorCollector(services);
         var context = new ValidationContext(collector);
 
         var flow = DataAnnotationsSupport.Validate(
@@ -326,7 +323,8 @@ public partial class DataAnnotationsSupportTests
     [VerifyTest]
     public void CreateContext_CarriesMemberDisplayAndServices()
     {
-        var services = new Provider();
+        var services = Mock.Of<IServiceProvider>();
+        services.Setup().GetService(typeof(string)).Returns("here");
         var payload = new Payload();
 
         var context = DataAnnotationsSupport.CreateContext(services, payload, "Count", "The Count");
