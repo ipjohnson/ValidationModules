@@ -15,9 +15,9 @@ namespace ValidationModules.Runtime.Tests;
 /// can render to the same bounded path - the sibling regression pinned below. Chain-scoped
 /// suppression in real generated validators is the integ-tests' coverage.
 /// </remarks>
-public class RequiredSuppressionTests
+public partial class RequiredSuppressionTests
 {
-    [Fact]
+    [VerifyTest]
     public void ContextAdd_DoesNotSuppressAcrossStatements()
     {
         // A bare context records what it is told - which is what stops two positions that render
@@ -32,7 +32,7 @@ public class RequiredSuppressionTests
         Assert.Equal(2, collector.ToResult().Errors.Count);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Add_AfterRequiredOnADifferentField_IsKept()
     {
         var collector = new ValidationErrorCollector();
@@ -44,7 +44,7 @@ public class RequiredSuppressionTests
         Assert.Equal(["name", "tag"], collector.ToResult().Errors.Select(error => error.Field));
     }
 
-    [Fact]
+    [VerifyTest]
     public void SiblingsThatRenderToTheSamePathEachKeepTheirError()
     {
         // The bug the move fixes. Three different items, one elided rendering, three failures.
@@ -67,7 +67,7 @@ public class RequiredSuppressionTests
         Assert.All(errors, error => Assert.Equal("two...five.req", error.Field));
     }
 
-    [Fact]
+    [VerifyTest]
     public void Suppression_MatchesTheWholePathNotTheLeaf()
     {
         var collector = new ValidationErrorCollector();
@@ -82,7 +82,7 @@ public class RequiredSuppressionTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void Suppression_IsNotAPrefixMatch()
     {
         // A failed Required on `home` must not swallow errors under `home.`. Nothing recurses into
@@ -100,7 +100,7 @@ public class RequiredSuppressionTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void Suppression_IsForwardOnly()
     {
         // An error already recorded is not removed retroactively. A result whose contents change
@@ -117,7 +117,7 @@ public class RequiredSuppressionTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void Suppression_RequiresErrorSeverity()
     {
         // Required reported as a warning is advisory; silencing the field on the strength of it
@@ -131,7 +131,7 @@ public class RequiredSuppressionTests
         Assert.Equal(2, collector.ToResult().Errors.Count);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Suppression_AppliesToPrePathedErrorsFromAnAdapter()
     {
         // The case the whole change exists for. An engine that maps failures produced elsewhere
@@ -145,7 +145,7 @@ public class RequiredSuppressionTests
         Assert.Equal(["name", "tag"], collector.ToResult().Errors.Select(error => error.Field));
     }
 
-    [Fact]
+    [VerifyTest]
     public void Suppression_NoLongerSpansTwoValidatorsForOneType()
     {
         // Narrowed deliberately. Each validator short-circuits its own fields; neither can see
@@ -158,7 +158,7 @@ public class RequiredSuppressionTests
         Assert.Equal(2, result.Errors.Count);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task Suppression_NoLongerSpansTheAsyncBoundary()
     {
         // Same narrowing: an async validator composes rather than being suppressed by a sync one.
@@ -172,7 +172,7 @@ public class RequiredSuppressionTests
         Assert.Equal(2, collector.ToResult().Errors.Count);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Reset_ClearsSuppressionState()
     {
         // A pooled collector must not carry one request's missing field into the next.
@@ -185,7 +185,7 @@ public class RequiredSuppressionTests
         Assert.Equal(ValidationCodes.StringLength, Assert.Single(collector.ToResult().Errors).Code);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Suppression_CostsNothingWhenNothingIsMissing()
     {
         // The scan is gated on a Required having been seen, so the ordinary failure path - a length

@@ -19,7 +19,7 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// - the check was simply not written - and a golden file is what pins the absence closed.
 /// </para>
 /// </remarks>
-public class InheritedConstraintTests
+public partial class InheritedConstraintTests
 {
     private static string Body(GeneratorHarness.Result result, string validator)
     {
@@ -49,7 +49,7 @@ public class InheritedConstraintTests
         }
         """;
 
-    [Fact]
+    [VerifyTest]
     public void BaseClassConstraints_AreCheckedByTheDerivedValidator()
     {
         var body = Body(GeneratorHarness.Run(BaseChain), "CreateOrderValidator");
@@ -73,7 +73,7 @@ public class InheritedConstraintTests
     /// declaration order, and this is the reading of it that matches what someone sees looking at
     /// the two declarations one above the other.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void InheritedConstraints_AreCheckedBeforeTheTypesOwn()
     {
         var body = Body(GeneratorHarness.Run(BaseChain), "CreateOrderValidator");
@@ -89,7 +89,7 @@ public class InheritedConstraintTests
     /// The case that would otherwise emit nothing at all: without counting inherited constraints
     /// toward "saw something", a type adding no constraints of its own produces no validator.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void DerivedTypeAddingNothingOfItsOwn_StillGetsAValidator()
     {
         var result = GeneratorHarness.Run(
@@ -113,7 +113,7 @@ public class InheritedConstraintTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void MultiLevelInheritance_CollectsEveryLevel()
     {
         var result = GeneratorHarness.Run(
@@ -151,7 +151,7 @@ public class InheritedConstraintTests
     /// divergence from <c>Validator.TryValidateObject</c>, which ignores them entirely, and it is
     /// uniform across both vocabularies.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void InterfaceConstraints_FlowToTheImplementingMember()
     {
         var result = GeneratorHarness.Run(
@@ -191,7 +191,7 @@ public class InheritedConstraintTests
     /// the type opted into, so both are meant. This is the one place a merge happens; two class
     /// declarations of one property do not merge.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void InterfaceConstraints_MergeWithTheImplementersOwn()
     {
         var result = GeneratorHarness.Run(
@@ -231,7 +231,7 @@ public class InheritedConstraintTests
     /// two <c>[StringLength]</c> bounds on one field is ambiguous and would report twice. VM1009
     /// says so out loud, because the alternative is constraints disappearing on a `new` keyword.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ShadowedProperty_TakesOverEveryConstraintAndReportsVM1009()
     {
         var result = GeneratorHarness.Run(
@@ -272,7 +272,7 @@ public class InheritedConstraintTests
     /// A bare <c>new</c> drops the base declaration's constraints just as surely as one that
     /// carries constraints of its own, and it is the likelier accident, so it is reported too.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void BareNewProperty_DropsTheBaseConstraintsAndReportsVM1009()
     {
         var result = GeneratorHarness.Run(
@@ -310,7 +310,7 @@ public class InheritedConstraintTests
     /// The case with nothing else on the type: the hidden declaration held its only rule, so no
     /// validator is generated and the warning is the only sign of it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void BareNewPropertyThatHidesTheOnlyRule_StillReportsVM1009()
     {
         var result = GeneratorHarness.Run(
@@ -337,7 +337,7 @@ public class InheritedConstraintTests
     /// <summary>
     /// An override is one declaration, not two, so nothing is hidden and nothing is dropped.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void OverriddenProperty_IsNotReportedAsHiding()
     {
         var result = GeneratorHarness.Run(
@@ -371,7 +371,7 @@ public class InheritedConstraintTests
     /// consuming project, and <see cref="CrossAssemblyMetadataSpike"/> pins the Roslyn behaviour
     /// this rests on.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void BaseTypeFromAReferencedAssembly_ContributesItsConstraints()
     {
         var result = GeneratorHarness.RunWithReference(
@@ -422,7 +422,7 @@ public class InheritedConstraintTests
     /// generated validator, so it is skipped rather than emitted as a reference that will not bind.
     /// The error would otherwise land inside generated code.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void InternalBasePropertyFromAnotherAssembly_IsSkippedRatherThanEmitted()
     {
         var result = GeneratorHarness.RunWithReference(
@@ -466,7 +466,7 @@ public class InheritedConstraintTests
     /// again from every derived type would repeat it once per subclass and anchor each copy at a
     /// location the consumer cannot edit.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ConstraintDiagnosticsFromAReferencedBase_AreNotRepeatedOnTheDerivedType()
     {
         var result = GeneratorHarness.RunWithReference(

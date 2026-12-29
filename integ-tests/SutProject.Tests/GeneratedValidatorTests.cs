@@ -15,9 +15,9 @@ namespace SutProject.Tests;
 /// only running it proves the semantics survived the trip through the
 /// emitter.
 /// </remarks>
-public class GeneratedValidatorTests
+public partial class GeneratedValidatorTests
 {
-    [Fact]
+    [VerifyTest]
     public void Generator_ProducedAValidatorPerAnnotatedType()
     {
         Assert.NotNull(new PetValidator());
@@ -25,7 +25,7 @@ public class GeneratedValidatorTests
         Assert.NotNull(new ToyValidator());
     }
 
-    [Fact]
+    [VerifyTest]
     public void Validate_CleanValue_IsValid()
     {
         Assert.True(new PetValidator().IsValid(ValidPet()));
@@ -35,7 +35,7 @@ public class GeneratedValidatorTests
     /// A bare sequence is counted through <c>Enumerable.Count</c>: a list or an array by its
     /// count, and a lazy sequence by walking it once.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ItemCount_OnABareSequence_CountsItsItems()
     {
         var validator = new PostValidator();
@@ -61,7 +61,7 @@ public class GeneratedValidatorTests
         Assert.False(validator.IsValid(new Post { Tags = [] }));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ItemCount_OnAnImmutableArray_ReadsLength()
     {
         var validator = new PostValidator();
@@ -81,7 +81,7 @@ public class GeneratedValidatorTests
     /// boxing it as an IReadOnlyList throws. It reads as missing instead, the way null does for a
     /// reference-typed collection, under the attributes and the rules class alike.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void DefaultImmutableArrays_ReadAsMissing()
     {
         var validator = new PostValidator();
@@ -98,7 +98,7 @@ public class GeneratedValidatorTests
         Assert.True(validator.IsValid(post));
     }
 
-    [Fact]
+    [VerifyTest]
     public void PresentImmutableArrays_AreStillChecked()
     {
         var result = new PostValidator().Validate(
@@ -131,7 +131,7 @@ public class GeneratedValidatorTests
     /// nullable, and captures no value for it. An empty array is present, as an empty collection
     /// is.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Required_OnAnImmutableArray_FailsOnlyADefaultArray()
     {
         var validator = new PlaylistValidator();
@@ -173,7 +173,7 @@ public class GeneratedValidatorTests
     /// The collection rules read an ImmutableArray held in a nullable through the array it holds.
     /// Null and a default array are missing, so every rule passes them.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void CollectionRules_OnANullableImmutableArray_ReadTheArrayItHolds()
     {
         var validator = new SetlistValidator();
@@ -222,7 +222,7 @@ public class GeneratedValidatorTests
     /// rules chained after it skip it. An empty array is present, so Require passes it and a
     /// chained Count still reads it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Require_OnAnImmutableArray_FailsOnlyADefaultArray()
     {
         var validator = new AlbumValidator();
@@ -267,7 +267,7 @@ public class GeneratedValidatorTests
     /// A null value is rejected where it enters. <c>IsValid</c> reached through the interface binds
     /// straight to the generated method, which is why that method carries a guard of its own.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ANullValue_IsRejectedRatherThanDereferenced()
     {
         IValidatorFor<Pet> validator = new PetValidator();
@@ -282,7 +282,7 @@ public class GeneratedValidatorTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void Validate_CleanValue_AllocatesNothing()
     {
         // The validator is held, not constructed per call — which is what a container does with a
@@ -352,7 +352,7 @@ public class GeneratedValidatorTests
         return best;
     }
 
-    [Fact]
+    [VerifyTest]
     public void Validate_MissingRequired_UsesTheSharedCodeAndComposedMessage()
     {
         var result = new PetValidator().Validate(ValidPet() with { Name = null });
@@ -362,7 +362,7 @@ public class GeneratedValidatorTests
         Assert.Equal("name is required.", error.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Validate_FailedRequired_SuppressesTheLengthConstraintOnTheSameField()
     {
         // Name carries both [Required] and [StringLength]. One error, not two.
@@ -371,7 +371,7 @@ public class GeneratedValidatorTests
         Assert.Single(result.Errors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Validate_Errors_EmitInDeclarationOrder()
     {
         var pet = new Pet
@@ -388,7 +388,7 @@ public class GeneratedValidatorTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void Validate_NestedObject_IsPathedThroughItsProperty()
     {
         var result = new PetValidator().Validate(ValidPet() with { Home = new Address() });
@@ -397,7 +397,7 @@ public class GeneratedValidatorTests
         Assert.Equal("home.postal_code", Assert.Single(result.Errors).Field);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Validate_CollectionElements_AreIndexed()
     {
         var pet = ValidPet() with
@@ -414,7 +414,7 @@ public class GeneratedValidatorTests
         Assert.Equal("toys[1].name", Assert.Single(result.Errors).Field);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Validate_ItemCount_ReadsTheCollectionRatherThanItsElements()
     {
         var result = new PetValidator().Validate(ValidPet() with { Toys = new List<Toy>() });
@@ -424,7 +424,7 @@ public class GeneratedValidatorTests
         Assert.Equal("toys must be between 1 and 3 items.", error.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Validate_Pattern_IsUnanchoredForTheNativeAttribute()
     {
         // [Pattern("^[A-Z]{3}$")] - the anchors are the author's, not ours.
@@ -432,7 +432,7 @@ public class GeneratedValidatorTests
         Assert.False(new PetValidator().IsValid(ValidPet() with { Sku = "abc" }));
     }
 
-    [Fact]
+    [VerifyTest]
     public void Validate_PatternTimeout_FailsThePatternInsteadOfThrowing()
     {
         // The input that exhausts a match timeout is the hostile input the timeout exists for, so
@@ -445,7 +445,7 @@ public class GeneratedValidatorTests
         Assert.False(new CommentValidator().IsValid(hostile));
     }
 
-    [Fact]
+    [VerifyTest]
     public void Validate_Range_ProducesTheComposedMessage()
     {
         var result = new PetValidator().Validate(ValidPet() with { Age = 99 });
@@ -453,7 +453,7 @@ public class GeneratedValidatorTests
         Assert.Equal("age must be between 0 and 30.", Assert.Single(result.Errors).Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Validate_AllowedValues_ListsThePermittedSet()
     {
         var result = new PetValidator().Validate(ValidPet() with { Status = "unknown" });
@@ -463,7 +463,7 @@ public class GeneratedValidatorTests
         Assert.Equal("status must be one of: available, pending, sold.", error.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Validate_ExplicitMessage_IsEmittedVerbatim()
     {
         var result = new OwnerValidator().Validate(new Owner());
@@ -471,7 +471,7 @@ public class GeneratedValidatorTests
         Assert.Equal("an owner must be named", Assert.Single(result.Errors).Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Validate_NullableValueType_IsReadThroughItsValue()
     {
         Assert.True(new ReadingValidator().IsValid(new Reading { Ratio = 0.5 }));
@@ -480,14 +480,14 @@ public class GeneratedValidatorTests
         Assert.Equal(ValidationCodes.Required, Assert.Single(missing.Errors).Code);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Validate_ExclusiveUpperBound_RejectsTheBoundItself()
     {
         Assert.False(new ReadingValidator().IsValid(new Reading { Ratio = 1.0 }));
         Assert.True(new ReadingValidator().IsValid(new Reading { Ratio = 0.999 }));
     }
 
-    [Fact]
+    [VerifyTest]
     public void GeneratedValidators_RegisterThroughTheGeneratedExtension()
     {
         // DependencyModules is not referenced here, so the IServiceCollection branch is what was

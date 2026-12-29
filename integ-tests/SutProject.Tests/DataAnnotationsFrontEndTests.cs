@@ -14,21 +14,21 @@ namespace SutProject.Tests;
 /// <c>ValidationAttribute</c> is constructed and no <c>IsValid</c> is called anywhere in this
 /// path - the arguments were read out of metadata at build time and compiled.
 /// </remarks>
-public class DataAnnotationsFrontEndTests
+public partial class DataAnnotationsFrontEndTests
 {
-    [Fact]
+    [VerifyTest]
     public void Generator_ProducedAValidatorFromDataAnnotationsAlone()
     {
         Assert.NotNull(new CustomerValidator());
     }
 
-    [Fact]
+    [VerifyTest]
     public void Validate_CleanValue_IsValid()
     {
         Assert.True(new CustomerValidator().IsValid(ValidCustomer()));
     }
 
-    [Fact]
+    [VerifyTest]
     public void Required_TreatsWhitespaceAsMissing()
     {
         // DataAnnotations trims before testing, and the compiled form matches it.
@@ -39,7 +39,7 @@ public class DataAnnotationsFrontEndTests
         Assert.Equal(ValidationCodes.Required, Assert.Single(result.Errors).Code);
     }
 
-    [Fact]
+    [VerifyTest]
     public void StringLength_ReadsBothBoundsIncludingMinimumLength()
     {
         var tooShort = new CustomerValidator().Validate(ValidCustomer(c => c.Name = "a"));
@@ -49,7 +49,7 @@ public class DataAnnotationsFrontEndTests
         Assert.Equal("name must be between 2 and 20 characters.", error.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void RegularExpression_IsAnchored()
     {
         // The divergence from the native [Pattern], and the reason they are two IR states rather
@@ -58,14 +58,14 @@ public class DataAnnotationsFrontEndTests
         Assert.False(new CustomerValidator().IsValid(ValidCustomer(c => c.Code = "xABCx")));
     }
 
-    [Fact]
+    [VerifyTest]
     public void RegularExpression_AnchoringRejectsATrailingNewline()
     {
         // \z rather than $, which would otherwise admit "ABC\n".
         Assert.False(new CustomerValidator().IsValid(ValidCustomer(c => c.Code = "ABC\n")));
     }
 
-    [Fact]
+    [VerifyTest]
     public void RegularExpression_PassesAnEmptyStringAsDataAnnotationsDoes()
     {
         // RegularExpressionAttribute leaves emptiness to [Required]. An HTML form posts an optional
@@ -84,7 +84,7 @@ public class DataAnnotationsFrontEndTests
         Assert.Empty(new CustomerValidator().Validate(customer).Errors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Range_MapsToTheSameConstraintAsTheNativeAttribute()
     {
         var result = new CustomerValidator().Validate(ValidCustomer(c => c.Age = 0));
@@ -92,7 +92,7 @@ public class DataAnnotationsFrontEndTests
         Assert.Equal("age must be between 1 and 120.", Assert.Single(result.Errors).Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void MaxLength_OnACollection_BecomesAnItemCountConstraint()
     {
         // [MaxLength] applies to strings and collections in DataAnnotations; the member's type is
@@ -106,7 +106,7 @@ public class DataAnnotationsFrontEndTests
         Assert.Equal("tags must be at most 3 items.", error.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AllowedValues_MapsAcross()
     {
         var result = new CustomerValidator().Validate(ValidCustomer(c => c.Tier = "bronze"));
@@ -114,7 +114,7 @@ public class DataAnnotationsFrontEndTests
         Assert.Equal(ValidationCodes.Enum, Assert.Single(result.Errors).Code);
     }
 
-    [Fact]
+    [VerifyTest]
     public void FieldNames_UseTheSamePolicyAsNativeConstraints()
     {
         var result = new CustomerValidator().Validate(ValidCustomer(c => c.Name = null));

@@ -19,7 +19,7 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// shape §6 of the plan is built around, so this is the case profiles walk straight into.
 /// </para>
 /// </remarks>
-public class HintNameCollisionTests
+public partial class HintNameCollisionTests
 {
     private const string SameNameInTwoNamespaces = """
         using ValidationModules.Constraints;
@@ -38,7 +38,7 @@ public class HintNameCollisionTests
         }
         """;
 
-    [Fact]
+    [VerifyTest]
     public void Generate_SameTypeNameInTwoNamespaces_EmitsBothValidators()
     {
         var result = GeneratorHarness.Run(SameNameInTwoNamespaces);
@@ -48,7 +48,7 @@ public class HintNameCollisionTests
         Assert.Contains("Api.V2.CustomerValidator.g.cs", result.Sources.Keys);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Generate_SameTypeNameInTwoNamespaces_KeepsEachValidatorInItsOwnNamespace()
     {
         var result = GeneratorHarness.Run(SameNameInTwoNamespaces);
@@ -61,7 +61,7 @@ public class HintNameCollisionTests
         Assert.Contains("tier", result.Sources["Api.V2.CustomerValidator.g.cs"]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Generate_SameTypeNameInTwoNamespaces_RegistersBoth()
     {
         var result = GeneratorHarness.Run(SameNameInTwoNamespaces);
@@ -78,7 +78,7 @@ public class HintNameCollisionTests
     /// A partial type reaches the generator once per declaration. Building it once per declaration
     /// added its validator twice, and the second <c>AddSource</c> threw on the duplicate hint name.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Generate_PartialTypeDeclaredInTwoParts_EmitsOneValidatorCheckingBoth()
     {
         var result = GeneratorHarness.Run(
@@ -110,7 +110,7 @@ public class HintNameCollisionTests
     /// A partial rules class was read once per declaration, so its companion declared the same
     /// <c>Describe</c> overload twice and the validator's call to it was ambiguous.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Generate_PartialRulesClassDeclaredInTwoParts_EmitsOneRegion()
     {
         var result = GeneratorHarness.Run(
@@ -145,7 +145,7 @@ public class HintNameCollisionTests
     /// A partial subtype was indexed under its base once per declaration, so a compile-time
     /// dispatch over the base matched it in two switch arms.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Generate_PartialSubtypeDeclaredInTwoParts_IsDispatchedOnce()
     {
         var result = GeneratorHarness.Run(
@@ -178,7 +178,7 @@ public class HintNameCollisionTests
     /// The global namespace has no prefix to qualify with, so its validators keep the bare file name
     /// - and a global-namespace type must still not collide with a namespaced one of the same name.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Generate_GlobalNamespaceAlongsideNamespaced_EmitsBoth()
     {
         var result = GeneratorHarness.Run(
@@ -207,7 +207,7 @@ public class HintNameCollisionTests
     /// second <c>AddSource</c> throw, and the registration referred to the validator that was never
     /// added. The first file name in ordinal order is kept, and the other is numbered.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Generate_TypeNamesThatDifferOnlyInCase_EmitsBothValidators()
     {
         var result = GeneratorHarness.Run(
@@ -236,7 +236,7 @@ public class HintNameCollisionTests
     /// The number follows ordinal order rather than declaration order, so moving a declaration does
     /// not rename a file.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Generate_TypeNamesThatDifferOnlyInCase_GetTheSameFileNamesInEitherOrder()
     {
         var result = GeneratorHarness.Run(
@@ -259,7 +259,7 @@ public class HintNameCollisionTests
         Assert.Contains("class batchValidator", result.Sources["Sample.batchValidator.2.g.cs"]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Generate_NamespacesThatDifferOnlyInCase_EmitsBothValidators()
     {
         var result = GeneratorHarness.Run(
@@ -290,7 +290,7 @@ public class HintNameCollisionTests
     /// A rules class's companion and a fragment container are named after a type too. Their
     /// <c>AddSource</c> threw outside the VM5002 handler, so Roslyn dropped every generated file.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Generate_CompanionsAndFragmentContainersThatDifferOnlyInCase_AreBothEmitted()
     {
         var result = GeneratorHarness.Run(

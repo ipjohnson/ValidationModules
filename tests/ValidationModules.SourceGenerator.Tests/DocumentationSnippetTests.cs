@@ -34,7 +34,7 @@ namespace ValidationModules.SourceGenerator.Tests;
 ///                          System.ComponentModel.DataAnnotations instead
 /// </code>
 /// </remarks>
-public class DocumentationSnippetTests
+public partial class DocumentationSnippetTests
 {
     /// <summary>The usings every sample gets, so a page can show the interesting line alone.</summary>
     /// <remarks>
@@ -123,9 +123,9 @@ public class DocumentationSnippetTests
         RegexOptions.Singleline | RegexOptions.Compiled
     );
 
-    public static TheoryData<string, string, string> Snippets()
+    public static List<(string Where, string Code, string Mode)> Snippets()
     {
-        var data = new TheoryData<string, string, string>();
+        var data = new List<(string Where, string Code, string Mode)>();
 
         foreach (
             var file in Directory.EnumerateFiles(WebsiteRoot, "*.md", SearchOption.AllDirectories)
@@ -143,9 +143,7 @@ public class DocumentationSnippetTests
             foreach (Match match in Fence.Matches(text))
             {
                 data.Add(
-                    $"{page}#{index++}",
-                    match.Groups["code"].Value,
-                    match.Groups["mode"].Value
+                    ($"{page}#{index++}", match.Groups["code"].Value, match.Groups["mode"].Value)
                 );
             }
         }
@@ -153,8 +151,8 @@ public class DocumentationSnippetTests
         return data;
     }
 
-    [Theory]
-    [MemberData(nameof(Snippets))]
+    [VerifyTest]
+    [RowSource(nameof(Snippets))]
     public void EverySampleMarkedVerifiable_Compiles(string where, string code, string mode)
     {
         var source = new StringBuilder(Preamble);
@@ -209,7 +207,7 @@ public class DocumentationSnippetTests
             .ToList();
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheDocumentationHasSamplesUnderVerification()
     {
         // A marker typo would silently empty the theory and turn this whole file green, which is the

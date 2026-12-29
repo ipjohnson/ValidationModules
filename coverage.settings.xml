@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Microsoft code coverage settings for scripts/coverage.sh, which passes this file to "dotnet test"
+    with the coverage-settings switch.
+
+    Generated code is excluded rather than measured. A generated validator is straight-line output
+    of the emitter, so covering it measures the integration projects' models rather than the
+    product, and its coverage moves whenever a test model gains a property. What the emitter
+    produces is pinned by the golden files under
+    tests/ValidationModules.SourceGenerator.Tests/Snapshots instead, which is a stricter check than
+    a line count.
+-->
+<Configuration>
+    <CodeCoverage>
+        <ModulePaths>
+            <Exclude>
+                <!--
+                    A pattern is matched against the module's full path, so each one is anchored to
+                    the file name. Otherwise it also drops the product assemblies that are copied
+                    into the output folder of a project with that name.
+                -->
+                <!-- The benchmark projects are measurement harnesses, not product code. -->
+                <ModulePath>.*[/\\]ValidationModules\.Benchmarks[^/\\]*$</ModulePath>
+                <ModulePath>.*[/\\]SutProject[^/\\]*$</ModulePath>
+            </Exclude>
+        </ModulePaths>
+
+        <Attributes>
+            <Exclude>
+                <Attribute>^System\.ObsoleteAttribute$</Attribute>
+                <Attribute>^System\.CodeDom\.Compiler\.GeneratedCodeAttribute$</Attribute>
+                <Attribute>^System\.Runtime\.CompilerServices\.CompilerGeneratedAttribute$</Attribute>
+            </Exclude>
+        </Attributes>
+
+        <Sources>
+            <Exclude>
+                <Source>.*\.g\.cs$</Source>
+                <Source>.*\.Designer\.cs$</Source>
+            </Exclude>
+        </Sources>
+
+        <!-- Assertion helpers in the test projects would otherwise inflate the total. -->
+        <IncludeTestAssembly>false</IncludeTestAssembly>
+    </CodeCoverage>
+</Configuration>

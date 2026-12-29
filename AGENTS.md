@@ -163,9 +163,14 @@ This applies to code comments, commit messages, documentation, and messages to t
 ```bash
 dotnet build --configuration Release
 dotnet test  --configuration Release
-dotnet test  --configuration Release --collect:"XPlat Code Coverage" --settings coverlet.runsettings
-UPDATE_SNAPSHOTS=1 dotnet test tests/ValidationModules.Runtime.Tests   # accept an intended API change
+scripts/coverage.sh                                     # every test project, with merged coverage
+UPDATE_SNAPSHOTS=1 dotnet test --project tests/ValidationModules.Runtime.Tests   # accept an intended API change
 ```
+
+The test projects run on VerificationGlue.Tests over Microsoft.Testing.Platform, which `global.json`
+selects. Options for the test application, such as `--filter-uid` or `--vg-max-parallel`, go straight
+on the `dotnet test` command line. Tests of one class run in parallel, so tests that share static
+state need a common `[Resource]` key.
 
 `TreatWarningsAsErrors` is on only when `ContinuousIntegrationBuild=true`. Leave the solution
 warning-free.

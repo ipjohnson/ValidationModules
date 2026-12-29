@@ -31,12 +31,12 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// single bound, so they have nothing to reconcile and are unaffected.
 /// </para>
 /// </remarks>
-public class RangeBoundLiteralTypeTests
+public partial class RangeBoundLiteralTypeTests
 {
     /// <summary>
     /// The reported case: 0 is int, 4294967295 is uint, and ReportRange needs them to agree.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Generate_BoundsStraddlingIntAndUInt_EmitsCompilableCode()
     {
         var result = GeneratorHarness.Run(
@@ -55,7 +55,7 @@ public class RangeBoundLiteralTypeTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Generate_BoundsStraddlingIntAndUInt_OnANullableMember_EmitsCompilableCode()
     {
         var result = GeneratorHarness.Run(
@@ -80,13 +80,13 @@ public class RangeBoundLiteralTypeTests
     /// already worked - int converts implicitly to long, so inference had a best common type - and
     /// are included so a fix cannot regress them.
     /// </summary>
-    [Theory]
-    [InlineData("0", "2147483648")]
-    [InlineData("0", "4294967295")]
-    [InlineData("1", "3000000000")]
-    [InlineData("0", "5000000000")]
-    [InlineData("0", "9223372036854775807")]
-    [InlineData("-1", "4294967295")]
+    [VerifyTest]
+    [Row("0", "2147483648")]
+    [Row("0", "4294967295")]
+    [Row("1", "3000000000")]
+    [Row("0", "5000000000")]
+    [Row("0", "9223372036854775807")]
+    [Row("-1", "4294967295")]
     public void Generate_MixedWidthIntegralBounds_EmitCompilableCode(string min, string max)
     {
         var result = GeneratorHarness.Run(
@@ -109,7 +109,7 @@ public class RangeBoundLiteralTypeTests
     /// The same straddle reaching a member whose own type is not integral at all. The comparison
     /// widens both bounds to double happily; the report call still has to pick one T.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Generate_MixedWidthBoundsOnADoubleMember_EmitsCompilableCode()
     {
         var result = GeneratorHarness.Run(
@@ -131,7 +131,7 @@ public class RangeBoundLiteralTypeTests
     /// <summary>
     /// The ordinary case, which must keep working and must keep reading as it did.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Generate_TwoIntBounds_AreUnchanged()
     {
         var result = GeneratorHarness.Run(
@@ -158,7 +158,7 @@ public class RangeBoundLiteralTypeTests
     /// Both bounds carry the member's width, so the pair agrees regardless of what each literal
     /// would have been read as on its own.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Generate_MixedWidthBounds_SuffixBothBoundsToTheMembersType()
     {
         var result = GeneratorHarness.Run(
@@ -187,7 +187,7 @@ public class RangeBoundLiteralTypeTests
     /// A fractional member keeps the conversion the decimal path already established: bounds have to
     /// carry <c>m</c> or the comparison itself fails, because C# has no implicit double-to-decimal.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Generate_DecimalMemberWithIntegralBounds_StillRedenominates()
     {
         var result = GeneratorHarness.Run(
@@ -214,7 +214,7 @@ public class RangeBoundLiteralTypeTests
     /// A bound with no form in the member's type must still route to VM1103 rather than emit
     /// something uncompilable - the guard Redenominate already had, kept for the widened path.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Generate_NonFiniteBoundOnADecimalMember_IsReportedNotEmitted()
     {
         var result = GeneratorHarness.Run(
@@ -237,9 +237,9 @@ public class RangeBoundLiteralTypeTests
     /// <summary>
     /// Float and double members keep their own suffixes rather than acquiring an integral one.
     /// </summary>
-    [Theory]
-    [InlineData("float", "f")]
-    [InlineData("double", "")]
+    [VerifyTest]
+    [Row("float", "f")]
+    [Row("double", "")]
     public void Generate_FractionalMemberWithMixedWidthBounds_EmitsCompilableCode(
         string memberType,
         string _

@@ -16,7 +16,7 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// reader can follow (VM3002) and transcribed code compiling at the emission site (VM3004). Every
 /// one of these is an error rather than a warning.
 /// </remarks>
-public class RulesClassDiagnosticsTests
+public partial class RulesClassDiagnosticsTests
 {
     private static string Rules(string body, string extraMembers = "") =>
         $$"""
@@ -79,13 +79,13 @@ public class RulesClassDiagnosticsTests
 
     // What used to be rejected wholesale now transcribes: computation is the feature.
 
-    [Theory]
-    [InlineData("var minimum = 2; rules.Length(x.Guest, minimum, 40);")]
-    [InlineData("Console.WriteLine(\"hello\");")]
-    [InlineData("if (x.Nights > 7) { rules.Require(x.Notes); }")]
-    [InlineData("return;")]
-    [InlineData("throw new InvalidOperationException();")]
-    [InlineData("var total = x.Notes?.Sum(n => n.Length) ?? 0; rules.Ensure(total <= x.Nights);")]
+    [VerifyTest]
+    [Row("var minimum = 2; rules.Length(x.Guest, minimum, 40);")]
+    [Row("Console.WriteLine(\"hello\");")]
+    [Row("if (x.Nights > 7) { rules.Require(x.Notes); }")]
+    [Row("return;")]
+    [Row("throw new InvalidOperationException();")]
+    [Row("var total = x.Notes?.Sum(n => n.Length) ?? 0; rules.Ensure(total <= x.Nights);")]
     public void OrdinaryStatements_Transcribe(string statement)
     {
         var result = GeneratorHarness.Run(Rules($"        {statement}"));
@@ -94,7 +94,7 @@ public class RulesClassDiagnosticsTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ReporterCallsInsideALoop_Transcribe()
     {
         // The reporter tier is transcription, not an island - legal anywhere, loops included. The
@@ -119,12 +119,12 @@ public class RulesClassDiagnosticsTests
 
     // VM3001 - the blacklist: v1-rejected exotica and mutation of the subject.
 
-    [Theory]
-    [InlineData("goto done; done: rules.Require(x.Guest);")]
-    [InlineData("try { rules.Require(x.Guest); } catch { }")]
-    [InlineData("lock (string.Empty) { }")]
-    [InlineData("using var reader = System.IO.File.OpenText(\"x\");")]
-    [InlineData("x.Mutable = \"a\";")]
+    [VerifyTest]
+    [Row("goto done; done: rules.Require(x.Guest);")]
+    [Row("try { rules.Require(x.Guest); } catch { }")]
+    [Row("lock (string.Empty) { }")]
+    [Row("using var reader = System.IO.File.OpenText(\"x\");")]
+    [Row("x.Mutable = \"a\";")]
     public void BlacklistedStatement_IsVM3001(string statement)
     {
         var result = GeneratorHarness.Run(Rules($"        {statement}"));
@@ -135,7 +135,7 @@ public class RulesClassDiagnosticsTests
         Assert.All(reported, d => Assert.Equal(DiagnosticSeverity.Error, d.Severity));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ApplyAnywhereButTheTop_IsVM3001()
     {
         // Applied rules run last and unconditionally - a guarded Apply would promise a condition
@@ -155,7 +155,7 @@ public class RulesClassDiagnosticsTests
         Assert.Contains(result.Diagnostics, d => d.Id == "VM3001");
     }
 
-    [Fact]
+    [VerifyTest]
     public void VM3001_NamesTheRulesClassSoTheAuthorKnowsWhichBodyIsAtFault()
     {
         var result = GeneratorHarness.Run(Rules("        x.Mutable = \"a\";"));
@@ -166,7 +166,7 @@ public class RulesClassDiagnosticsTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void WholeDslVocabulary_IsAccepted()
     {
         // The complement of the blacklist, and the assertion that keeps the theories above honest.
@@ -188,10 +188,10 @@ public class RulesClassDiagnosticsTests
 
     // VM3007 - a value argument that is not a member path, so the error would have no field.
 
-    [Theory]
-    [InlineData("rules.Require(x.Guest!.Trim());")]
-    [InlineData("rules.Range(x.Nights + 1, 1, 30);")]
-    [InlineData("rules.Require(\"constant\");")]
+    [VerifyTest]
+    [Row("rules.Require(x.Guest!.Trim());")]
+    [Row("rules.Range(x.Nights + 1, 1, 30);")]
+    [Row("rules.Require(\"constant\");")]
     public void ValueThatIsNotAMemberPath_IsVM3007(string statement)
     {
         var result = GeneratorHarness.Run(Rules($"        {statement}"));
@@ -202,7 +202,7 @@ public class RulesClassDiagnosticsTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void PlainMemberPath_IsSilent()
     {
         var result = GeneratorHarness.Run(Rules("        rules.Require(x.Guest);"));
@@ -212,7 +212,7 @@ public class RulesClassDiagnosticsTests
 
     // VM3103 - the code an Ensure derived, stated where the rule was written.
 
-    [Fact]
+    [VerifyTest]
     public void EnsureWithoutACode_IsVM3103NamingTheDerivedCode()
     {
         var result = GeneratorHarness.Run(Rules("        rules.Ensure(x.Start < x.End);"));
@@ -223,7 +223,7 @@ public class RulesClassDiagnosticsTests
         Assert.Contains("start_less_than_end", diagnostic.GetMessage());
     }
 
-    [Fact]
+    [VerifyTest]
     public void EnsureWithAnExplicitCode_IsSilent()
     {
         // The code is already in the source, so stating it back says nothing.
@@ -234,7 +234,7 @@ public class RulesClassDiagnosticsTests
         Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM3103");
     }
 
-    [Fact]
+    [VerifyTest]
     public void EnsureIsStillEmittedAlongsideVM3103()
     {
         // The gate that drops a rules class counts refusals, not every diagnostic. An advisory one
@@ -247,7 +247,7 @@ public class RulesClassDiagnosticsTests
 
     // ValidationModules_CodeNamespace - opt-in, and only over the codes this assembly owns.
 
-    [Fact]
+    [VerifyTest]
     public void WithACodeNamespace_TheDerivedCodeCarriesIt()
     {
         var result = GeneratorHarness.Run(
@@ -258,7 +258,7 @@ public class RulesClassDiagnosticsTests
         Assert.Contains("myapp.start_less_than_end", string.Concat(result.Sources.Values));
     }
 
-    [Fact]
+    [VerifyTest]
     public void WithACodeNamespace_AnAuthoredCodeCarriesIt()
     {
         var result = GeneratorHarness.Run(
@@ -269,7 +269,7 @@ public class RulesClassDiagnosticsTests
         Assert.Contains("\"myapp.date_order\"", string.Concat(result.Sources.Values));
     }
 
-    [Fact]
+    [VerifyTest]
     public void WithACodeNamespace_TheBuiltInVocabularyIsUntouched()
     {
         // required has to stay required in every assembly. The fixed vocabulary is what lets a
@@ -283,7 +283,7 @@ public class RulesClassDiagnosticsTests
         Assert.DoesNotContain("myapp.", string.Concat(result.Sources.Values));
     }
 
-    [Fact]
+    [VerifyTest]
     public void WithACodeNamespace_AnAttributeCodeOverrideCarriesIt()
     {
         // The other front end. An authored Code on a constraint attribute is as much this
@@ -305,7 +305,7 @@ public class RulesClassDiagnosticsTests
         Assert.Contains("\"myapp.guest_missing\"", string.Concat(result.Sources.Values));
     }
 
-    [Fact]
+    [VerifyTest]
     public void WithoutACodeNamespace_NothingIsPrefixed()
     {
         var result = GeneratorHarness.Run(Rules("        rules.Ensure(x.Start < x.End);"));
@@ -317,7 +317,7 @@ public class RulesClassDiagnosticsTests
     /// An Ensure over a property the subject inherits anchors to it, the same as one the subject
     /// declares. The lookup used to see declared members only and reported VM3102.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EnsureOverAnInheritedProperty_AnchorsToIt()
     {
         var result = GeneratorHarness.Run(
@@ -343,7 +343,7 @@ public class RulesClassDiagnosticsTests
         Assert.Contains("ctx.Report(\"a\", ", result.Sources["Sample.DerivedRules_Rules.g.cs"]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void EnsureOverAPropertyOfABaseInterface_AnchorsToIt()
     {
         var result = GeneratorHarness.Run(
@@ -375,7 +375,7 @@ public class RulesClassDiagnosticsTests
     /// Constant bounds in the wrong order are the mistake [Range] reports as VM1101, and fail the
     /// same way. A bound computed at run time cannot be judged here and is left alone.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void RangeWithInvertedConstantBounds_IsVM1101()
     {
         var result = GeneratorHarness.Run(Rules("rules.Range(x.Nights, 30, 1);"));
@@ -386,10 +386,10 @@ public class RulesClassDiagnosticsTests
         Assert.StartsWith("The bounds on 'Nights' are inverted", diagnostic.GetMessage());
     }
 
-    [Theory]
-    [InlineData("rules.Range(x.Nights, 1, 30);")]
-    [InlineData("rules.Range(x.Nights, 7, 7);")]
-    [InlineData(
+    [VerifyTest]
+    [Row("rules.Range(x.Nights, 1, 30);")]
+    [Row("rules.Range(x.Nights, 7, 7);")]
+    [Row(
         "rules.Range(x.Nights, Longest, Shortest);",
         "    internal static readonly int Longest = 30, Shortest = 1;\n"
     )]
@@ -409,14 +409,14 @@ public class RulesClassDiagnosticsTests
     /// reason and fix [StringLength] and [ItemCount] get. Each of these compiled to a check that
     /// no value passes.
     /// </summary>
-    [Theory]
-    [InlineData("rules.Length(x.Guest, 10, 1);", "Guest")]
-    [InlineData("rules.Length(x.Guest, max: 1, min: 10);", "Guest")]
-    [InlineData("rules.Require(x.Guest).Length(10, 1);", "Guest")]
-    [InlineData("rules.Count(x.Notes, 10, 1);", "Notes")]
-    [InlineData("rules.For(x.Notes).Count(10, 1);", "Notes")]
-    [InlineData("rules.Each(x.Notes).Length(10, 1);", "Notes")]
-    [InlineData("rules.Count(x.Notes, 1, 30).Each().Length(10, 1);", "Notes")]
+    [VerifyTest]
+    [Row("rules.Length(x.Guest, 10, 1);", "Guest")]
+    [Row("rules.Length(x.Guest, max: 1, min: 10);", "Guest")]
+    [Row("rules.Require(x.Guest).Length(10, 1);", "Guest")]
+    [Row("rules.Count(x.Notes, 10, 1);", "Notes")]
+    [Row("rules.For(x.Notes).Count(10, 1);", "Notes")]
+    [Row("rules.Each(x.Notes).Length(10, 1);", "Notes")]
+    [Row("rules.Count(x.Notes, 1, 30).Each().Length(10, 1);", "Notes")]
     public void LengthOrCountWithInvertedConstantBounds_IsVM1101(string statement, string member)
     {
         var result = GeneratorHarness.Run(Rules(statement));
@@ -431,13 +431,13 @@ public class RulesClassDiagnosticsTests
         );
     }
 
-    [Theory]
-    [InlineData("rules.Length(x.Guest, 1, 10);")]
-    [InlineData("rules.Length(x.Guest, 5, 5);")]
-    [InlineData("rules.Length(x.Guest, 10);")]
-    [InlineData("rules.Count(x.Notes, max: 3);")]
-    [InlineData("rules.Each(x.Notes).Length(1, 200);")]
-    [InlineData(
+    [VerifyTest]
+    [Row("rules.Length(x.Guest, 1, 10);")]
+    [Row("rules.Length(x.Guest, 5, 5);")]
+    [Row("rules.Length(x.Guest, 10);")]
+    [Row("rules.Count(x.Notes, max: 3);")]
+    [Row("rules.Each(x.Notes).Length(1, 200);")]
+    [Row(
         "rules.Length(x.Guest, Longest, Shortest);",
         "    internal static readonly int Longest = 30, Shortest = 1;\n"
     )]
@@ -452,7 +452,7 @@ public class RulesClassDiagnosticsTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void EnsureReadingNoProperty_IsVM3102()
     {
         var result = GeneratorHarness.Run(Rules("        rules.Ensure(1 < 2);"));
@@ -463,7 +463,7 @@ public class RulesClassDiagnosticsTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void EnsureWithAnExplicitField_IsSilent()
     {
         // field: anchors a condition that reads nothing off the subject - a fragment computing
@@ -474,7 +474,7 @@ public class RulesClassDiagnosticsTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void EnsureReadingAProperty_InfersTheFieldAndIsSilent()
     {
         var result = GeneratorHarness.Run(Rules("        rules.Ensure(x.Start < x.End);"));
@@ -484,7 +484,7 @@ public class RulesClassDiagnosticsTests
 
     // Instance state is impossible by the language now, not by diagnostics.
 
-    [Fact]
+    [VerifyTest]
     public void InstanceState_IsACompilerErrorInTheRulesClassItself()
     {
         // Describe is static abstract, so `this` does not exist and an instance field is CS0120 in
@@ -501,13 +501,13 @@ public class RulesClassDiagnosticsTests
 
     // VM3002 - the builder flowing where the reader cannot follow.
 
-    [Theory]
-    [InlineData("var chain = rules.Require(x.Guest);")]
-    [InlineData(
+    [VerifyTest]
+    [Row("var chain = rules.Require(x.Guest);")]
+    [Row(
         "Helper(rules);",
         "    private static bool Helper(ValidationRules<Reservation> r) => true;\n"
     )]
-    [InlineData(
+    [Row(
         "System.Func<ValidationModules.PropertyRules<Reservation, string?>> f = () => rules.Require(x.Guest);"
     )]
     public void BuilderInAnUnfollowableFlow_IsVM3002(string statement, string extraMembers = "")
@@ -519,12 +519,12 @@ public class RulesClassDiagnosticsTests
 
     // VM3004 - transcribed code that cannot compile in the companion file.
 
-    [Theory]
-    [InlineData(
+    [VerifyTest]
+    [Row(
         "    private static bool Allowed(string? s) => true;\n",
         "if (!Allowed(x.Guest)) { rules.Context.ReportHere(\"c\", \"m\"); }"
     )]
-    [InlineData("    private static readonly int Limit = 7;\n", "rules.Ensure(x.Nights <= Limit);")]
+    [Row("    private static readonly int Limit = 7;\n", "rules.Ensure(x.Nights <= Limit);")]
     public void APrivateNonConstantMember_IsVM3004(string extraMembers, string statement)
     {
         var result = GeneratorHarness.Run(Rules($"        {statement}", extraMembers));
@@ -537,10 +537,10 @@ public class RulesClassDiagnosticsTests
 
     // VM3003 - islands inside scopes the reader cannot expand them in.
 
-    [Theory]
-    [InlineData("foreach (var i in new[] { 1, 2 }) { rules.Range(x.Nights, 1, i); }")]
-    [InlineData("for (var i = 0; i < 3; i++) { rules.Require(x.Guest); }")]
-    [InlineData("void Local() { rules.Require(x.Guest); } Local();")]
+    [VerifyTest]
+    [Row("foreach (var i in new[] { 1, 2 }) { rules.Range(x.Nights, 1, i); }")]
+    [Row("for (var i = 0; i < 3; i++) { rules.Require(x.Guest); }")]
+    [Row("void Local() { rules.Require(x.Guest); } Local();")]
     public void IslandInALoopOrLocalFunction_IsVM3003(string statement)
     {
         var result = GeneratorHarness.Run(Rules($"        {statement}"));
@@ -554,23 +554,20 @@ public class RulesClassDiagnosticsTests
     /// inside generated code, or, in a local function, reported a tail that suggested
     /// <c>rules.Context</c> itself.
     /// </summary>
-    [Theory]
-    [InlineData(
+    [VerifyTest]
+    [Row(
         "x.Notes?.ToList().ForEach(n => rules.Context.Report(\"notes\", \"bad\", n));",
         "a lambda"
     )]
-    [InlineData(
+    [Row(
         "Action report = delegate { rules.Context.ReportHere(\"c\", \"m\"); }; report();",
         "an anonymous method"
     )]
-    [InlineData(
+    [Row(
         "var flows = (from n in x.Notes ?? Array.Empty<string>() select rules.Context.Report(\"notes\", \"bad\", n)).ToList();",
         "a query expression"
     )]
-    [InlineData(
-        "void Local() { rules.Context.ReportHere(\"c\", \"m\"); } Local();",
-        "a local function"
-    )]
+    [Row("void Local() { rules.Context.ReportHere(\"c\", \"m\"); } Local();", "a local function")]
     public void ContextInsideAScopeThatCapturesIt_IsVM3003(string statement, string scope)
     {
         var result = GeneratorHarness.Run(Rules($"        {statement}"));
@@ -582,7 +579,7 @@ public class RulesClassDiagnosticsTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ContextInsideAForeachLoop_StillTranscribes()
     {
         var result = GeneratorHarness.Run(
@@ -597,7 +594,7 @@ public class RulesClassDiagnosticsTests
 
     // VM3101 - a Require that can never fail.
 
-    [Fact]
+    [VerifyTest]
     public void RequireOnANonNullableValueType_WithoutATypeArgument_IsVM3101Alone()
     {
         // The bare spelling binds through Require's object? catch-all - inference cannot unwrap
@@ -611,7 +608,7 @@ public class RulesClassDiagnosticsTests
         Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM3001");
     }
 
-    [Fact]
+    [VerifyTest]
     public void RequireOnANonNullableValueType_WithAnExplicitTypeArgument_IsVM3101()
     {
         // Naming the type argument gets past inference - int converts to int? - so the generator
@@ -629,18 +626,15 @@ public class RulesClassDiagnosticsTests
     /// and is not VM3101. It binds an overload of its own, anchored on the list, so <c>Count</c>
     /// and <c>Each</c> chain after it and skip a default array through the <c>missing</c> local.
     /// </summary>
-    [Theory]
-    [InlineData("rules.Require(x.Skus);", "if (x.Skus.IsDefault && ")]
-    [InlineData("rules.Require(x.Skus).Count(1, 5);", "if (!missingSkus && (!x.Skus.IsDefault && ")]
-    [InlineData(
-        "rules.Count(x.Skus, 1, 5).Require();",
-        "if (!missingSkus && (!x.Skus.IsDefault && "
-    )]
-    [InlineData(
+    [VerifyTest]
+    [Row("rules.Require(x.Skus);", "if (x.Skus.IsDefault && ")]
+    [Row("rules.Require(x.Skus).Count(1, 5);", "if (!missingSkus && (!x.Skus.IsDefault && ")]
+    [Row("rules.Count(x.Skus, 1, 5).Require();", "if (!missingSkus && (!x.Skus.IsDefault && ")]
+    [Row(
         "rules.Require(x.Lines).Each();",
         "if (!missingLines && x.Lines is { IsDefault: false } items0)"
     )]
-    [InlineData("rules.Require(x.MaybeSkus);", "if (x.MaybeSkus is not { IsDefault: false } && ")]
+    [Row("rules.Require(x.MaybeSkus);", "if (x.MaybeSkus is not { IsDefault: false } && ")]
     public void RequireOnAnImmutableArray_IsNotVM3101(string statement, string expected)
     {
         var result = GeneratorHarness.Run(ImmutableArrayRules(statement));
@@ -655,7 +649,7 @@ public class RulesClassDiagnosticsTests
     /// does not bind, as on a reference-typed collection. VM3101 would say the array can never be
     /// missing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void RequireAllowingEmptyOnAnImmutableArray_IsNotVM3101()
     {
         var result = GeneratorHarness.Run(

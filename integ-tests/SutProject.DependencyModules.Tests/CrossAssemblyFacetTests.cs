@@ -17,7 +17,7 @@ namespace SutProject.DependencyModules.Tests;
 /// <c>IValidatorFor&lt;IAudited&gt;</c> through the pass's services - no scanning, no naming
 /// protocol - and a missing registration is a loud error naming the module to compose.
 /// </remarks>
-public class CrossAssemblyFacetTests
+public partial class CrossAssemblyFacetTests
 {
     private static ServiceProvider BuildProvider(bool composeSutProject)
     {
@@ -44,7 +44,7 @@ public class CrossAssemblyFacetTests
             .Validate(deployment);
     }
 
-    [Fact]
+    [VerifyTest]
     public void WithTheFacetModuleComposed_FacetErrorsReportAtTheCurrentLevel()
     {
         using var provider = BuildProvider(composeSutProject: true);
@@ -97,7 +97,7 @@ public class CrossAssemblyFacetTests
     /// Every registered facet validator runs, in registration order, as
     /// <see cref="ValidationRunner{T}"/> runs every validator registered for its type.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void WithTwoFacetValidatorsRegistered_BothRunInRegistrationOrder()
     {
         using var provider = BuildProviderWithTwoFacetValidators();
@@ -114,7 +114,7 @@ public class CrossAssemblyFacetTests
     /// A facet validator that asks to stop ends the pass, so the ones registered after it do not
     /// run.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void UnderStopOnFirstError_TheFacetValidatorsAfterTheFirstFailureDoNotRun()
     {
         using var provider = BuildProviderWithTwoFacetValidators();
@@ -129,7 +129,7 @@ public class CrossAssemblyFacetTests
         Assert.Equal(["version"], collector.ToResult().Errors.Select(error => error.Field));
     }
 
-    [Fact]
+    [VerifyTest]
     public void WithTheFacetModuleComposed_AValidValuePasses()
     {
         using var provider = BuildProvider(composeSutProject: true);
@@ -151,7 +151,7 @@ public class CrossAssemblyFacetTests
     /// Failure is loud, never a silent skip: a collector whose services cannot supply the facet's
     /// validator throws naming the module to compose.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void WithoutTheFacetModule_TheThrowNamesIt()
     {
         using var provider = BuildProvider(composeSutProject: false);
@@ -173,7 +173,7 @@ public class CrossAssemblyFacetTests
     }
 
     /// <summary>A collector started without services at all gets the same answer.</summary>
-    [Fact]
+    [VerifyTest]
     public void WithoutServicesOnTheCollector_TheThrowNamesIt()
     {
         var collector = new ValidationErrorCollector();

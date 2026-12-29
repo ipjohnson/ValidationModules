@@ -13,12 +13,12 @@ namespace SutProject.Tests;
 /// fact that this file compiles at all is half of each assertion; the other half is that the
 /// comparison it compiled to is the right one.
 /// </remarks>
-public class EnumAndAccessibilityTests
+public partial class EnumAndAccessibilityTests
 {
-    [Theory]
-    [InlineData(Tier.Pro, true)]
-    [InlineData(Tier.Enterprise, true)]
-    [InlineData(Tier.Free, false)]
+    [VerifyTest]
+    [Row(Tier.Pro, true)]
+    [Row(Tier.Enterprise, true)]
+    [Row(Tier.Free, false)]
     public void AllowedValues_OverEnumMembers_ComparesAgainstTheMembers(Tier plan, bool expected)
     {
         // Rendered from TypedConstant.Value this was `value.Plan != 1`, which is CS0019 against an
@@ -30,7 +30,7 @@ public class EnumAndAccessibilityTests
         Assert.Equal(expected, result.IsValid);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AllowedValues_OverEnumMembers_NamesTheMembersInTheMessage()
     {
         // The other half of the same bug: even compiling, "must be one of: 1, 2" tells a caller
@@ -45,7 +45,7 @@ public class EnumAndAccessibilityTests
         Assert.Equal("plan must be one of: Pro, Enterprise.", error.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AllowedValues_WithAValueThatHasNoMember_SurvivesAsACast()
     {
         // (Tier)7 is legal C# and a legal attribute argument. It has no name to emit, so the
@@ -65,7 +65,7 @@ public class EnumAndAccessibilityTests
         Assert.Equal("unnamed must be one of: Pro, 7.", error.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void InternalType_GetsAnInternalValidator()
     {
         // A public validator over an internal type is CS0051. This test compiling is the assertion;
@@ -77,7 +77,7 @@ public class EnumAndAccessibilityTests
         Assert.Equal(["label", "level"], result.Errors.Select(error => error.Field));
     }
 
-    [Fact]
+    [VerifyTest]
     public void PublicTypeNestedInAnInternalOne_GetsAnInternalValidator()
     {
         // Effective accessibility is the minimum along the containing chain, so this is internal
@@ -87,7 +87,7 @@ public class EnumAndAccessibilityTests
         Assert.Equal("name", Assert.Single(result.Errors).Field);
     }
 
-    [Fact]
+    [VerifyTest]
     public void InternalValidators_AreStillRegistered()
     {
         // The registration extension is public and its body names internal types. That is legal -

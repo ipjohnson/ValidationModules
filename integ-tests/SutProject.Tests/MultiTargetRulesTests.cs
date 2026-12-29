@@ -8,9 +8,9 @@ namespace SutProject.Tests;
 /// One rules class describing two targets, run through the real emitted code: two validators, one
 /// shared companion of <c>Describe</c> overloads, one shared constant.
 /// </summary>
-public class MultiTargetRulesTests
+public partial class MultiTargetRulesTests
 {
-    [Fact]
+    [VerifyTest]
     public void EachTarget_GetsItsOwnValidator()
     {
         Assert.True(new InvoiceValidator().Validate(new Invoice { Number = "1234567890" }).IsValid);
@@ -21,7 +21,7 @@ public class MultiTargetRulesTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void EachRegion_CarriesItsOwnRules()
     {
         var invoice = new InvoiceValidator().Validate(new Invoice { Number = "short" });
@@ -45,7 +45,7 @@ public class MultiTargetRulesTests
     /// The shared constant is one declaration serving both regions - baked by value into each,
     /// exactly as in a single-target class.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheSharedConstant_GovernsBothTargets()
     {
         Assert.False(new InvoiceValidator().IsValid(new Invoice { Number = "123456789" }));

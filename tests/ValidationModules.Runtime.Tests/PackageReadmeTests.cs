@@ -23,7 +23,7 @@ namespace ValidationModules.Runtime.Tests;
 /// because nuget.org generates heading ids - the anchor test below checks each one resolves.
 /// </para>
 /// </remarks>
-public class PackageReadmeTests
+public partial class PackageReadmeTests
 {
     /// <summary>
     /// The README with fenced code blocks and HTML comments removed: what nuget.org actually
@@ -38,7 +38,7 @@ public class PackageReadmeTests
         return Regex.Replace(withoutFences, "<!--.*?-->", string.Empty, RegexOptions.Singleline);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheReadme_CarriesNoRawHtml()
     {
         // <https://…> is CommonMark's autolink, not an HTML tag.
@@ -55,7 +55,7 @@ public class PackageReadmeTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void EveryLink_IsAbsoluteOrAResolvingAnchor()
     {
         var body = Interpreted();
@@ -105,7 +105,7 @@ public class PackageReadmeTests
     /// README can express neither. <c>assets/logo-readme.svg</c> is that file: intrinsic size,
     /// its own background.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheHeaderImage_IsTheSelfContainedReadmeMark()
     {
         var image = Assert.Single(
@@ -129,7 +129,7 @@ public class PackageReadmeTests
     }
 
     /// <summary>Alt text on every image: nuget.org prints a placeholder in its place.</summary>
-    [Fact]
+    [VerifyTest]
     public void EveryImage_CarriesAltText()
     {
         var untexted = Regex

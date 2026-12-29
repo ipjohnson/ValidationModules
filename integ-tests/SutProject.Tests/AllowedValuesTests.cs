@@ -7,13 +7,13 @@ namespace SutProject.Tests;
 /// The allowed-values constraint from all three places it can be written, run rather than
 /// inspected.
 /// </summary>
-public class AllowedValuesTests
+public partial class AllowedValuesTests
 {
-    [Theory]
-    [InlineData("active", true)]
-    [InlineData("ACTIVE", true)]
-    [InlineData("Pending", true)]
-    [InlineData("closed", false)]
+    [VerifyTest]
+    [Row("active", true)]
+    [Row("ACTIVE", true)]
+    [Row("Pending", true)]
+    [Row("closed", false)]
     public void Comparison_IsApplied(string status, bool expected)
     {
         var result = new SubscriptionValidator().Validate(new Subscription { Status = status });
@@ -21,7 +21,7 @@ public class AllowedValuesTests
         Assert.Equal(expected, result.IsValid);
     }
 
-    [Fact]
+    [VerifyTest]
     public void DataAnnotationsEnumValues_AreNamedInTheMessages()
     {
         var result = new PlanChangeValidator().Validate(
@@ -35,7 +35,7 @@ public class AllowedValuesTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void RulesClass_ChecksEveryValueItWasGiven()
     {
         IValidatorFor<Consignment> validator = new ConsignmentValidator();

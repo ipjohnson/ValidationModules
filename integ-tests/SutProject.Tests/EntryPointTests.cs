@@ -12,7 +12,7 @@ namespace SutProject.Tests;
 /// costs. What matters is that they never disagree about *whether* a value is valid, because a
 /// caller who switches from one to another to save an allocation should not change behaviour.
 /// </remarks>
-public class EntryPointTests
+public partial class EntryPointTests
 {
     private static Pet Valid() =>
         new()
@@ -26,23 +26,22 @@ public class EntryPointTests
             Toys = [new Toy { Name = "ball" }],
         };
 
-    public static TheoryData<Pet, bool> Cases() =>
-        new()
-        {
-            { Valid(), true },
-            { Valid() with { Name = null }, false },
-            { Valid() with { Name = "   " }, false },
-            { Valid() with { Name = "a name that is far too long" }, false },
-            { Valid() with { Age = 99 }, false },
-            { Valid() with { Sku = "abc" }, false },
-            { Valid() with { Status = "unknown" }, false },
-            { Valid() with { Home = new Address { PostalCode = null } }, false },
-            { Valid() with { Toys = [] }, false },
-            { Valid() with { Toys = [new Toy { Name = null }] }, false },
-        };
+    public static IEnumerable<(Pet Pet, bool Expected)> Cases() =>
+        [
+            (Valid(), true),
+            (Valid() with { Name = null }, false),
+            (Valid() with { Name = "   " }, false),
+            (Valid() with { Name = "a name that is far too long" }, false),
+            (Valid() with { Age = 99 }, false),
+            (Valid() with { Sku = "abc" }, false),
+            (Valid() with { Status = "unknown" }, false),
+            (Valid() with { Home = new Address { PostalCode = null } }, false),
+            (Valid() with { Toys = [] }, false),
+            (Valid() with { Toys = [new Toy { Name = null }] }, false),
+        ];
 
-    [Theory]
-    [MemberData(nameof(Cases))]
+    [VerifyTest]
+    [RowSource(nameof(Cases), DeterministicReplay = true)]
     public void IsValid_AgreesWithValidate(Pet pet, bool expected)
     {
         // IsValid stops as soon as it knows, so it is the one entry point that does not build the
@@ -51,11 +50,20 @@ public class EntryPointTests
         Assert.Equal(expected, new PetValidator().Validate(pet).IsValid);
     }
 
-    [Theory]
-    [MemberData(nameof(Cases))]
+    [VerifyTest]
+    [RowSource(nameof(Cases), DeterministicReplay = true)]
     public void ValidateAndThrow_ThrowsExactlyWhenValidateSaysInvalid(Pet pet, bool expected)
     {
-        var exception = Record.Exception(() => new PetValidator().ValidateAndThrow(pet));
+        Exception? exception = null;
+
+        try
+        {
+            new PetValidator().ValidateAndThrow(pet);
+        }
+        catch (Exception caught)
+        {
+            exception = caught;
+        }
 
         if (expected)
         {
@@ -67,8 +75,8 @@ public class EntryPointTests
         }
     }
 
-    [Theory]
-    [MemberData(nameof(Cases))]
+    [VerifyTest]
+    [RowSource(nameof(Cases), DeterministicReplay = true)]
     public void ValidateInto_ProducesTheSameErrorsAsValidate(Pet pet, bool expected)
     {
         var collector = new ValidationErrorCollector();
@@ -79,7 +87,7 @@ public class EntryPointTests
         Assert.Equal(new PetValidator().Validate(pet).Errors, collector.ToResult().Errors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ValidateAndThrow_CarriesTheFullResultOnTheException()
     {
         var pet = Valid() with { Name = null, Age = 99 };
@@ -91,7 +99,7 @@ public class EntryPointTests
         Assert.Equal(new PetValidator().Validate(pet).Errors, exception.Result.Errors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ValidateInto_AccumulatesAcrossValuesWhenTheCollectorIsReused()
     {
         // The pooling shape: one collector, several values. Errors accumulate rather than the
@@ -104,7 +112,7 @@ public class EntryPointTests
         Assert.Equal(2, collector.Count);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ValidateInto_ResetClearsForTheNextValue()
     {
         var collector = new ValidationErrorCollector();
@@ -117,7 +125,7 @@ public class EntryPointTests
         Assert.Equal(0, collector.Count);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Reset_ClearsTheRequiredSuppressionStateToo()
     {
         // Suppression is per-pass state living in the collector, so a reused collector that does
@@ -137,7 +145,7 @@ public class EntryPointTests
         Assert.Equal(ValidationCodes.StringLength, Assert.Single(collector.ToResult().Errors).Code);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Validate_ReturnsAnIndependentResultEachCall()
     {
         var pet = Valid() with { Name = null };
@@ -149,14 +157,14 @@ public class EntryPointTests
         Assert.Equal(first.Errors, second.Errors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Validate_OnACleanValue_ReturnsTheSharedValidResult()
     {
         // Safe only because ValidationResult is immutable — there is no AddError to poison it with.
         Assert.Same(ValidationResult.Valid, new PetValidator().Validate(Valid()));
     }
 
-    [Fact]
+    [VerifyTest]
     public void Merge_CombinesTwoResultsWithoutMutatingEither()
     {
         var first = new PetValidator().Validate(Valid() with { Name = null });
@@ -169,7 +177,7 @@ public class EntryPointTests
         Assert.Single(second.Errors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Merge_WithAValidResult_KeepsTheFailures()
     {
         var failing = new PetValidator().Validate(Valid() with { Name = null });

@@ -14,7 +14,7 @@ namespace ValidationModules.Runtime.Tests;
 /// registration were written the obvious way, and none of them is visible from reading a passing
 /// functional test — so they are asserted directly.
 /// </remarks>
-public class ServiceCollectionExtensionsTests
+public partial class ServiceCollectionExtensionsTests
 {
     private sealed record Widget
     {
@@ -39,7 +39,7 @@ public class ServiceCollectionExtensionsTests
             ),
         ];
 
-    [Fact]
+    [VerifyTest]
     public void AddValidationModules_RegistersEachEntryUnderItsServiceType()
     {
         var provider = new ServiceCollection().AddValidationModules(Table()).BuildServiceProvider();
@@ -47,7 +47,7 @@ public class ServiceCollectionExtensionsTests
         Assert.Same(SampleValidator.Instance, provider.GetRequiredService<IValidatorFor<Widget>>());
     }
 
-    [Fact]
+    [VerifyTest]
     public void AddValidationModules_RegistersValidatorsAsSingletons()
     {
         // Rule graphs are built once, never per validation call. A scoped registration is how
@@ -63,7 +63,7 @@ public class ServiceCollectionExtensionsTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AddValidationModules_UsesTheFactoryRatherThanConstructingTheType()
     {
         // The factory is what keeps ActivatorUtilities out of the path. Observed by registering a
@@ -78,7 +78,7 @@ public class ServiceCollectionExtensionsTests
         Assert.Same(sentinel, provider.GetRequiredService<IValidatorFor<Widget>>());
     }
 
-    [Fact]
+    [VerifyTest]
     public void AddValidationModules_PassesTheProviderToTheFactory()
     {
         IServiceProvider? seen = null;
@@ -101,7 +101,7 @@ public class ServiceCollectionExtensionsTests
         Assert.NotNull(seen);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AddValidationModules_RegistersTheDefaultFieldNamer()
     {
         var provider = new ServiceCollection().AddValidationModules(Table()).BuildServiceProvider();
@@ -109,7 +109,7 @@ public class ServiceCollectionExtensionsTests
         Assert.IsType<CamelCaseFieldNamer>(provider.GetRequiredService<IValidationFieldNamer>());
     }
 
-    [Fact]
+    [VerifyTest]
     public void AddValidationModules_KeepsAFieldNamerTheConsumerRegisteredFirst()
     {
         // TryAdd, so a consumer's own naming policy survives. Registering ours over theirs would
@@ -125,7 +125,7 @@ public class ServiceCollectionExtensionsTests
         Assert.Same(mine, provider.GetRequiredService<IValidationFieldNamer>());
     }
 
-    [Fact]
+    [VerifyTest]
     public void AddValidationModules_WithAnEmptyTable_IsANoOpThatStillRegistersTheNamer()
     {
         var provider = new ServiceCollection().AddValidationModules([]).BuildServiceProvider();
@@ -134,7 +134,7 @@ public class ServiceCollectionExtensionsTests
         Assert.Null(provider.GetService<IValidatorFor<Widget>>());
     }
 
-    [Fact]
+    [VerifyTest]
     public void AddValidationModules_RegistersEveryEntryWhenTwoShareAServiceType()
     {
         // ValidationRunner<T> merges every registered IValidatorFor<T>, so Add rather than TryAdd
@@ -155,9 +155,9 @@ public class ServiceCollectionExtensionsTests
         Assert.Equal(2, provider.GetServices<IValidatorFor<Widget>>().Count());
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
+    [VerifyTest]
+    [Row(true)]
+    [Row(false)]
     public void AddValidationModules_NullArgument_Throws(bool nullServices)
     {
         if (nullServices)
@@ -174,7 +174,7 @@ public class ServiceCollectionExtensionsTests
         }
     }
 
-    [Fact]
+    [VerifyTest]
     public void AddValidationRunner_RegistersTheRunnerScoped()
     {
         var provider = new ServiceCollection()
@@ -187,7 +187,7 @@ public class ServiceCollectionExtensionsTests
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<ValidationRunner<Widget>>());
     }
 
-    [Fact]
+    [VerifyTest]
     public void AddValidationRunner_IsClosedSoNothingResolvesThroughAnOpenGeneric()
     {
         // AddScoped(typeof(ValidationRunner<>)) would have MS.DI construct it reflectively, which
@@ -200,7 +200,7 @@ public class ServiceCollectionExtensionsTests
         Assert.Null(provider.GetService<ValidationRunner<string>>());
     }
 
-    [Fact]
+    [VerifyTest]
     public void AddValidationRunner_CalledTwice_RegistersOne()
     {
         var services = new ServiceCollection()
@@ -214,7 +214,7 @@ public class ServiceCollectionExtensionsTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AddValidationRunner_ResolvesARunnerThatActuallyValidates()
     {
         var provider = new ServiceCollection()

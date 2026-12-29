@@ -10,13 +10,13 @@ namespace SutProject.Tests;
 /// really-compiled generated code. <see cref="PolymorphicDescentTests"/> and
 /// <see cref="RuntimePolymorphismTests"/> cover the same modes on <c>[ValidateNested]</c>.
 /// </summary>
-public class RulesClassPolymorphismTests
+public partial class RulesClassPolymorphismTests
 {
     private static readonly HouseholdValidator Dispatching = new();
 
     // -- CompileTime ----------------------------------------------------------------------------
 
-    [Fact]
+    [VerifyTest]
     public void ADogReachingAnAnimalMember_RunsTheDogRules()
     {
         var household = new Household
@@ -30,7 +30,7 @@ public class RulesClassPolymorphismTests
         Assert.Equal(ValidationCodes.Required, error.Code);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnAnimalThatIsNotADog_RunsTheAnimalRules()
     {
         var household = new Household { Pet = new Animal { Name = null } };
@@ -41,7 +41,7 @@ public class RulesClassPolymorphismTests
     /// <summary>
     /// The Dog validator checks what a Dog inherits, so the Animal rules do not also run on it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheAnimalRulesReachADogOnce()
     {
         var household = new Household
@@ -52,7 +52,7 @@ public class RulesClassPolymorphismTests
         Assert.Equal("pet.name", Assert.Single(Dispatching.Validate(household).Errors).Field);
     }
 
-    [Fact]
+    [VerifyTest]
     public void EachElementOfAMixedList_RunsTheRulesForItsOwnType()
     {
         var household = new Household
@@ -71,7 +71,7 @@ public class RulesClassPolymorphismTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AValidHouseholdReportsNothing()
     {
         var household = new Household
@@ -113,7 +113,7 @@ public class RulesClassPolymorphismTests
             .Validate(household);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Runtime_ADogReachingAnAnimalMember_RunsTheDogRules()
     {
         var result = ValidateThroughTheContainer(
@@ -126,7 +126,7 @@ public class RulesClassPolymorphismTests
         Assert.Equal("pet.breed", Assert.Single(result.Errors).Field);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Runtime_EachElementOfAMixedList_RunsTheRulesForItsOwnType()
     {
         var result = ValidateThroughTheContainer(
@@ -146,7 +146,7 @@ public class RulesClassPolymorphismTests
     /// <summary>
     /// No fallback without a container, as on the attribute, and the message names the descent.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Runtime_WithoutAProvider_ItThrowsRatherThanFallingBack()
     {
         var validator = new DynamicHouseholdValidator();
@@ -172,7 +172,7 @@ public class RulesClassPolymorphismTests
     /// The difference from CompileTime: a validator registered separately for the runtime type
     /// runs alongside the generated one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Runtime_ASeparatelyRegisteredValidatorForTheRuntimeType_Composes()
     {
         var result = ValidateThroughTheContainer(

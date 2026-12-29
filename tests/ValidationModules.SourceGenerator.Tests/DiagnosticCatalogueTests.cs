@@ -13,7 +13,7 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// finding it in the reference has every reason to expect it to fire. Nothing in Roslyn checks that
 /// a descriptor is ever reported, so that is checked here.
 /// </remarks>
-public class DiagnosticCatalogueTests
+public partial class DiagnosticCatalogueTests
 {
     private static readonly IReadOnlyList<DiagnosticDescriptor> Declared =
         typeof(ValidationModules.SourceGenerator.Impl.ValidationDiagnostics)
@@ -36,7 +36,7 @@ public class DiagnosticCatalogueTests
     /// </remarks>
     private static readonly HashSet<string> NeverReported = [];
 
-    [Fact]
+    [VerifyTest]
     public void EveryDescriptor_HasATestReferencingItsId()
     {
         // The coverage gate. A new descriptor with no test fails here rather than shipping unproven.
@@ -51,7 +51,7 @@ public class DiagnosticCatalogueTests
         Assert.Empty(uncovered);
     }
 
-    [Fact]
+    [VerifyTest]
     public void DescriptorsThatAreNeverReported_AreExactlyTheOnesRecordedAsSuch()
     {
         // Fails in both directions: implementing a recorded gap without deleting its entry here
@@ -71,7 +71,7 @@ public class DiagnosticCatalogueTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void EveryDescriptor_AppearsInAReleaseFile()
     {
         // RS2008's requirement, checked here too because the analyzer only runs on the generator
@@ -84,7 +84,7 @@ public class DiagnosticCatalogueTests
         Assert.All(Declared, descriptor => Assert.Contains(descriptor.Id, released));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ReleaseFiles_DeclareNothingThatDoesNotExist()
     {
         var declaredIds = Declared
@@ -99,7 +99,7 @@ public class DiagnosticCatalogueTests
         Assert.Empty(orphans);
     }
 
-    [Fact]
+    [VerifyTest]
     public void EveryShippedId_IsStillDeclared()
     {
         // RS2004's job, which this repository has to do itself: RS2000 and RS2008 sit in NoWarn on
@@ -132,7 +132,7 @@ public class DiagnosticCatalogueTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void DocumentationClaimsOfNeverReported_MatchTheRecordedSet()
     {
         // The class of bug this pins: guide/nesting.md said VM1501 was "never reported" while
@@ -176,7 +176,7 @@ public class DiagnosticCatalogueTests
         Assert.Empty(offending);
     }
 
-    [Fact]
+    [VerifyTest]
     public void EveryDescriptor_SharesTheOneCategory()
     {
         // The category is what an IDE groups by and what a report filters on, and it is the only
@@ -193,13 +193,13 @@ public class DiagnosticCatalogueTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void EveryDescriptor_IsEnabledByDefault()
     {
         Assert.All(Declared, descriptor => Assert.True(descriptor.IsEnabledByDefault));
     }
 
-    [Fact]
+    [VerifyTest]
     public void EveryDescriptor_HasATitleAndAMessageThatSaysMoreThanTheTitle()
     {
         Assert.All(
@@ -213,7 +213,7 @@ public class DiagnosticCatalogueTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void DescriptorIds_AreUnique()
     {
         var duplicates = Declared

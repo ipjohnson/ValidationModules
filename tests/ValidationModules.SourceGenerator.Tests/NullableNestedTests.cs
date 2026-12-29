@@ -11,7 +11,7 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// the emitted file referenced <c>global::System.NullableValidator</c>, which does not exist. CS0234
 /// inside generated code, with no diagnostic to say why.
 /// </remarks>
-public class NullableNestedTests
+public partial class NullableNestedTests
 {
     private const string Source = """
         using ValidationModules.Constraints;
@@ -27,7 +27,7 @@ public class NullableNestedTests
         }
         """;
 
-    [Fact]
+    [VerifyTest]
     public void NullableStruct_Compiles()
     {
         var result = GeneratorHarness.Run(Source);
@@ -35,7 +35,7 @@ public class NullableNestedTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void NullableStruct_DescendsThroughTheUnderlyingTypesValidator()
     {
         var result = GeneratorHarness.Run(Source);
@@ -46,7 +46,7 @@ public class NullableNestedTests
         Assert.DoesNotContain("NullableValidator", emitted);
     }
 
-    [Fact]
+    [VerifyTest]
     public void NullableStruct_RaisesNoDiagnostic()
     {
         // It is a supported shape, not a rejected one - the value types and nullable value types
@@ -54,7 +54,7 @@ public class NullableNestedTests
         Assert.Empty(GeneratorHarness.Run(Source).Diagnostics);
     }
 
-    [Fact]
+    [VerifyTest]
     public void NonNullableStruct_IsUnaffected()
     {
         var result = GeneratorHarness.Run(

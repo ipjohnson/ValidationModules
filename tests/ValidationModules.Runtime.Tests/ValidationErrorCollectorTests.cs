@@ -3,9 +3,9 @@ using Xunit;
 
 namespace ValidationModules.Runtime.Tests;
 
-public class ValidationErrorCollectorTests
+public partial class ValidationErrorCollectorTests
 {
-    [Fact]
+    [VerifyTest]
     public void ToResult_NoErrors_ReturnsTheSharedValidInstance()
     {
         var collector = new ValidationErrorCollector();
@@ -13,7 +13,7 @@ public class ValidationErrorCollectorTests
         Assert.Same(ValidationResult.Valid, collector.ToResult());
     }
 
-    [Fact]
+    [VerifyTest]
     public void Reset_ClearsErrors()
     {
         var collector = new ValidationErrorCollector();
@@ -25,7 +25,7 @@ public class ValidationErrorCollectorTests
         Assert.Equal("work.postalCode", Assert.Single(collector.ToResult().Errors).Field);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Reset_ReusedAcrossManyPasses_KeepsPathsCorrect()
     {
         var collector = new ValidationErrorCollector();
@@ -44,7 +44,7 @@ public class ValidationErrorCollectorTests
         }
     }
 
-    [Fact]
+    [VerifyTest]
     public void HasBlockingErrorsSince_AMarkFromBeforeReset_CountsEverythingRecordedSince()
     {
         // The node the mark names left the chain with the reset, so the walk reaches the end, and
@@ -65,7 +65,7 @@ public class ValidationErrorCollectorTests
         Assert.True(context.HasBlockingErrorsSince(mark));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ToResult_SnapshotsRatherThanWrapping()
     {
         // A pooled collector resets under a result the caller is still holding. If ToResult wrapped
@@ -79,7 +79,7 @@ public class ValidationErrorCollectorTests
         Assert.Single(result.Errors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Push_ManySequentialSiblings_EachKeepsItsOwnPath()
     {
         var collector = new ValidationErrorCollector();
@@ -98,7 +98,7 @@ public class ValidationErrorCollectorTests
         Assert.Equal(Enumerable.Range(0, 100).Select(i => $"toys[{i}].name"), fields);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Reset_RepeatedPasses_KeepOrderAndCarryNothingOver()
     {
         // The chain is stored newest-first and unwound by ToResult, so declaration order depends on
@@ -127,7 +127,7 @@ public class ValidationErrorCollectorTests
         }
     }
 
-    [Fact]
+    [VerifyTest]
     public void Reset_ShrinkingPass_DoesNotLeakTheLongerPassBehindIt()
     {
         var collector = new ValidationErrorCollector();
@@ -145,7 +145,7 @@ public class ValidationErrorCollectorTests
         Assert.Equal(1, collector.Count);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Add_PrePathedError_IsTakenAsGiven()
     {
         var collector = new ValidationErrorCollector();
@@ -155,8 +155,10 @@ public class ValidationErrorCollectorTests
         Assert.Equal("Home.PostalCode", Assert.Single(collector.ToResult().Errors).Field);
     }
 
-    [Fact]
-    public async Task ConcurrentValidations_EachWithItsOwnCollector_RecordEveryPathExactly()
+    [VerifyTest]
+    public async Task ConcurrentValidations_EachWithItsOwnCollector_RecordEveryPathExactly(
+        CancellationToken cancellationToken
+    )
     {
         // A pass is single-threaded: its contexts share one depth-indexed path buffer, so two
         // branches walking at once would overwrite each other's segments. Concurrency is supported
@@ -171,7 +173,7 @@ public class ValidationErrorCollectorTests
             .Select(i =>
                 Task.Run(async () =>
                 {
-                    await gate.WaitAsync(TestContext.Current.CancellationToken);
+                    await gate.WaitAsync(cancellationToken);
 
                     var collector = new ValidationErrorCollector();
                     var context = new ValidationContext(collector);

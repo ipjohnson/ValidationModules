@@ -9,4 +9,6 @@
         <SignAssembly>true</SignAssembly>
     </PropertyGroup>
 
+    <Import Project="$(MSBuildThisFileDirectory)TestProject.props"/>
+
 </Project>

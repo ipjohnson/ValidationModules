@@ -19,7 +19,7 @@ namespace SutProject.Tests;
 /// blocking failure is Name.
 /// </para>
 /// </remarks>
-public class FailFastTests
+public partial class FailFastTests
 {
     private static readonly PetValidator Validator = new();
 
@@ -32,7 +32,7 @@ public class FailFastTests
         return collector.ToResult();
     }
 
-    [Fact]
+    [VerifyTest]
     public void CollectAll_ReportsEveryFailure()
     {
         var result = Run(new Pet(), ValidationStopMode.CollectAll);
@@ -42,7 +42,7 @@ public class FailFastTests
         Assert.Contains(result.Errors, error => error.Field == "toys");
     }
 
-    [Fact]
+    [VerifyTest]
     public void StopOnFirstError_ReportsOnlyTheFirstInDeclarationOrder()
     {
         var result = Run(new Pet(), ValidationStopMode.StopOnFirstError);
@@ -50,7 +50,7 @@ public class FailFastTests
         Assert.Equal("name", Assert.Single(result.Errors).Field);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ValidateFirst_IsTheEntryPointForIt()
     {
         var result = Validator.ValidateFirst(new Pet());
@@ -62,7 +62,7 @@ public class FailFastTests
     /// The generated descent propagates the nested validator's answer rather than carrying on, so a
     /// failure inside Home ends the pass before Toys is walked.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void StopOnFirstError_PropagatesOutOfANestedDescent()
     {
         var pet = new Pet
@@ -79,7 +79,7 @@ public class FailFastTests
     }
 
     /// <summary>The same graph under the default mode finds the toy as well.</summary>
-    [Fact]
+    [VerifyTest]
     public void CollectAll_WalksPastTheNestedFailure()
     {
         var pet = new Pet
@@ -99,7 +99,7 @@ public class FailFastTests
     /// <summary>
     /// Collection elements stop too: the second element is never validated once the first failed.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void StopOnFirstError_StopsBetweenCollectionElements()
     {
         var pet = new Pet
@@ -114,7 +114,7 @@ public class FailFastTests
         Assert.Equal("toys[0].name", Assert.Single(result.Errors).Field);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AValidPet_IsValidEitherWay()
     {
         var pet = new Pet

@@ -9,7 +9,7 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// <c>IValidationLanguagePack</c> out, registration folded into the assembly extension - and the
 /// diagnostic suite that is the reason packs compile instead of load.
 /// </summary>
-public class LanguagePackGenerationTests
+public partial class LanguagePackGenerationTests
 {
     private const string Model = """
         using ValidationModules.Constraints;
@@ -34,7 +34,7 @@ public class LanguagePackGenerationTests
         }
         """;
 
-    [Fact]
+    [VerifyTest]
     public void APackFile_BecomesAClassAndARegistration()
     {
         var result = GeneratorHarness.RunWithFiles(
@@ -69,7 +69,7 @@ public class LanguagePackGenerationTests
         Assert.Contains("new global::ValidationModules.LanguagePackFormatter", registration);
     }
 
-    [Fact]
+    [VerifyTest]
     public void APackOnlyAssembly_StillGetsItsRegistration()
     {
         var result = GeneratorHarness.RunWithFiles(
@@ -84,7 +84,7 @@ public class LanguagePackGenerationTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void MalformedJson_IsVM4001_AndTheFileIsSkipped()
     {
         var result = GeneratorHarness.RunWithFiles(
@@ -98,7 +98,7 @@ public class LanguagePackGenerationTests
         Assert.DoesNotContain(result.Sources.Keys, name => name.StartsWith("LanguagePack."));
     }
 
-    [Fact]
+    [VerifyTest]
     public void MissingCulture_IsVM4001()
     {
         var result = GeneratorHarness.RunWithFiles(
@@ -117,14 +117,14 @@ public class LanguagePackGenerationTests
     /// the generator rather than as a diagnostic about the pack. The runtime chooses a pack by
     /// <c>CultureInfo.Name</c>, so a culture that is not a name could never be chosen anyway.
     /// </summary>
-    [Theory]
-    [InlineData("fr:CA")]
-    [InlineData("fr CA")]
-    [InlineData("fr/CA")]
-    [InlineData(" fr")]
-    [InlineData("fr-")]
-    [InlineData("fr--CA")]
-    [InlineData("français")]
+    [VerifyTest]
+    [Row("fr:CA")]
+    [Row("fr CA")]
+    [Row("fr/CA")]
+    [Row(" fr")]
+    [Row("fr-")]
+    [Row("fr--CA")]
+    [Row("français")]
     public void ACultureThatIsNotACultureName_IsVM4001_AndThePackIsSkipped(string culture)
     {
         var result = GeneratorHarness.RunWithFiles(
@@ -149,10 +149,10 @@ public class LanguagePackGenerationTests
         Assert.DoesNotContain(result.Sources.Keys, name => name.StartsWith("LanguagePack."));
     }
 
-    [Theory]
-    [InlineData("zh-Hans", "ZhHansLanguagePack0")]
-    [InlineData("sr-Latn-RS", "SrLatnRSLanguagePack0")]
-    [InlineData("de-DE_phoneb", "DeDEPhonebLanguagePack0")]
+    [VerifyTest]
+    [Row("zh-Hans", "ZhHansLanguagePack0")]
+    [Row("sr-Latn-RS", "SrLatnRSLanguagePack0")]
+    [Row("de-DE_phoneb", "DeDEPhonebLanguagePack0")]
     public void ACultureNameWithSeveralParts_IsAccepted(string culture, string className)
     {
         var result = GeneratorHarness.RunWithFiles(
@@ -170,7 +170,7 @@ public class LanguagePackGenerationTests
         Assert.Contains(className, result.Sources["GeneratedValidatorRegistration.g.cs"]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AMisspelledShapeKey_IsVM4002_WithTheNearestMatch()
     {
         var result = GeneratorHarness.RunWithFiles(
@@ -191,7 +191,7 @@ public class LanguagePackGenerationTests
         Assert.DoesNotContain("atmost", result.Sources["LanguagePack.fr.0.g.cs"]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AHoleBeyondTheShapesArguments_IsVM4003_AndTheEntryIsSkipped()
     {
         var result = GeneratorHarness.RunWithFiles(
@@ -212,7 +212,7 @@ public class LanguagePackGenerationTests
         Assert.Contains("1 argument", diagnostic.GetMessage());
     }
 
-    [Fact]
+    [VerifyTest]
     public void ADuplicateKey_IsVM4004()
     {
         var result = GeneratorHarness.RunWithFiles(
@@ -232,7 +232,7 @@ public class LanguagePackGenerationTests
         Assert.DoesNotContain(", \"b\")", result.Sources["LanguagePack.fr.0.g.cs"]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AFileNamedForOneCulture_DeclaringAnother_IsVM4005_AndTheBodyWins()
     {
         var result = GeneratorHarness.RunWithFiles(
@@ -244,7 +244,7 @@ public class LanguagePackGenerationTests
         Assert.Contains("Culture => \"fr\";", result.Sources["LanguagePack.fr.0.g.cs"]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void PartialCoverage_IsAnInfo_NamingWhatIsMissing()
     {
         var result = GeneratorHarness.RunWithFiles(
@@ -258,7 +258,7 @@ public class LanguagePackGenerationTests
         Assert.Contains("array_bounds.at_least", diagnostic.GetMessage());
     }
 
-    [Fact]
+    [VerifyTest]
     public void UserCodes_CompileSilently_TypoHeuristicUntouched()
     {
         var result = GeneratorHarness.RunWithFiles(
@@ -277,7 +277,7 @@ public class LanguagePackGenerationTests
         Assert.Contains("date_order", result.Sources["LanguagePack.fr.0.g.cs"]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheImplInventory_MatchesTheRuntimeVocabulary_KeysAndArities()
     {
         // The generator validates against its own mirror of the runtime's key inventory; this is

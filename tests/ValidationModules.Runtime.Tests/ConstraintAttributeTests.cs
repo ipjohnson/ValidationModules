@@ -22,9 +22,9 @@ namespace ValidationModules.Runtime.Tests;
 /// and the front end reads these same defaults out of metadata.
 /// </para>
 /// </remarks>
-public class ConstraintAttributeTests
+public partial class ConstraintAttributeTests
 {
-    [Fact]
+    [VerifyTest]
     public void StringLength_PositionalArgument_IsTheMaximum()
     {
         // DataAnnotations' reading, so [StringLength(50)] means the same under either using.
@@ -35,7 +35,7 @@ public class ConstraintAttributeTests
         Assert.Equal(1, new StringLengthAttribute(50) { Min = 1 }.Min);
     }
 
-    [Fact]
+    [VerifyTest]
     public void StringLength_HasNoTwoArgumentConstructor()
     {
         // The (min, max) order is what used to make [StringLength(50)] a minimum. Kept, it would
@@ -46,7 +46,7 @@ public class ConstraintAttributeTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void StringLength_Parameterless_IsUnboundedUntilOneBoundIsNamed()
     {
         // What makes [StringLength(Max = 500)] readable: the other bound stays out of the way.
@@ -56,14 +56,14 @@ public class ConstraintAttributeTests
         Assert.Equal(int.MaxValue, attribute.Max);
     }
 
-    [Fact]
+    [VerifyTest]
     public void StringLength_NamedBoundsOverrideTheDefaults()
     {
         Assert.Equal(500, new StringLengthAttribute { Max = 500 }.Max);
         Assert.Equal(0, new StringLengthAttribute { Max = 500 }.Min);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ItemCount_HasTheSameBoundDefaultsAsStringLength()
     {
         // The defaults and the named Min/Max are deliberately identical. Only the positional form
@@ -77,7 +77,7 @@ public class ConstraintAttributeTests
         Assert.Equal(10, new ItemCountAttribute(1, 10).Max);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Required_DoesNotAllowEmptyStringsByDefault()
     {
         // Plan §12 Q5 — still open as policy, pinned here as behaviour so a change is deliberate.
@@ -85,9 +85,9 @@ public class ConstraintAttributeTests
         Assert.True(new RequiredAttribute { AllowEmptyStrings = true }.AllowEmptyStrings);
     }
 
-    [Theory]
-    [InlineData(0, 30)]
-    [InlineData(int.MinValue, int.MaxValue)]
+    [VerifyTest]
+    [Row(0, 30)]
+    [Row(int.MinValue, int.MaxValue)]
     public void Range_IntegralOverload_KeepsBothBounds(int min, int max)
     {
         var attribute = new RangeAttribute(min, max);
@@ -96,7 +96,7 @@ public class ConstraintAttributeTests
         Assert.Equal(max, attribute.Max);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Range_HasAnOverloadPerConstantForm()
     {
         // int, long, double and string, because a constant of the remaining useful types cannot be
@@ -108,7 +108,7 @@ public class ConstraintAttributeTests
         Assert.Equal("2000-01-01", new RangeAttribute("2000-01-01", "2100-01-01").Min);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Range_BoundsAreInclusiveUnlessMadeExclusive()
     {
         Assert.False(new RangeAttribute(0, 30).ExclusiveMin);
@@ -120,7 +120,7 @@ public class ConstraintAttributeTests
     /// What makes <c>[Range(Min = 1)]</c> readable, and what stops the absent bound becoming the
     /// type's extreme in a composed message.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Range_Parameterless_LeavesBothBoundsUnset()
     {
         var attribute = new RangeAttribute();
@@ -129,7 +129,7 @@ public class ConstraintAttributeTests
         Assert.Null(attribute.Max);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Range_NamedBoundsStandAlone()
     {
         Assert.Equal(1, new RangeAttribute { Min = 1 }.Min);
@@ -138,7 +138,7 @@ public class ConstraintAttributeTests
         Assert.Null(new RangeAttribute { Max = 99 }.Min);
     }
 
-    [Fact]
+    [VerifyTest]
     public void MultipleOf_HasAnOverloadPerConstantForm()
     {
         // The string overload is decimal's, which has no constant form in metadata - the same
@@ -149,14 +149,14 @@ public class ConstraintAttributeTests
         Assert.Equal("0.05", new MultipleOfAttribute("0.05").Divisor);
     }
 
-    [Fact]
+    [VerifyTest]
     public void UniqueItems_TakesNoArguments()
     {
         // Presence is the constraint; there is nothing for a reader to read but the type.
         Assert.Empty(typeof(UniqueItemsAttribute).GetConstructors()[0].GetParameters());
     }
 
-    [Fact]
+    [VerifyTest]
     public void Pattern_InlineForm_CarriesThePatternAndNoProvider()
     {
         var attribute = new PatternAttribute("^[A-Z]{3}$");
@@ -166,7 +166,7 @@ public class ConstraintAttributeTests
         Assert.Null(attribute.RegexMember);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Pattern_ReferenceForm_CarriesTheProviderAndNoPattern()
     {
         // The AOT-clean form: it resolves to a member the consumer declared with [GeneratedRegex],
@@ -178,13 +178,13 @@ public class ConstraintAttributeTests
         Assert.Equal(nameof(SamplePatterns.Sku), attribute.RegexMember);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Pattern_HasNoRegexOptionsByDefault()
     {
         Assert.Equal(default, new PatternAttribute("^a$").Options);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AllowedValues_KeepsItsValuesInDeclarationOrder()
     {
         // Order is what the message renders, so it is part of what a caller reads back.
@@ -193,13 +193,13 @@ public class ConstraintAttributeTests
         Assert.Equal(new object[] { "available", "pending", "sold" }, attribute.Values);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AllowedValues_ComparesOrdinallyByDefault()
     {
         Assert.Equal(StringComparison.Ordinal, new AllowedValuesAttribute("a").Comparison);
     }
 
-    [Fact]
+    [VerifyTest]
     public void EveryConstraintAttribute_TargetsPropertiesAndParameters()
     {
         // The property target is what a record's positional parameter needs to reach — and the
@@ -228,7 +228,7 @@ public class ConstraintAttributeTests
         }
     }
 
-    [Fact]
+    [VerifyTest]
     public void EveryConstraintAttribute_DerivesFromTheSharedBase()
     {
         // The base is how the front end recognises the vocabulary without naming each attribute.

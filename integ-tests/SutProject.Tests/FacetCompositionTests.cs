@@ -8,7 +8,7 @@ namespace SutProject.Tests;
 /// <c>rules.As&lt;IAudited&gt;(x)</c> with the facet generated in this compilation: the static
 /// binding, run through real emitted code.
 /// </summary>
-public class FacetCompositionTests
+public partial class FacetCompositionTests
 {
     private static readonly IValidatorFor<Shipment> Validator = new ShipmentValidator();
 
@@ -20,7 +20,7 @@ public class FacetCompositionTests
             Carrier = "DHL",
         };
 
-    [Fact]
+    [VerifyTest]
     public void AValueSatisfyingTheFacet_IsValid()
     {
         Assert.True(Validator.Validate(Valid()).IsValid);
@@ -30,7 +30,7 @@ public class FacetCompositionTests
     /// The path does not push: facet fields report at the current level - <c>createdBy</c>, not
     /// <c>audited.createdBy</c> - because the facet validates the subject itself.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void FacetErrors_ReportAtTheCurrentLevel()
     {
         var result = Validator.Validate(Valid() with { CreatedBy = null, Version = 0 });
@@ -42,7 +42,7 @@ public class FacetCompositionTests
     }
 
     /// <summary>Body order holds: the rules class's own checks first, then the facet's.</summary>
-    [Fact]
+    [VerifyTest]
     public void FacetErrors_LandWhereTheAsWasWritten()
     {
         var result = Validator.Validate(new Shipment());
@@ -57,7 +57,7 @@ public class FacetCompositionTests
     /// The facet's validator is its own - registering it separately composes on a facet descent
     /// exactly as any registered validator composes anywhere else.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheFacetValidator_StandsAlone()
     {
         var audited = new IAuditedValidator();
@@ -70,7 +70,7 @@ public class FacetCompositionTests
     /// A facet's constraint attributes are checked once. The implementer's validator leaves them
     /// to the facet's validator, which the <c>As</c> runs after the implementer's own rules.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnAttributedFacet_IsCheckedOnce()
     {
         var result = new ParcelValidator().Validate(new Parcel());
@@ -82,7 +82,7 @@ public class FacetCompositionTests
     }
 
     /// <summary>The facet's attributes run where the <c>As</c> is, so an <c>if</c> guards them.</summary>
-    [Fact]
+    [VerifyTest]
     public void AnAttributedFacet_RunsOnlyWhereTheAsRuns()
     {
         var result = new ParcelValidator().Validate(new Parcel { Recipient = "ada", Draft = true });
@@ -90,7 +90,7 @@ public class FacetCompositionTests
         Assert.True(result.IsValid);
     }
 
-    [Fact]
+    [VerifyTest]
     public void WithoutAnAs_AFacetsAttributesStillMerge()
     {
         var result = new LetterValidator().Validate(new Letter());

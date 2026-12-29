@@ -9,7 +9,7 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// rules class's <c>AllowedValues</c>. Each reads every value it was given, compares strings the
 /// way the attribute says, and names enum values the way a reader would.
 /// </summary>
-public class AllowedValuesTests
+public partial class AllowedValuesTests
 {
     private const string Templates = "global::ValidationModules.ValidationMessageTemplates";
 
@@ -47,7 +47,7 @@ public class AllowedValuesTests
     private static string Region(GeneratorHarness.Result result) =>
         result.Sources["Sample.ShipmentRules_Rules.g.cs"];
 
-    [Fact]
+    [VerifyTest]
     public void Comparison_ComparesStringsTheWayItSays()
     {
         var result = GeneratorHarness.Run(
@@ -75,9 +75,9 @@ public class AllowedValuesTests
     /// Ordinal is the default, and what <c>==</c> on a string already is, so asking for it keeps the
     /// operator rather than paying for a call.
     /// </summary>
-    [Theory]
-    [InlineData("")]
-    [InlineData(", Comparison = StringComparison.Ordinal")]
+    [VerifyTest]
+    [Row("")]
+    [Row(", Comparison = StringComparison.Ordinal")]
     public void OrdinalComparison_KeepsTheOperator(string comparison)
     {
         var result = GeneratorHarness.Run(
@@ -101,7 +101,7 @@ public class AllowedValuesTests
         Assert.DoesNotContain("string.Equals", emitted);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ComparisonOnAMemberThatIsNotAString_IsVM1203()
     {
         var result = GeneratorHarness.Run(
@@ -128,9 +128,9 @@ public class AllowedValuesTests
         Assert.DoesNotContain("string.Equals", Validator(result));
     }
 
-    [Theory]
-    [InlineData("AllowedValues", "AllowedValues")]
-    [InlineData("DeniedValues", "DeniedValues")]
+    [VerifyTest]
+    [Row("AllowedValues", "AllowedValues")]
+    [Row("DeniedValues", "DeniedValues")]
     public void DataAnnotationsEnumValues_ReadAsMemberNames(string attribute, string template)
     {
         var result = GeneratorHarness.Run(
@@ -153,13 +153,13 @@ public class AllowedValuesTests
         Assert.DoesNotContain("\"global::", emitted);
     }
 
-    [Theory]
-    [InlineData("rules.For(x.Kind).AllowedValues(\"parcel\", \"pallet\");")]
-    [InlineData("rules.For(x.Kind).AllowedValues(new[] { \"parcel\", \"pallet\" });")]
-    [InlineData("rules.AllowedValues(x.Kind, [\"parcel\", \"pallet\"]);")]
-    [InlineData("rules.AllowedValues(x.Kind, new[] { \"parcel\", \"pallet\" });")]
-    [InlineData("rules.AllowedValues(x.Kind, new string[] { \"parcel\", \"pallet\" });")]
-    [InlineData("rules.AllowedValues(x.Kind, allowed: [\"parcel\", \"pallet\"]);")]
+    [VerifyTest]
+    [Row("rules.For(x.Kind).AllowedValues(\"parcel\", \"pallet\");")]
+    [Row("rules.For(x.Kind).AllowedValues(new[] { \"parcel\", \"pallet\" });")]
+    [Row("rules.AllowedValues(x.Kind, [\"parcel\", \"pallet\"]);")]
+    [Row("rules.AllowedValues(x.Kind, new[] { \"parcel\", \"pallet\" });")]
+    [Row("rules.AllowedValues(x.Kind, new string[] { \"parcel\", \"pallet\" });")]
+    [Row("rules.AllowedValues(x.Kind, allowed: [\"parcel\", \"pallet\"]);")]
     public void EveryFormOfTheSet_IsReadInFull(string statement)
     {
         var result = GeneratorHarness.Run(Rules($"        {statement}"));
@@ -175,7 +175,7 @@ public class AllowedValuesTests
     /// <summary>
     /// A constant reads in the message as what it holds, and an enum value as its member's name.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Displays_AreReadFromTheConstants()
     {
         var result = GeneratorHarness.Run(
@@ -194,10 +194,10 @@ public class AllowedValuesTests
         Assert.Contains("\"Pro, Enterprise\"", region);
     }
 
-    [Theory]
-    [InlineData("rules.AllowedValues(x.Mode, [Modes.Sea, \"rail\"]);", "Modes.Sea")]
-    [InlineData("rules.For(x.Mode).AllowedValues(Modes.Sea, \"rail\");", "Modes.Sea")]
-    [InlineData("rules.AllowedValues(x.Mode, [.. Modes.All]);", ".. Modes.All")]
+    [VerifyTest]
+    [Row("rules.AllowedValues(x.Mode, [Modes.Sea, \"rail\"]);", "Modes.Sea")]
+    [Row("rules.For(x.Mode).AllowedValues(Modes.Sea, \"rail\");", "Modes.Sea")]
+    [Row("rules.AllowedValues(x.Mode, [.. Modes.All]);", ".. Modes.All")]
     public void AValueThatIsNotAConstant_IsVM3108(string statement, string value)
     {
         var result = GeneratorHarness.Run(Rules($"        {statement}"));
@@ -210,7 +210,7 @@ public class AllowedValuesTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ASetHeldInAField_IsVM3108()
     {
         var result = GeneratorHarness.Run(Rules("        rules.AllowedValues(x.Mode, Modes.All);"));
@@ -222,9 +222,9 @@ public class AllowedValuesTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Theory]
-    [InlineData("rules.AllowedValues(x.Mode, []);")]
-    [InlineData("rules.For(x.Mode).AllowedValues();")]
+    [VerifyTest]
+    [Row("rules.AllowedValues(x.Mode, []);")]
+    [Row("rules.For(x.Mode).AllowedValues();")]
     public void AnEmptySetInARulesClass_IsVM3109(string statement)
     {
         var result = GeneratorHarness.Run(Rules($"        {statement}"));
@@ -236,9 +236,9 @@ public class AllowedValuesTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Theory]
-    [InlineData("ValidationModules.Constraints")]
-    [InlineData("System.ComponentModel.DataAnnotations")]
+    [VerifyTest]
+    [Row("ValidationModules.Constraints")]
+    [Row("System.ComponentModel.DataAnnotations")]
     public void AnEmptyAllowedValuesAttribute_IsVM3109(string vocabulary)
     {
         var result = GeneratorHarness.Run(
@@ -264,7 +264,7 @@ public class AllowedValuesTests
     /// <summary>
     /// Denying nothing is what an empty list of denied values says, so it is not reported.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnEmptyDeniedValuesAttribute_IsNotReported()
     {
         var result = GeneratorHarness.Run(
@@ -287,7 +287,7 @@ public class AllowedValuesTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AfterAStringEach_TheSetChecksEachElement()
     {
         var result = GeneratorHarness.Run(

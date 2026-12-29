@@ -16,7 +16,7 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// what check was emitted, because the BCL's semantics are looser than the attribute names
 /// suggest.
 /// </remarks>
-public class DataAnnotationsDiagnosticsTests
+public partial class DataAnnotationsDiagnosticsTests
 {
     private static string Model(string members, string usings = "") =>
         $$"""
@@ -34,7 +34,7 @@ public class DataAnnotationsDiagnosticsTests
 
     // VM2001 — the vocabulary is switched off, so this library leaves the constraint alone.
 
-    [Fact]
+    [VerifyTest]
     public void DataAnnotations_SetToIgnore_ReportsVM2001PerSkippedConstraint()
     {
         var result = GeneratorHarness.Run(
@@ -57,7 +57,7 @@ public class DataAnnotationsDiagnosticsTests
         Assert.Contains("another validation system may still enforce it", diagnostic.GetMessage());
     }
 
-    [Fact]
+    [VerifyTest]
     public void DataAnnotations_SetToIgnore_ReportsEveryConstraintNotJustTheFirst()
     {
         var result = GeneratorHarness.Run(
@@ -78,7 +78,7 @@ public class DataAnnotationsDiagnosticsTests
         Assert.Equal(3, result.Diagnostics.Count(d => d.Id == "VM2001"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void DataAnnotations_SetToIgnore_EmitsNoValidatorForADataAnnotationsOnlyType()
     {
         var result = GeneratorHarness.Run(
@@ -94,7 +94,7 @@ public class DataAnnotationsDiagnosticsTests
         Assert.DoesNotContain("Sample.CustomerValidator.g.cs", result.Sources.Keys);
     }
 
-    [Fact]
+    [VerifyTest]
     public void DataAnnotations_Default_IsCompiledAndSilent()
     {
         // Compiling them is the default; Ignore is the opt-out, not the other way round.
@@ -111,7 +111,7 @@ public class DataAnnotationsDiagnosticsTests
         Assert.Contains("Sample.CustomerValidator.g.cs", result.Sources.Keys);
     }
 
-    [Fact]
+    [VerifyTest]
     public void DataAnnotations_SetToIgnore_LeavesNativeConstraintsAlone()
     {
         // The switch governs one vocabulary. A type carrying both keeps the native half.
@@ -134,7 +134,7 @@ public class DataAnnotationsDiagnosticsTests
 
     // VM2002 — a custom attribute is user code, so it is constructed once and invoked.
 
-    [Fact]
+    [VerifyTest]
     public void CustomValidationAttribute_IsConstructedOnceAndInvoked()
     {
         var source = """
@@ -170,7 +170,7 @@ public class DataAnnotationsDiagnosticsTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void CustomValidationAttribute_ArgumentsAreRenderedFullyQualified()
     {
         // Constructor and named arguments are compile-time constants, re-rendered rather than
@@ -202,7 +202,7 @@ public class DataAnnotationsDiagnosticsTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void CustomValidationAttribute_WithResourceMessages_IsAlsoVM2009()
     {
         // The one part of an invoked attribute the trimmer can break, visible in metadata.
@@ -267,16 +267,16 @@ public class DataAnnotationsDiagnosticsTests
     /// compiler error at a column of the generated file. The constraint now compiles with its
     /// default message, and the error is at the attribute.
     /// </summary>
-    [Theory]
-    [InlineData(
+    [VerifyTest]
+    [Row(
         "Nope",
         "'Sample.Res' has no property named 'Nope'. Write the name with nameof, as in "
             + "ErrorMessageResourceName = nameof(Sample.Res.Nope)"
     )]
-    [InlineData("Instance", "'Sample.Res.Instance' is not static")]
-    [InlineData("Count", "'Sample.Res.Count' is of type 'int', not string")]
-    [InlineData("Hidden", "'Sample.Res.Hidden' cannot be read from the generated validator")]
-    [InlineData("Method", "'Sample.Res.Method' is not a property")]
+    [Row("Instance", "'Sample.Res.Instance' is not static")]
+    [Row("Count", "'Sample.Res.Count' is of type 'int', not string")]
+    [Row("Hidden", "'Sample.Res.Hidden' cannot be read from the generated validator")]
+    [Row("Method", "'Sample.Res.Method' is not a property")]
     public void ResourceNameThatDoesNotResolve_IsVM2011(string name, string reason)
     {
         var result = GeneratorHarness.Run(ResourceModel(name));
@@ -292,11 +292,11 @@ public class DataAnnotationsDiagnosticsTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Theory]
-    [InlineData("NameRequired")]
-    [InlineData("Internal")]
-    [InlineData("Constant")]
-    [InlineData("Inherited")]
+    [VerifyTest]
+    [Row("NameRequired")]
+    [Row("Internal")]
+    [Row("Constant")]
+    [Row("Inherited")]
     public void ResourceNameTheGeneratedCodeCanRead_IsSilent(string name)
     {
         var result = GeneratorHarness.Run(ResourceModel(name));
@@ -309,7 +309,7 @@ public class DataAnnotationsDiagnosticsTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void InternalResourceInAnotherAssembly_IsVM2011()
     {
         // DataAnnotations would read it by reflection. The generated validator names it directly,
@@ -342,7 +342,7 @@ public class DataAnnotationsDiagnosticsTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void CustomValidationAttribute_UnderIgnore_IsVM2002AsInfo()
     {
         // The custom attribute fires in both modes — it can never be compiled — but under Ignore
@@ -373,7 +373,7 @@ public class DataAnnotationsDiagnosticsTests
         Assert.Contains("another validation system may still enforce it", diagnostic.GetMessage());
     }
 
-    [Fact]
+    [VerifyTest]
     public void CustomValidation_ResolvesToADirectStaticCall()
     {
         // DataAnnotations reflects to find this method per validation; the generator resolves it
@@ -401,7 +401,7 @@ public class DataAnnotationsDiagnosticsTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void CustomValidation_ContextTakingOverload_GetsABuiltContext()
     {
         var result = GeneratorHarness.Run(
@@ -428,20 +428,17 @@ public class DataAnnotationsDiagnosticsTests
 
     // VM2008 — a [CustomValidation] target that cannot be called is an error, with the reason.
 
-    [Theory]
-    [InlineData(
+    [VerifyTest]
+    [Row(
         "public static ValidationResult? Check(int value) => ValidationResult.Success;",
         "cannot accept this member"
     )]
-    [InlineData(
-        "public static string Check(object value) => \"no\";",
-        "does not return ValidationResult"
-    )]
-    [InlineData(
+    [Row("public static string Check(object value) => \"no\";", "does not return ValidationResult")]
+    [Row(
         "public ValidationResult? Check(object value) => ValidationResult.Success;",
         "is not a public static method"
     )]
-    [InlineData("", "is not a public static method")]
+    [Row("", "is not a public static method")]
     public void CustomValidation_UnusableTarget_IsVM2008(string method, string reason)
     {
         var result = GeneratorHarness.Run(
@@ -463,7 +460,7 @@ public class DataAnnotationsDiagnosticsTests
 
     // VM2003 — a rule about two members, which a per-property constraint cannot express.
 
-    [Fact]
+    [VerifyTest]
     public void CompareAttribute_IsVM2003()
     {
         var result = GeneratorHarness.Run(
@@ -485,7 +482,7 @@ public class DataAnnotationsDiagnosticsTests
     // VM2007 — a runtime string conversion this library will not compile. It used to be dropped
     // in silence, the only validating DataAnnotations attribute that was.
 
-    [Fact]
+    [VerifyTest]
     public void EnumDataType_IsVM2007_NamingTheNativeReplacement()
     {
         var result = GeneratorHarness.Run(
@@ -508,12 +505,12 @@ public class DataAnnotationsDiagnosticsTests
 
     // VM2004 — the format validators compile to the BCL's own checks, and the Info states which.
 
-    [Theory]
-    [InlineData("EmailAddress", "IsEmail", "ReportEmail")]
-    [InlineData("Phone", "IsPhone", "ReportPhone")]
-    [InlineData("Url", "IsUrl", "ReportUrl")]
-    [InlineData("CreditCard", "IsCreditCard", "ReportCreditCard")]
-    [InlineData("Base64String", "IsBase64", "ReportBase64")]
+    [VerifyTest]
+    [Row("EmailAddress", "IsEmail", "ReportEmail")]
+    [Row("Phone", "IsPhone", "ReportPhone")]
+    [Row("Url", "IsUrl", "ReportUrl")]
+    [Row("CreditCard", "IsCreditCard", "ReportCreditCard")]
+    [Row("Base64String", "IsBase64", "ReportBase64")]
     public void FormatValidator_CompilesTheCheckAndReportsVM2004AsInfo(
         string attribute,
         string check,
@@ -545,7 +542,7 @@ public class DataAnnotationsDiagnosticsTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void FormatValidator_EmailInfoStatesTheSemanticsExactly()
     {
         // The check is looser than the attribute's name suggests - by the BCL's design, and
@@ -566,7 +563,7 @@ public class DataAnnotationsDiagnosticsTests
         Assert.Contains("[Pattern]", message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void FormatValidator_OnANonStringMember_IsVM1001AndNoInfo()
     {
         // DataAnnotations would run [EmailAddress] against the int and fail every value; a rule
@@ -587,7 +584,7 @@ public class DataAnnotationsDiagnosticsTests
         Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM2004");
     }
 
-    [Fact]
+    [VerifyTest]
     public void Url_OnAUriMember_CompilesTheUriOverload()
     {
         // The one format kind with a second legal member type. The emitted call is textually
@@ -612,7 +609,7 @@ public class DataAnnotationsDiagnosticsTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void FileExtensions_DefaultSetIsNormalizedAndHoisted()
     {
         var result = GeneratorHarness.Run(
@@ -639,7 +636,7 @@ public class DataAnnotationsDiagnosticsTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void FileExtensions_NormalizesACustomSetTheWayTheAttributeDoes()
     {
         // Spaces and dots removed, lowercased, split on commas - so "tar.gz" becomes ".targz",
@@ -659,7 +656,7 @@ public class DataAnnotationsDiagnosticsTests
         Assert.Contains("\".targz\"", emitted);
     }
 
-    [Fact]
+    [VerifyTest]
     public void FormatValidator_WithAnErrorMessage_EmitsTheLiteralAndKeepsTheCode()
     {
         var result = GeneratorHarness.Run(
@@ -677,7 +674,7 @@ public class DataAnnotationsDiagnosticsTests
         Assert.Contains("ValidationCodes.Email", emitted);
     }
 
-    [Fact]
+    [VerifyTest]
     public void FormatValidator_UnderIgnore_IsVM2001LikeAnyOtherConstraint()
     {
         // Now that the format validators compile, Ignore mode owes them the same news it gives
@@ -698,10 +695,10 @@ public class DataAnnotationsDiagnosticsTests
 
     // VM2005 — a length constraint on a member that is neither a string nor a collection.
 
-    [Theory]
-    [InlineData("[MinLength(1)] public int Age { get; set; }")]
-    [InlineData("[MaxLength(10)] public int Age { get; set; }")]
-    [InlineData("[Length(1, 10)] public int Age { get; set; }")]
+    [VerifyTest]
+    [Row("[MinLength(1)] public int Age { get; set; }")]
+    [Row("[MaxLength(10)] public int Age { get; set; }")]
+    [Row("[Length(1, 10)] public int Age { get; set; }")]
     public void LengthOnUnsupportedMember_IsVM2005(string member)
     {
         var result = GeneratorHarness.Run(Model(member));
@@ -712,12 +709,12 @@ public class DataAnnotationsDiagnosticsTests
         );
     }
 
-    [Theory]
-    [InlineData("[MinLength(1)] public string? Name { get; set; }")]
-    [InlineData("[MaxLength(10)] public string? Name { get; set; }")]
-    [InlineData("[MinLength(1)] public List<string> Tags { get; set; } = new();")]
-    [InlineData("[MaxLength(10)] public string[] Tags { get; set; } = [];")]
-    [InlineData("[Length(1, 10)] public List<string> Tags { get; set; } = new();")]
+    [VerifyTest]
+    [Row("[MinLength(1)] public string? Name { get; set; }")]
+    [Row("[MaxLength(10)] public string? Name { get; set; }")]
+    [Row("[MinLength(1)] public List<string> Tags { get; set; } = new();")]
+    [Row("[MaxLength(10)] public string[] Tags { get; set; } = [];")]
+    [Row("[Length(1, 10)] public List<string> Tags { get; set; } = new();")]
     public void LengthOnStringOrCollection_IsSilent(string member)
     {
         var result = GeneratorHarness.Run(Model(member));
@@ -725,7 +722,7 @@ public class DataAnnotationsDiagnosticsTests
         Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM2005");
     }
 
-    [Fact]
+    [VerifyTest]
     public void LengthOnAString_BecomesAStringLengthAndOnACollectionAnItemCount()
     {
         // The same attribute reads as two different constraints depending on the member's type,
@@ -755,7 +752,7 @@ public class DataAnnotationsDiagnosticsTests
 
     // VM2006 — IValidatableObject, compiled with TryValidateObject's sequencing.
 
-    [Fact]
+    [VerifyTest]
     public void ValidatableObject_IsCompiledLastAndGatedOnItsOwnValidatorsRules()
     {
         var source = """
@@ -800,7 +797,7 @@ public class DataAnnotationsDiagnosticsTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ValidatableObject_UnderIgnore_IsVM2006AsInfo()
     {
         var source = """
@@ -831,7 +828,7 @@ public class DataAnnotationsDiagnosticsTests
         Assert.Contains("another validation system may still call it", diagnostic.GetMessage());
     }
 
-    [Fact]
+    [VerifyTest]
     public void ValidatableObject_StillEmitsAValidatorForTheConstraintsItDoesUnderstand()
     {
         // The attribute half compiles as it always did; the interface rides behind it.
@@ -856,7 +853,7 @@ public class DataAnnotationsDiagnosticsTests
         Assert.Contains("\"name\"", result.Sources["Sample.CustomerValidator.g.cs"]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void PlainModel_DoesNotReportVM2006()
     {
         var result = GeneratorHarness.Run(
@@ -893,8 +890,10 @@ public class DataAnnotationsDiagnosticsTests
             {{types}}
             """;
 
-    [Fact]
-    public void ClassLevelValidationAttribute_RunsAfterThePropertyRulesAndReportsVM2010()
+    [VerifyTest]
+    public void ClassLevelValidationAttribute_RunsAfterThePropertyRulesAndReportsVM2010(
+        CancellationToken cancellationToken
+    )
     {
         var result = GeneratorHarness.Run(
             ClassLevel(
@@ -919,7 +918,7 @@ public class DataAnnotationsDiagnosticsTests
         Assert.Equal(
             "AlwaysFails",
             diagnostic
-                .Location.SourceTree!.GetText(TestContext.Current.CancellationToken)
+                .Location.SourceTree!.GetText(cancellationToken)
                 .ToString(diagnostic.Location.SourceSpan)
         );
 
@@ -944,7 +943,7 @@ public class DataAnnotationsDiagnosticsTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ClassLevelValidationAttribute_OnATypeWithNoOtherRule_StillGetsAValidator()
     {
         // Validator.TryValidateObject runs it whatever else the type carries, so the attribute is a
@@ -964,7 +963,7 @@ public class DataAnnotationsDiagnosticsTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ClassLevelValidationAttribute_RunsBeforeValidatableObject_BehindOneGateEach()
     {
         var result = GeneratorHarness.Run(
@@ -1001,7 +1000,7 @@ public class DataAnnotationsDiagnosticsTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ClassLevelValidationAttribute_UnderIgnore_IsVM2010AsInfoAndIsNotEmitted()
     {
         var result = GeneratorHarness.Run(
@@ -1029,7 +1028,7 @@ public class DataAnnotationsDiagnosticsTests
         Assert.DoesNotContain("ctx.Mark()", emitted);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ClassLevelValidationAttribute_WithAnArgumentThatCannotBeRendered_IsVM2010AsAWarning()
     {
         // A non-constant argument is CS0182 already; the generator adds what it did with the rule
@@ -1064,7 +1063,7 @@ public class DataAnnotationsDiagnosticsTests
         Assert.DoesNotContain("ObjectAttribute", result.Sources["Sample.BookingValidator.g.cs"]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ClassLevelCustomValidation_ResolvesToADirectStaticCallWithTheObjectAsTheValue()
     {
         var result = GeneratorHarness.Run(
@@ -1104,7 +1103,7 @@ public class DataAnnotationsDiagnosticsTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ClassLevelCustomValidation_WhoseMethodCannotTakeTheObject_IsVM2008()
     {
         var result = GeneratorHarness.Run(
@@ -1129,7 +1128,7 @@ public class DataAnnotationsDiagnosticsTests
         Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM2010");
     }
 
-    [Fact]
+    [VerifyTest]
     public void ClassLevelValidationAttribute_OnABaseType_RunsForTheDerivedTypeAndIsReportedOnce()
     {
         // TypeDescriptor.GetAttributes, which DataAnnotations reads type-level attributes through,
@@ -1170,7 +1169,7 @@ public class DataAnnotationsDiagnosticsTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ClassLevelValidationAttribute_OnBothBaseAndDerived_RunsOnceWithTheDerivedDeclaration()
     {
         // One per attribute type, most-derived first - TypeDescriptor's dedupe, which is what
@@ -1204,7 +1203,7 @@ public class DataAnnotationsDiagnosticsTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ClassLevelValidationAttribute_MakesTheTypeANestingTarget()
     {
         // The nesting side asks the same question Build answers, so a descent into a type whose
@@ -1235,7 +1234,7 @@ public class DataAnnotationsDiagnosticsTests
 
     // The clean case, so none of the above can pass because the front end never ran.
 
-    [Fact]
+    [VerifyTest]
     public void WellFormedDataAnnotationsModel_ProducesNoDiagnosticsAndCompiles()
     {
         var result = GeneratorHarness.Run(

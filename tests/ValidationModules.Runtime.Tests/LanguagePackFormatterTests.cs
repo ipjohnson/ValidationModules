@@ -8,7 +8,7 @@ namespace ValidationModules.Runtime.Tests;
 /// culture chain, and the tolerant edges. The storage decision itself is benchmarked in
 /// <c>benchmarks/…/Design/LanguagePackStorageBenchmarks.cs</c>; these pin the behavior.
 /// </summary>
-public class LanguagePackFormatterTests
+public partial class LanguagePackFormatterTests
 {
     private sealed record Pack(string Culture, params KeyValuePair<string, string>[] Entries)
         : IValidationLanguagePack
@@ -48,7 +48,7 @@ public class LanguagePackFormatterTests
             new ValidationMessageInfo(ValidationMessageTemplates.StringLengthAtMost, 10)
         );
 
-    [Fact]
+    [VerifyTest]
     public void ALaterPacksCodeEntry_BeatsAnEarlierPacksShapeEntry()
     {
         // The wholesale-reword story: a later pack that rewords the whole code takes all of its
@@ -62,7 +62,7 @@ public class LanguagePackFormatterTests
         Assert.Equal("générique pour tout string_length.", Under("fr", formatter, AtMost()));
     }
 
-    [Fact]
+    [VerifyTest]
     public void WithinOneLayer_TheShapeKeyBeatsTheCode()
     {
         var formatter = new LanguagePackFormatter([
@@ -76,7 +76,7 @@ public class LanguagePackFormatterTests
         Assert.Equal("précis : au plus 10.", Under("fr", formatter, AtMost()));
     }
 
-    [Fact]
+    [VerifyTest]
     public void APacksTemplate_NamesTheFieldByItsDisplayName()
     {
         // The label is the property's name in prose whichever template renders it, so a pack's
@@ -97,7 +97,7 @@ public class LanguagePackFormatterTests
         Assert.Equal("Postal code est obligatoire.", Under("fr", formatter, error));
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheFoldedChain_PrefersTheRegionalPack_AndFallsToItsParent()
     {
         var formatter = new LanguagePackFormatter([
@@ -117,7 +117,7 @@ public class LanguagePackFormatterTests
         Assert.Equal("parent.", Under("fr", formatter, required));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AFinishedStringError_MatchesAtTheCodeLevel_FieldOnlyTemplates()
     {
         var formatter = new LanguagePackFormatter([
@@ -134,13 +134,10 @@ public class LanguagePackFormatterTests
     /// Rendering it anyway showed the reader a literal hole, as in "doit être l'une de ces valeurs
     /// : {0}."; the error keeps its own message instead.
     /// </summary>
-    [Theory]
-    [InlineData(ValidationCodes.Enum, "{field} doit être l'une de ces valeurs : {0}.")]
-    [InlineData(ValidationCodes.MultipleOf, "{field} doit être un multiple de {0}.")]
-    [InlineData(
-        ValidationCodes.FileExtension,
-        "{field} doit porter l'une de ces extensions : {0}."
-    )]
+    [VerifyTest]
+    [Row(ValidationCodes.Enum, "{field} doit être l'une de ces valeurs : {0}.")]
+    [Row(ValidationCodes.MultipleOf, "{field} doit être un multiple de {0}.")]
+    [Row(ValidationCodes.FileExtension, "{field} doit porter l'une de ces extensions : {0}.")]
     public void AFinishedStringError_KeepsItsMessage_WhenTheTemplateNeedsAnArgument(
         string code,
         string template
@@ -153,7 +150,7 @@ public class LanguagePackFormatterTests
         Assert.Equal("status must be open or closed.", Under("fr", formatter, error));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnEscapedBrace_IsNotAnArgumentHole()
     {
         var formatter = new LanguagePackFormatter([
@@ -169,24 +166,24 @@ public class LanguagePackFormatterTests
     /// What counts as an argument hole: a single digit in braces. Escaped braces are text, and
     /// <c>{field}</c> is filled from the error, as the renderer reads both.
     /// </summary>
-    [Theory]
-    [InlineData("{0}", true)]
-    [InlineData("{field} doit être {9}.", true)]
-    [InlineData("{{{0}}}", true)]
-    [InlineData("}}{0}", true)]
-    [InlineData("{field}", false)]
-    [InlineData("{field} est obligatoire.", false)]
-    [InlineData("{{0}}", false)]
-    [InlineData("{10}", false)]
-    [InlineData("{ 0}", false)]
-    [InlineData("{0", false)]
-    [InlineData("", false)]
+    [VerifyTest]
+    [Row("{0}", true)]
+    [Row("{field} doit être {9}.", true)]
+    [Row("{{{0}}}", true)]
+    [Row("}}{0}", true)]
+    [Row("{field}", false)]
+    [Row("{field} est obligatoire.", false)]
+    [Row("{{0}}", false)]
+    [Row("{10}", false)]
+    [Row("{ 0}", false)]
+    [Row("{0", false)]
+    [Row("", false)]
     public void HasArgumentHole_FindsOnlyASingleDigitHole(string template, bool expected)
     {
         Assert.Equal(expected, ValidationMessageInfo.HasArgumentHole(template));
     }
 
-    [Fact]
+    [VerifyTest]
     public void NoPacks_AndUnpackedCultures_KeepTheDefaultRender()
     {
         var empty = new LanguagePackFormatter([]);
@@ -202,7 +199,7 @@ public class LanguagePackFormatterTests
         Assert.Equal("name is required.", Under("de", packed, error));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnAuthoredMessage_BeatsABareCodeKey()
     {
         // The rule the rc1015 trial showed nobody could see: whether a custom Message survived
@@ -220,7 +217,7 @@ public class LanguagePackFormatterTests
         Assert.Equal("pick a handle", Under("fr", formatter, authored));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AFinishedStringThatIsNotAuthored_StillTranslates()
     {
         // The escape hatch stays: a hand-written Report(field, code, message) with the rule's own

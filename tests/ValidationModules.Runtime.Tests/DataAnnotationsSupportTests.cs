@@ -11,7 +11,7 @@ namespace ValidationModules.Runtime.Tests;
 /// test is fidelity: what <c>Validator.TryValidateObject</c> would have done, minus the discovery,
 /// so several tests run the same input through the real Validator and compare.
 /// </summary>
-public class DataAnnotationsSupportTests
+public partial class DataAnnotationsSupportTests
 {
     private sealed class EvenAttribute : ValidationAttribute
     {
@@ -46,7 +46,7 @@ public class DataAnnotationsSupportTests
             serviceType == typeof(string) ? "here" : null;
     }
 
-    [Fact]
+    [VerifyTest]
     public void Validate_PassingValue_ReportsNothing()
     {
         var collector = new ValidationErrorCollector();
@@ -66,7 +66,7 @@ public class DataAnnotationsSupportTests
         Assert.False(collector.HasErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Validate_FailingValue_ReportsTheAttributesOwnMessageUnderCustom()
     {
         var collector = new ValidationErrorCollector();
@@ -93,7 +93,7 @@ public class DataAnnotationsSupportTests
         Assert.Equal(attribute.FormatErrorMessage("Count"), error.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Validate_MatchesWhatTryValidateObjectSays()
     {
         var model = new Payload { Count = 3 };
@@ -127,7 +127,7 @@ public class DataAnnotationsSupportTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void Validate_ContextRequiringAttribute_ReachesThePassesServices()
     {
         var collector = new ValidationErrorCollector(new Provider());
@@ -147,7 +147,7 @@ public class DataAnnotationsSupportTests
         Assert.False(collector.HasErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Validate_ContextRequiringAttribute_SeesTheBuildTimeDisplayName()
     {
         var collector = new ValidationErrorCollector();
@@ -169,7 +169,7 @@ public class DataAnnotationsSupportTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void IsValid_AgreesWithValidateOnBothKindsOfAttribute()
     {
         var payload = new Payload();
@@ -194,7 +194,7 @@ public class DataAnnotationsSupportTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void Apply_Success_ReportsNothing()
     {
         var collector = new ValidationErrorCollector();
@@ -211,7 +211,7 @@ public class DataAnnotationsSupportTests
         Assert.False(collector.HasErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Apply_MemberNames_AreNamedWithTheSamePolicyAsCompiledLiterals()
     {
         var collector = new ValidationErrorCollector();
@@ -231,7 +231,7 @@ public class DataAnnotationsSupportTests
         Assert.All(errors, error => Assert.Equal(ValidationCodes.Custom, error.Code));
     }
 
-    [Fact]
+    [VerifyTest]
     public void Apply_NoMemberNames_LandsOnTheDeclaringField()
     {
         var collector = new ValidationErrorCollector();
@@ -247,7 +247,7 @@ public class DataAnnotationsSupportTests
         Assert.Equal("count", Assert.Single(collector.ToResult().Errors).Field);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Apply_TypeLevelWithNoMembers_ReportsAgainstTheObjectItself()
     {
         var collector = new ValidationErrorCollector();
@@ -263,7 +263,7 @@ public class DataAnnotationsSupportTests
         Assert.Equal(string.Empty, Assert.Single(collector.ToResult().Errors).Field);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Apply_NullMessage_ComposesAFallbackRatherThanAnEmptyError()
     {
         var collector = new ValidationErrorCollector();
@@ -293,7 +293,7 @@ public class DataAnnotationsSupportTests
         }
     }
 
-    [Fact]
+    [VerifyTest]
     public void ValidateObject_MapsEveryYieldedResult()
     {
         var collector = new ValidationErrorCollector();
@@ -313,7 +313,7 @@ public class DataAnnotationsSupportTests
         Assert.Equal("start is after end", error.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ValidateObject_CleanObject_ReportsNothing()
     {
         var collector = new ValidationErrorCollector();
@@ -328,7 +328,7 @@ public class DataAnnotationsSupportTests
         Assert.False(collector.HasErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void CreateContext_CarriesMemberDisplayAndServices()
     {
         var services = new Provider();

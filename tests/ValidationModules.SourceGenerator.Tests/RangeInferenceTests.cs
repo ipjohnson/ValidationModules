@@ -17,7 +17,7 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// shape through the pair: the plain overload wins for non-nullable members, the nullable
 /// overload for nullable members, and no shape is ambiguous.
 /// </remarks>
-public class RangeInferenceTests
+public partial class RangeInferenceTests
 {
     private static string Rules(string body) =>
         $$"""
@@ -41,18 +41,18 @@ public class RangeInferenceTests
             }
             """;
 
-    [Theory]
-    [InlineData("rules.Range(x.Latitude, -90, 90);")]
-    [InlineData("rules.Range(x.Latitude, -90.0, 90.0);")]
-    [InlineData("rules.Range(x.Ratio, 0, 1);")]
-    [InlineData("rules.Range(x.Age, 0, 30);")]
-    [InlineData("rules.Range(x.BatteryKwh, 10, 300);")]
-    [InlineData("rules.Range(x.BatteryKwh, 10m, 300m);")]
-    [InlineData("rules.RangeAtLeast(x.Latitude, -90);")]
-    [InlineData("rules.RangeAtMost(x.Latitude, 90);")]
-    [InlineData("rules.RangeAtLeast(x.BatteryKwh, 10);")]
-    [InlineData("rules.RangeAtMost(x.BatteryKwh, 300);")]
-    [InlineData("rules.Range(x.Start, new DateOnly(2020, 1, 1), new DateOnly(2030, 1, 1));")]
+    [VerifyTest]
+    [Row("rules.Range(x.Latitude, -90, 90);")]
+    [Row("rules.Range(x.Latitude, -90.0, 90.0);")]
+    [Row("rules.Range(x.Ratio, 0, 1);")]
+    [Row("rules.Range(x.Age, 0, 30);")]
+    [Row("rules.Range(x.BatteryKwh, 10, 300);")]
+    [Row("rules.Range(x.BatteryKwh, 10m, 300m);")]
+    [Row("rules.RangeAtLeast(x.Latitude, -90);")]
+    [Row("rules.RangeAtMost(x.Latitude, 90);")]
+    [Row("rules.RangeAtLeast(x.BatteryKwh, 10);")]
+    [Row("rules.RangeAtMost(x.BatteryKwh, 300);")]
+    [Row("rules.Range(x.Start, new DateOnly(2020, 1, 1), new DateOnly(2030, 1, 1));")]
     public void EveryCallShape_BindsAndTranscribesClean(string statement)
     {
         var result = GeneratorHarness.Run(Rules($"        {statement}"));
@@ -65,15 +65,15 @@ public class RangeInferenceTests
     /// <c>For</c> anchors a chain on the member's own type, so the chained range methods pair the
     /// same way: a non-nullable receiver beside the nullable one.
     /// </summary>
-    [Theory]
-    [InlineData("rules.For(x.Latitude).Range(-90, 90);", "x.Latitude < -90 || x.Latitude > 90")]
-    [InlineData("rules.For(x.Age).RangeAtLeast(0);", "x.Age < 0")]
-    [InlineData("rules.For(x.Ratio).RangeAtMost(1);", "x.Ratio > 1")]
-    [InlineData(
+    [VerifyTest]
+    [Row("rules.For(x.Latitude).Range(-90, 90);", "x.Latitude < -90 || x.Latitude > 90")]
+    [Row("rules.For(x.Age).RangeAtLeast(0);", "x.Age < 0")]
+    [Row("rules.For(x.Ratio).RangeAtMost(1);", "x.Ratio > 1")]
+    [Row(
         "rules.For(x.Start).Range(new DateOnly(2020, 1, 1), new DateOnly(2030, 1, 1));",
         "x.Start < new"
     )]
-    [InlineData("rules.For(x.BatteryKwh).Range(10, 300);", "x.BatteryKwh.Value < 10")]
+    [Row("rules.For(x.BatteryKwh).Range(10, 300);", "x.BatteryKwh.Value < 10")]
     public void AChainForStarts_TakesTheRangeMethods(string statement, string expected)
     {
         var result = GeneratorHarness.Run(Rules($"        {statement}"));
@@ -88,8 +88,10 @@ public class RangeInferenceTests
     /// before is the same type. Compiled at C# 12, which has no <c>OverloadResolutionPriority</c>
     /// to settle an ambiguity, so every chain here has to resolve on its own.
     /// </summary>
-    [Fact]
-    public void ForAnchors_KeepTheirTypes_AndEveryChainResolves_OnCSharp12()
+    [VerifyTest]
+    public void ForAnchors_KeepTheirTypes_AndEveryChainResolves_OnCSharp12(
+        CancellationToken cancellationToken
+    )
     {
         var tree = CSharpSyntaxTree.ParseText(
             """
@@ -136,7 +138,7 @@ public class RangeInferenceTests
             }
             """,
             new CSharpParseOptions(LanguageVersion.CSharp12),
-            cancellationToken: TestContext.Current.CancellationToken
+            cancellationToken: cancellationToken
         );
 
         var compilation = CSharpCompilation.Create(
@@ -151,12 +153,12 @@ public class RangeInferenceTests
 
         Assert.Empty(
             compilation
-                .GetDiagnostics(TestContext.Current.CancellationToken)
+                .GetDiagnostics(cancellationToken)
                 .Where(d => d.Severity == DiagnosticSeverity.Error)
         );
 
         var model = compilation.GetSemanticModel(tree);
-        var calls = tree.GetRoot(TestContext.Current.CancellationToken)
+        var calls = tree.GetRoot(cancellationToken)
             .DescendantNodes()
             .OfType<InvocationExpressionSyntax>()
             .Select(call => (IMethodSymbol)model.GetSymbolInfo(call).Symbol!)
@@ -200,7 +202,7 @@ public class RangeInferenceTests
     /// The shape the rc1014 trial hit: a non-nullable double with raw int bounds. The plain
     /// overload lets the member's type into inference, and the literals convert to it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void NonNullableMember_RawIntBounds_InferFromTheMember()
     {
         var result = GeneratorHarness.Run(Rules("        rules.Range(x.Latitude, -90, 90);"));
@@ -218,7 +220,7 @@ public class RangeInferenceTests
     /// Through the plain overload it now binds, so VM3104 can say the one true fix and the
     /// reader compiles the rule against the member itself.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ValueUnwrap_WithRawBounds_NowBindsAndIsCorrected()
     {
         var result = GeneratorHarness.Run(
@@ -241,7 +243,7 @@ public class RangeInferenceTests
     /// instead. The bare spelling binds through it, typed spellings never reach it, and VM3101
     /// is the only error on the line - no CS0452 about the wrong overload, no VM3001.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void RequireOnANonNullableValueType_Bare_IsVM3101Alone()
     {
         var result = GeneratorHarness.Run(Rules("        rules.Require(x.Age);"));

@@ -7,9 +7,9 @@ namespace SutProject.Tests;
 /// <summary>
 /// Sub-object validation: how a nested failure is pathed, and the two shapes that used not to work.
 /// </summary>
-public class NestingTests
+public partial class NestingTests
 {
-    [Fact]
+    [VerifyTest]
     public void Dictionary_IsPathedByKeyRatherThanPosition()
     {
         // This used to emit a call to a KeyValuePairValidator that does not exist, because every
@@ -29,7 +29,7 @@ public class NestingTests
         Assert.Equal("items[sku-2].sku", Assert.Single(result.Errors).Field);
     }
 
-    [Fact]
+    [VerifyTest]
     public void SelfReferentialType_ValidatesDownTheWholeTree()
     {
         var node = new Node
@@ -43,7 +43,7 @@ public class NestingTests
         Assert.Equal("child.child.label", Assert.Single(result.Errors).Field);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TwoLevelsDeep_ReportsEverySegment()
     {
         var basket = TwoLineBasket(secondLineSku: null);
@@ -53,7 +53,7 @@ public class NestingTests
         Assert.Equal("order.lines[1].sku", Assert.Single(result.Errors).Field);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ThreeLevelsDeep_ElidesTheMiddleAndTakesItsIndexWithIt()
     {
         // The documented cost of compact paths, pinned in executable form so it is a deliberate
@@ -67,7 +67,7 @@ public class NestingTests
         Assert.Equal("order...shipTo.postalCode", Assert.Single(result.Errors).Field);
     }
 
-    [Fact]
+    [VerifyTest]
     public void CyclicGraph_ThrowsRatherThanOverflowingTheStack()
     {
         // A StackOverflowException cannot be caught and takes the process down with it, so the depth
@@ -83,7 +83,7 @@ public class NestingTests
         Assert.Contains("cycle", exception.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void CyclicGraph_IsValid_ThrowsRatherThanAbortingTheProcess()
     {
         // The guard lives in the collector, which IsValid does not go through: a generated IsValid
@@ -100,7 +100,7 @@ public class NestingTests
         Assert.Contains("cycle", exception.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void NestedObject_DoesNotRecurseIntoAMissingValue()
     {
         var result = new NodeValidator().Validate(new Node { Label = "a" });

@@ -20,7 +20,7 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// that does not build. Accept intended changes with <c>UPDATE_SNAPSHOTS=1</c> and read the diff.
 /// </para>
 /// </remarks>
-public class ValidatorEmitterGoldenTests
+public partial class ValidatorEmitterGoldenTests
 {
     private static string Emit(string source, params (string Key, string Value)[] properties)
     {
@@ -36,7 +36,7 @@ public class ValidatorEmitterGoldenTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ConstraintInterfaceAttributes_HoistAndInvokeTheInstance()
     {
         // The instance shape of a custom constraint, every binding it can need: both members
@@ -96,7 +96,7 @@ public class ValidatorEmitterGoldenTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void FlatModel_EveryConstraintKind()
     {
         Snapshot.Match(
@@ -148,7 +148,7 @@ public class ValidatorEmitterGoldenTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void NestedObject_PushesAndDelegatesToTheElementValidator()
     {
         Snapshot.Match(
@@ -175,7 +175,7 @@ public class ValidatorEmitterGoldenTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void Collection_WalksByIndexRatherThanEnumerator()
     {
         // The shape TypeFacts.IsIndexable exists to produce: a for loop over an indexer, because
@@ -203,7 +203,7 @@ public class ValidatorEmitterGoldenTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void EnumerableOnlyCollection_FallsBackToForeach()
     {
         Snapshot.Match(
@@ -228,7 +228,7 @@ public class ValidatorEmitterGoldenTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void Dictionary_ValidatesValuesAndKeysThePath()
     {
         // Checked before the collection reading, because every dictionary is also an
@@ -256,7 +256,7 @@ public class ValidatorEmitterGoldenTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ReferencedPattern_CallsTheProvidedRegexMember()
     {
         // Declared as an ordinary static member rather than with [GeneratedRegex]: the harness runs
@@ -286,7 +286,7 @@ public class ValidatorEmitterGoldenTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void NullableAndValueTypes_GuardBeforeReading()
     {
         Snapshot.Match(
@@ -312,7 +312,7 @@ public class ValidatorEmitterGoldenTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void DataAnnotationsModel_ProducesTheSameShapeAsNativeConstraints()
     {
         // Two vocabularies, one IR, one emitter — so a rule's origin stops mattering the moment it
@@ -344,7 +344,7 @@ public class ValidatorEmitterGoldenTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void DataAnnotationsFormatValidators_CompileToTheBclChecks()
     {
         // Each format attribute becomes a straight call into ConstraintChecks with the BCL's own
@@ -386,7 +386,7 @@ public class ValidatorEmitterGoldenTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void DataAnnotationsCustomSurfaces_InvokeThroughTheBridge()
     {
         // The three DataAnnotations surfaces that carry user code: a custom attribute constructed
@@ -431,7 +431,7 @@ public class ValidatorEmitterGoldenTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void CustomConstraintAttributes_CompileLikeBuiltIns()
     {
         // The native extensibility shape: the author's attribute, the author's static check,
@@ -471,7 +471,7 @@ public class ValidatorEmitterGoldenTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void FieldNaming_SnakeCase()
     {
         Snapshot.Match(
@@ -494,7 +494,7 @@ public class ValidatorEmitterGoldenTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void FieldNaming_JsonPropertyNameWins()
     {
         Snapshot.Match(
@@ -515,7 +515,7 @@ public class ValidatorEmitterGoldenTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void GlobalNamespaceType_EmitsWithoutANamespaceDeclaration()
     {
         // The validator lives where the type lives, global namespace included. Parking it in a
@@ -534,7 +534,7 @@ public class ValidatorEmitterGoldenTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void RulesClassDescents_PassTheInjectedArraysIntoTheRegion()
     {
         // Nested and Each declared in a body: the validator still grows the injected-validator
@@ -574,7 +574,7 @@ public class ValidatorEmitterGoldenTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void RulesClassPolymorphicDescents_CallTheMethodsTheValidatorWrites()
     {
         // Nested and Each passing a Polymorphism: the region pushes the path and calls a method on
@@ -614,7 +614,7 @@ public class ValidatorEmitterGoldenTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void RulesClassComputation_TranscribesReporterNameofAndAutoWrap()
     {
         // The free half of the surface in one region: a local feeding an Ensure whose message
@@ -660,7 +660,7 @@ public class ValidatorEmitterGoldenTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void RulesClass_TranscribesIntoARegionTheValidatorCalls()
     {
         Snapshot.Match(
@@ -691,7 +691,7 @@ public class ValidatorEmitterGoldenTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void RulesClassNullableValue_GuardsTheMemberAndKeepsItsPath()
     {
         // A nullable-valued rule in both spellings: written against the member, and written with

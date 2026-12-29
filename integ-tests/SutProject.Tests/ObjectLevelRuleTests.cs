@@ -14,9 +14,9 @@ namespace SutProject.Tests;
 /// Compiled by the real generator against the real runtime, so the gate these assert is the one
 /// the emitted <c>ctx.Mark()</c> and <c>HasBlockingErrorsSince</c> implement.
 /// </remarks>
-public class ObjectLevelRuleTests
+public partial class ObjectLevelRuleTests
 {
-    [Fact]
+    [VerifyTest]
     public void ValidatableObject_RunsWhenItsOwnRulesReportOnlyAWarning()
     {
         var appointment = new Appointment();
@@ -39,7 +39,7 @@ public class ObjectLevelRuleTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ValidatableObject_OnANestedObject_RunsDespiteAnErrorOnItsParent()
     {
         var shipment = new Shipment { Destination = new Destination { Street = "1 Main St" } };
@@ -51,7 +51,7 @@ public class ObjectLevelRuleTests
         Assert.Equal("the destination is not served", result.Errors[1].Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ValidatableObject_IsSkippedWhenItsOwnRulesReportAnError()
     {
         var shipment = new Shipment { Reference = "S-1", Destination = new Destination() };
@@ -62,7 +62,7 @@ public class ObjectLevelRuleTests
         Assert.Equal("destination.street", Assert.Single(result.Errors).Field);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ClassLevelAttribute_RunsWhenThePropertyRulesPass_AndMatchesDataAnnotations()
     {
         var stay = new Stay
@@ -87,7 +87,7 @@ public class ObjectLevelRuleTests
         Assert.Equal(error.Message, Assert.Single(results).ErrorMessage);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ClassLevelAttribute_ThatFails_HoldsBackValidatableObject()
     {
         var stay = new Stay
@@ -102,7 +102,7 @@ public class ObjectLevelRuleTests
         Assert.False(stay.ObjectRuleRan);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ClassLevelAttribute_IsSkippedWhenAPropertyRuleFails()
     {
         var stay = new Stay { Start = new DateOnly(2024, 5, 2), End = new DateOnly(2024, 5, 1) };
@@ -114,7 +114,7 @@ public class ObjectLevelRuleTests
         Assert.False(stay.ObjectRuleRan);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ClassLevelAttribute_ThatPasses_LetsValidatableObjectRun()
     {
         var stay = new Stay
@@ -128,7 +128,7 @@ public class ObjectLevelRuleTests
         Assert.True(stay.ObjectRuleRan);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ClassLevelCustomValidation_CallsTheMethodWithTheObject_AsDataAnnotationsDoes()
     {
         var party = new Party();

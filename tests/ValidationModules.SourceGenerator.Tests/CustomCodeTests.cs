@@ -11,7 +11,7 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// and drops it is worse than one that rejects it, because the default code that ships instead is
 /// a plausible value the client will happily match against the wrong branch.
 /// </remarks>
-public class CustomCodeTests
+public partial class CustomCodeTests
 {
     private static string Model(string constraint) =>
         $$"""
@@ -25,7 +25,7 @@ public class CustomCodeTests
             }
             """;
 
-    [Fact]
+    [VerifyTest]
     public void CodeWithMessage_EmitsBoth()
     {
         // The path that already worked, kept as the control.
@@ -37,7 +37,7 @@ public class CustomCodeTests
         Assert.Contains("Give the pet a name.", source.Sources["Sample.PetValidator.g.cs"]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void CodeWithoutMessage_StillEmitsTheCode()
     {
         // Read only inside the Message branch, so setting it alone was discarded in silence - no
@@ -48,10 +48,10 @@ public class CustomCodeTests
         Assert.Contains("\"pet_name_missing\"", source.Sources["Sample.PetValidator.g.cs"]);
     }
 
-    [Theory]
-    [InlineData("""[Required(Code = "c")]""")]
-    [InlineData("""[StringLength(40, Min = 2, Code = "c")]""")]
-    [InlineData("""[Pattern("^[a-z]+$", Code = "c")]""")]
+    [VerifyTest]
+    [Row("""[Required(Code = "c")]""")]
+    [Row("""[StringLength(40, Min = 2, Code = "c")]""")]
+    [Row("""[Pattern("^[a-z]+$", Code = "c")]""")]
     public void CodeWithoutMessage_AcrossKinds_StillEmitsTheCode(string constraint)
     {
         // Each kind reaches the emitter through a different helper, and the code was dropped by all
@@ -61,7 +61,7 @@ public class CustomCodeTests
         Assert.Contains("\"c\"", source.Sources["Sample.PetValidator.g.cs"]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void CodeWithoutMessage_KeepsTheComposedDefaultMessage()
     {
         // The reason this is not a one-line fix: the default text is composed by the runtime helper

@@ -15,7 +15,7 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// themselves instead of referencing ASP.NET Core - only the genuine package declares
 /// <c>Microsoft.AspNetCore.Builder.ValidationModulesEndpointExtensions</c>.
 /// </remarks>
-public class ValidateCallAnalyzerTests
+public partial class ValidateCallAnalyzerTests
 {
     private const string EndpointShape = """
         namespace Microsoft.AspNetCore.Builder {
@@ -65,7 +65,7 @@ public class ValidateCallAnalyzerTests
         namespace Sample;
         """;
 
-    [Fact]
+    [VerifyTest]
     public void ARulelessDeclaredType_IsVM5003()
     {
         var diagnostics = Analyze(
@@ -104,10 +104,10 @@ public class ValidateCallAnalyzerTests
         }
         """;
 
-    [Theory]
-    [InlineData("Ignore")]
-    [InlineData("ignore")]
-    [InlineData(" Ignore ")]
+    [VerifyTest]
+    [Row("Ignore")]
+    [Row("ignore")]
+    [Row(" Ignore ")]
     public void ADataAnnotationsOnlyType_UnderIgnore_IsVM5003(string setting)
     {
         // Under Ignore the generator emits no validator for Product, so the endpoint fails on its
@@ -120,7 +120,7 @@ public class ValidateCallAnalyzerTests
         Assert.Contains("Product", Assert.Single(diagnostics, d => d.Id == "VM5003").GetMessage());
     }
 
-    [Fact]
+    [VerifyTest]
     public void ADataAnnotationsOnlyType_WhenDataAnnotationsCompile_IsSilent()
     {
         var diagnostics = Analyze(Usings + DataAnnotationsOnlyProduct);
@@ -128,7 +128,7 @@ public class ValidateCallAnalyzerTests
         Assert.DoesNotContain(diagnostics, d => d.Id == "VM5003");
     }
 
-    [Fact]
+    [VerifyTest]
     public void ATypeWhoseOnlyAttributeIsDisplay_IsVM5003()
     {
         // [Display] labels a property and produces no check, so the type gets no validator.
@@ -150,7 +150,7 @@ public class ValidateCallAnalyzerTests
         Assert.Single(diagnostics, d => d.Id == "VM5003");
     }
 
-    [Fact]
+    [VerifyTest]
     public void AListOfARulelessDeclaredType_IsVM5003AtTheElement()
     {
         var diagnostics = Analyze(
@@ -170,7 +170,7 @@ public class ValidateCallAnalyzerTests
         Assert.Contains("Coupon", Assert.Single(diagnostics, d => d.Id == "VM5003").GetMessage());
     }
 
-    [Fact]
+    [VerifyTest]
     public void ATypeWhoseOnlyRuleIsAClassLevelValidationAttribute_IsSilent()
     {
         // The generator gives it a validator that runs the attribute, as
@@ -200,7 +200,7 @@ public class ValidateCallAnalyzerTests
         Assert.DoesNotContain(diagnostics, d => d.Id == "VM5003");
     }
 
-    [Fact]
+    [VerifyTest]
     public void AConstrainedType_AndItsListAndArray_AreSilent()
     {
         var diagnostics = Analyze(
@@ -224,7 +224,7 @@ public class ValidateCallAnalyzerTests
         Assert.DoesNotContain(diagnostics, d => d.Id == "VM5003");
     }
 
-    [Fact]
+    [VerifyTest]
     public void ARulesClassTarget_IsSilent()
     {
         // The compilation-wide half: the type carries nothing, and its rules live elsewhere.
@@ -251,7 +251,7 @@ public class ValidateCallAnalyzerTests
         Assert.DoesNotContain(diagnostics, d => d.Id == "VM5003");
     }
 
-    [Fact]
+    [VerifyTest]
     public void AHandWrittenValidatorTarget_IsSilent()
     {
         // A hand-registered IValidatorFor<T> satisfies the startup check, so the analyzer must
@@ -278,7 +278,7 @@ public class ValidateCallAnalyzerTests
         Assert.DoesNotContain(diagnostics, d => d.Id == "VM5003");
     }
 
-    [Fact]
+    [VerifyTest]
     public void ATypeFromAnotherAssembly_IsSilent()
     {
         // The cross-assembly caution VM1501 set: a metadata type may carry a validator generated
@@ -297,7 +297,7 @@ public class ValidateCallAnalyzerTests
         Assert.DoesNotContain(diagnostics, d => d.Id == "VM5003");
     }
 
-    [Fact]
+    [VerifyTest]
     public void AGenerateValidatorMarkedType_IsSilent()
     {
         var diagnostics = Analyze(

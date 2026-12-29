@@ -4,27 +4,27 @@ using Xunit;
 
 namespace ValidationModules.Runtime.Tests;
 
-public class FieldNamerTests
+public partial class FieldNamerTests
 {
-    [Theory]
-    [InlineData("PostalCode", "postalCode")]
-    [InlineData("Name", "name")]
-    [InlineData("URL", "url")]
-    [InlineData("alreadyCamel", "alreadyCamel")]
-    [InlineData("", "")]
+    [VerifyTest]
+    [Row("PostalCode", "postalCode")]
+    [Row("Name", "name")]
+    [Row("URL", "url")]
+    [Row("alreadyCamel", "alreadyCamel")]
+    [Row("", "")]
     public void CamelCase_ToFieldName(string input, string expected)
     {
         Assert.Equal(expected, CamelCaseFieldNamer.Instance.ToFieldName(input));
     }
 
-    [Theory]
-    [InlineData("SKU", "sku")]
-    [InlineData("ID", "id")]
-    [InlineData("IPAddress", "ipAddress")]
-    [InlineData("HTTPStatus", "httpStatus")]
-    [InlineData("A", "a")]
-    [InlineData("AB", "ab")]
-    [InlineData("ABc", "aBc")]
+    [VerifyTest]
+    [Row("SKU", "sku")]
+    [Row("ID", "id")]
+    [Row("IPAddress", "ipAddress")]
+    [Row("HTTPStatus", "httpStatus")]
+    [Row("A", "a")]
+    [Row("AB", "ab")]
+    [Row("ABc", "aBc")]
     public void CamelCase_LeadingAcronym_LowercasesTheWholeRun(string input, string expected)
     {
         // Lowercasing [0] alone returned "sKU" for a property named SKU, so the error key named a
@@ -33,16 +33,16 @@ public class FieldNamerTests
         Assert.Equal(expected, CamelCaseFieldNamer.Instance.ToFieldName(input));
     }
 
-    [Theory]
-    [InlineData("PostalCode")]
-    [InlineData("Name")]
-    [InlineData("URL")]
-    [InlineData("SKU")]
-    [InlineData("ID")]
-    [InlineData("IPAddress")]
-    [InlineData("HTTPStatus")]
-    [InlineData("alreadyCamel")]
-    [InlineData("")]
+    [VerifyTest]
+    [Row("PostalCode")]
+    [Row("Name")]
+    [Row("URL")]
+    [Row("SKU")]
+    [Row("ID")]
+    [Row("IPAddress")]
+    [Row("HTTPStatus")]
+    [Row("alreadyCamel")]
+    [Row("")]
     public void CamelCase_MatchesTheSerializer(string input)
     {
         // The contract this namer exists for: the XML doc says it produces what a JSON API puts on
@@ -54,37 +54,37 @@ public class FieldNamerTests
         );
     }
 
-    [Theory]
-    [InlineData("PostalCode", "postal_code")]
-    [InlineData("Name", "name")]
-    [InlineData("HTTPStatus", "http_status")]
-    [InlineData("ID", "id")]
-    [InlineData("PostalCodeID", "postal_code_id")]
-    [InlineData("", "")]
+    [VerifyTest]
+    [Row("PostalCode", "postal_code")]
+    [Row("Name", "name")]
+    [Row("HTTPStatus", "http_status")]
+    [Row("ID", "id")]
+    [Row("PostalCodeID", "postal_code_id")]
+    [Row("", "")]
     public void SnakeCase_ToFieldName(string input, string expected)
     {
         Assert.Equal(expected, SnakeCaseFieldNamer.Instance.ToFieldName(input));
     }
 
-    [Fact]
+    [VerifyTest]
     public void PascalCase_ToFieldName_IsIdentity()
     {
         Assert.Equal("PostalCode", PascalCaseFieldNamer.Instance.ToFieldName("PostalCode"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void Combine_AtTheRoot_HasNoLeadingSeparator()
     {
         Assert.Equal("home", CamelCaseFieldNamer.Instance.Combine("", "home"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void Combine_NestedPath_IsDotted()
     {
         Assert.Equal("home.postalCode", CamelCaseFieldNamer.Instance.Combine("home", "postalCode"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void CombineIndex_MatchesWhatTheContextProduces()
     {
         // The adapter and the generated engine have to agree on this exactly, or the same field

@@ -16,9 +16,10 @@ namespace OptionsDemo.Tests;
 /// The lesson of the ASP.NET Core wave applied to the options wave: the root cause of that gap
 /// was that no web app existed in the repository, so this host exists in it.
 /// </remarks>
-public class OptionsStartupTests
+public partial class OptionsStartupTests
 {
-    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+    private static CancellationToken Ct =>
+        TestContext.Current?.CancellationToken ?? CancellationToken.None;
 
     private static IHost Host(string settingsFile, bool registerValidators = true)
     {
@@ -42,7 +43,7 @@ public class OptionsStartupTests
         return builder.Build();
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task BadConfiguration_RefusesTheHost_NamingFieldCodeAndMessage()
     {
         using var host = Host("appsettings.bad.json");
@@ -53,7 +54,7 @@ public class OptionsStartupTests
         Assert.Contains("maxBatchSize [range]", error.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task GoodConfiguration_StartsAndBinds()
     {
         using var host = Host("appsettings.good.json");
@@ -68,7 +69,7 @@ public class OptionsStartupTests
         await host.StopAsync(Ct);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task NoRegisteredValidator_FailsRatherThanValidatingNothing()
     {
         // Asking for validated options and consulting nothing would be a silent no-op - the

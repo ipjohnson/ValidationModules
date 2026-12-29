@@ -11,7 +11,7 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// line styles every generator's output. The readings must match, which is why the accepted
 /// values and the silent fallback are pinned here rather than left to prose.
 /// </remarks>
-public class GeneratedCodeStyleTests
+public partial class GeneratedCodeStyleTests
 {
     private const string Source = """
         using ValidationModules.Constraints;
@@ -35,17 +35,17 @@ public class GeneratedCodeStyleTests
         return result.Sources["Sample.PetValidator.g.cs"];
     }
 
-    [Fact]
+    [VerifyTest]
     public void Default_IsAllman()
     {
         Assert.Contains($"{Declaration}\n{{", Validator());
     }
 
-    [Theory]
-    [InlineData("KAndR")]
-    [InlineData("kandr")]
-    [InlineData("K&R")]
-    [InlineData(" k&r ")]
+    [VerifyTest]
+    [Row("KAndR")]
+    [Row("kandr")]
+    [Row("K&R")]
+    [Row(" k&r ")]
     public void KAndR_PutsTheBraceOnTheDeclarationLine(string value)
     {
         Assert.Contains($"{Declaration} {{", Validator(("GeneratedCodeStyle", value)));
@@ -55,7 +55,7 @@ public class GeneratedCodeStyleTests
     /// Falling back rather than diagnosing matches DependencyModules' reading of the shared
     /// property, and the value only moves braces - a typo cannot change what the code does.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void UnknownValue_FallsBackToAllman()
     {
         Assert.Contains($"{Declaration}\n{{", Validator(("GeneratedCodeStyle", "Whitesmiths")));
@@ -64,7 +64,7 @@ public class GeneratedCodeStyleTests
     /// <summary>
     /// One property styles every file the generator writes, not just the validators.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheRegistrationAndTheValidator_AgreeOnTheStyle()
     {
         var result = GeneratorHarness.Run(Source, ("GeneratedCodeStyle", "KAndR"));
@@ -88,12 +88,12 @@ public class GeneratedCodeStyleTests
     /// A language pack's entries initializer used to be fixed text with its braces on their own
     /// lines, whatever the style said.
     /// </summary>
-    [Theory]
-    [InlineData(
+    [VerifyTest]
+    [Row(
         "Allman",
         "[]\n        {\n            new(\"required\", \"{field} est obligatoire.\"),\n        };\n"
     )]
-    [InlineData(
+    [Row(
         "KAndR",
         "[] {\n            new(\"required\", \"{field} est obligatoire.\"),\n        };\n"
     )]
@@ -149,9 +149,9 @@ public class GeneratedCodeStyleTests
     /// A rules class's region used to be written as lines of text with their own braces, so its
     /// blocks were K&amp;R whatever the style said.
     /// </summary>
-    [Theory]
-    [InlineData(null, AllmanRegion)]
-    [InlineData("KAndR", KAndRRegion)]
+    [VerifyTest]
+    [Row(null, AllmanRegion)]
+    [Row("KAndR", KAndRRegion)]
     public void TheRegion_FollowsTheStyle(string? style, string layout)
     {
         var result = style is null
@@ -242,13 +242,13 @@ public class GeneratedCodeStyleTests
         return result.Sources["Sample.PetRules_Rules.g.cs"];
     }
 
-    [Fact]
+    [VerifyTest]
     public void EveryTranscribedForm_IsAllmanByDefault()
     {
         Snapshot.Match(EveryFormRegion());
     }
 
-    [Fact]
+    [VerifyTest]
     public void EveryTranscribedForm_FollowsKAndR()
     {
         Snapshot.Match(EveryFormRegion(("GeneratedCodeStyle", "KAndR")));
@@ -258,7 +258,7 @@ public class GeneratedCodeStyleTests
     /// A line break inside a verbatim string is part of its value, so no indent is written after
     /// it. A transcribed declaration used to have one written there.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ALineBreakInsideAString_GetsNoIndent()
     {
         var result = GeneratorHarness.Run(
@@ -279,7 +279,7 @@ public class GeneratedCodeStyleTests
     /// A local function is split into a block and its statements, except one holding a directive,
     /// whose <c>#if</c> and <c>#endif</c> can sit on tokens that land in different statements.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ALocalFunctionHoldingADirective_IsCopiedWhole()
     {
         var result = GeneratorHarness.Run(

@@ -11,7 +11,7 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// static state, so evaluating it once per pass and once per guarded constraint are different
 /// answers, and once per pass is what the described engine also owes.
 /// </remarks>
-public class AttributeConditionTests
+public partial class AttributeConditionTests
 {
     private static string Emit(string members, string extra = "") =>
         Body(
@@ -42,7 +42,7 @@ public class AttributeConditionTests
 
     // -- the three accepted shapes -----------------------------------------------------------
 
-    [Fact]
+    [VerifyTest]
     public void BoolProperty_IsReadDirectly()
     {
         var body = Emit(
@@ -61,7 +61,7 @@ public class AttributeConditionTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ParameterlessBoolMethod_IsCalledOnTheValue()
     {
         var body = Emit(
@@ -81,7 +81,7 @@ public class AttributeConditionTests
     /// and nothing else - there is no <c>WhenType</c>, so shared logic is reached by a one-line
     /// forwarder on the model rather than by naming another class.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void StaticBoolMethodTakingTheModel_IsCalledWithTheValue()
     {
         var body = Emit(
@@ -98,7 +98,7 @@ public class AttributeConditionTests
         Assert.Contains("var c0 = global::Sample.Claim.IsAuto(value);", body);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Unless_BakesTheNegationIntoTheCondition()
     {
         var body = Emit(
@@ -119,7 +119,7 @@ public class AttributeConditionTests
     /// One local per distinct condition, however many constraints name it. This is what makes
     /// "evaluated once per pass" true rather than merely intended.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void OneConditionUsedTwice_IsHoistedOnce()
     {
         var body = Emit(
@@ -140,7 +140,7 @@ public class AttributeConditionTests
         Assert.DoesNotContain("var c1 =", validate);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TwoDistinctConditions_EachGetTheirOwnLocal()
     {
         var body = Emit(
@@ -170,7 +170,7 @@ public class AttributeConditionTests
     /// than through attributes, so the skip itself is exercised where that surface is tested; what
     /// is checkable from here is that the two scopes are genuinely separate.
     /// </remarks>
-    [Fact]
+    [VerifyTest]
     public void ConditionsAreScopedPerMethodBody()
     {
         var body = Emit(
@@ -196,7 +196,7 @@ public class AttributeConditionTests
     /// false, nothing is recorded, and nothing on the field is suppressed - which falls out of the
     /// condition being part of the test rather than needing a case of its own.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void GuardedRequired_FoldsItsConditionIntoTheSuppressionLocal()
     {
         var body = Emit(
@@ -218,7 +218,7 @@ public class AttributeConditionTests
     /// <summary>
     /// A condition on one constraint of a field does not leak onto the others.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void UnconditionalConstraintsOnAGuardedField_StayUnconditional()
     {
         var body = Emit(
@@ -244,7 +244,7 @@ public class AttributeConditionTests
     /// <c>[ValidateNested]</c> inherits <c>When</c> from the constraint base, which is the
     /// discriminated-union case: the block a discriminator says to ignore reports nothing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ValidateNested_CanBeGuarded()
     {
         var result = GeneratorHarness.Run(
@@ -275,7 +275,7 @@ public class AttributeConditionTests
 
     // -- diagnostics --------------------------------------------------------------------------
 
-    [Fact]
+    [VerifyTest]
     public void ConditionNamingAMemberThatDoesNotExist_IsVM1401()
     {
         var result = GeneratorHarness.Run(
@@ -294,11 +294,11 @@ public class AttributeConditionTests
         Assert.Contains(result.Diagnostics, d => d.Id == "VM1401");
     }
 
-    [Theory]
-    [InlineData("public int IsAuto { get; init; }")]
-    [InlineData("public string? IsAuto { get; init; }")]
-    [InlineData("public bool IsAuto(int x) => true;")]
-    [InlineData("public static bool IsAuto(int x) => true;")]
+    [VerifyTest]
+    [Row("public int IsAuto { get; init; }")]
+    [Row("public string? IsAuto { get; init; }")]
+    [Row("public bool IsAuto(int x) => true;")]
+    [Row("public static bool IsAuto(int x) => true;")]
     public void ConditionNamingSomethingThatIsNotAPredicate_IsVM1402(string member)
     {
         var result = GeneratorHarness.Run(
@@ -319,7 +319,7 @@ public class AttributeConditionTests
         Assert.Contains(result.Diagnostics, d => d.Id == "VM1402");
     }
 
-    [Fact]
+    [VerifyTest]
     public void ConstraintSettingBothWhenAndUnless_IsVM1403()
     {
         var result = GeneratorHarness.Run(
@@ -346,10 +346,10 @@ public class AttributeConditionTests
     /// every attribute: [DeniedValues] reads as a negated AllowedValues, and [ValidateNested] is not
     /// a constraint at all.
     /// </summary>
-    [Theory]
-    [InlineData("Required", "", "string?")]
-    [InlineData("DeniedValues", "\"none\", ", "string?")]
-    [InlineData("ValidateNested", "", "Address?")]
+    [VerifyTest]
+    [Row("Required", "", "string?")]
+    [Row("DeniedValues", "\"none\", ", "string?")]
+    [Row("ValidateNested", "", "Address?")]
     public void VM1403_NamesTheAttributeThatWasWritten(
         string attribute,
         string arguments,
@@ -386,7 +386,7 @@ public class AttributeConditionTests
     /// reach the constraints themselves have, and the reason resolution runs against the type being
     /// validated rather than the one that declared the constraint.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ConditionDeclaredOnABaseType_ResolvesFromTheDerivedType()
     {
         var result = GeneratorHarness.Run(

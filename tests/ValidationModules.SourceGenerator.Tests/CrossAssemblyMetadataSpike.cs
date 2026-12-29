@@ -22,7 +22,7 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// asking for it.
 /// </para>
 /// </remarks>
-public class CrossAssemblyMetadataSpike
+public partial class CrossAssemblyMetadataSpike
 {
     private const string BaseAssembly = """
         using ValidationModules.Constraints;
@@ -85,7 +85,7 @@ public class CrossAssemblyMetadataSpike
             ?? throw new InvalidOperationException($"'{metadataName}' did not resolve.");
     }
 
-    [Fact]
+    [VerifyTest]
     public void ConstraintAttributesOnAMetadataBaseType_AreVisibleToTheDerivedType()
     {
         var derived = Lookup("Consumer.CreateOrder");
@@ -113,7 +113,7 @@ public class CrossAssemblyMetadataSpike
     /// not read back at all. Its maximum is a constructor argument and its minimum a named one, so
     /// both kinds are checked.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AttributeArgumentsSurviveTheMetadataRoundTrip()
     {
         var baseType = Lookup("Consumer.CreateOrder").BaseType!;
@@ -137,7 +137,7 @@ public class CrossAssemblyMetadataSpike
     /// The interface half of the same question. The constraint is declared on the interface in
     /// metadata; the implementing property in source carries none of its own.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ConstraintAttributesOnAMetadataInterface_ResolveToTheImplementingMember()
     {
         var document = Lookup("Consumer.Document");

@@ -7,7 +7,7 @@ namespace SutProject.Tests;
 /// <summary>
 /// Polymorphic descent against really-compiled generated code.
 /// </summary>
-public class PolymorphicDescentTests
+public partial class PolymorphicDescentTests
 {
     private static readonly CheckoutValidator Dispatching = new();
     private static readonly DeclaredOnlyCheckoutValidator Declared = new();
@@ -16,7 +16,7 @@ public class PolymorphicDescentTests
     /// The probe that found the defect: a card with a short PAN, reached through a property typed
     /// as the base. This used to report nothing at all.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void SubtypeRules_RunUnderCompileTimeDispatch()
     {
         var checkout = new Checkout
@@ -34,7 +34,7 @@ public class PolymorphicDescentTests
     /// The same value under <c>DeclaredOnly</c>, which is today's behaviour chosen deliberately
     /// rather than fallen into.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void SubtypeRules_DoNotRunUnderDeclaredOnly()
     {
         var checkout = new DeclaredOnlyCheckout
@@ -49,7 +49,7 @@ public class PolymorphicDescentTests
     /// The base's own constraints still apply to a subtype, because the subtype's validator
     /// inherits them - which is also why the declared-type validator must not run as well.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void BaseConstraints_ApplyToASubtypeAndAreReportedOnce()
     {
         var checkout = new Checkout
@@ -66,7 +66,7 @@ public class PolymorphicDescentTests
     /// <summary>
     /// Two levels down, which is the arm that a wrongly ordered switch would never reach.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheMostDerivedArmWins()
     {
         var checkout = new Checkout
@@ -85,7 +85,7 @@ public class PolymorphicDescentTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ASiblingSubtypeDispatchesToItsOwnValidator()
     {
         var checkout = new Checkout
@@ -96,7 +96,7 @@ public class PolymorphicDescentTests
         Assert.Equal("payment.iban", Assert.Single(Dispatching.Validate(checkout).Errors).Field);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AValidSubtypeValueReportsNothing()
     {
         var checkout = new Checkout
@@ -113,7 +113,7 @@ public class PolymorphicDescentTests
         Assert.True(Dispatching.IsValid(checkout));
     }
 
-    [Fact]
+    [VerifyTest]
     public void IsValid_AgreesWithValidateOnADispatchedDescent()
     {
         var checkout = new Checkout
@@ -124,7 +124,7 @@ public class PolymorphicDescentTests
         Assert.False(Dispatching.IsValid(checkout));
     }
 
-    [Fact]
+    [VerifyTest]
     public void CollectionElements_DispatchIndividually()
     {
         var basket = new Basketful

@@ -8,9 +8,9 @@ namespace SutProject.Tests;
 /// <c>[StringLength(Min = 12)]</c> by name, and <c>[ItemCount(max: 2)]</c>. Each emits exactly the
 /// one comparison it names.
 /// </summary>
-public class SingleBoundConstructorTests
+public partial class SingleBoundConstructorTests
 {
-    [Fact]
+    [VerifyTest]
     public void MinOnly_TooShort_FailsWithTheAtLeastShape()
     {
         var result = new PassphraseValidator().Validate(new Passphrase { Value = "short" });
@@ -22,7 +22,7 @@ public class SingleBoundConstructorTests
         Assert.Contains("at least 12", error.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void MinOnly_HasNoUpperBoundToTripOver()
     {
         // The omitted bound must be genuinely absent, not int.MaxValue leaking into a message.
@@ -33,7 +33,7 @@ public class SingleBoundConstructorTests
         Assert.True(result.IsValid);
     }
 
-    [Fact]
+    [VerifyTest]
     public void PositionalStringLength_IsAMaximum_SoAShortValuePasses()
     {
         // [StringLength(20)] read as a minimum rejected this, where DataAnnotations accepts it.
@@ -42,7 +42,7 @@ public class SingleBoundConstructorTests
         Assert.True(result.IsValid);
     }
 
-    [Fact]
+    [VerifyTest]
     public void PositionalStringLength_TooLong_FailsWithTheAtMostShape()
     {
         var result = new PassphraseValidator().Validate(
@@ -56,7 +56,7 @@ public class SingleBoundConstructorTests
         Assert.Contains("at most 20", error.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void MaxOnly_TooMany_FailsWithTheAtMostShape()
     {
         var result = new PassphraseValidator().Validate(

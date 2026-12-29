@@ -19,7 +19,7 @@ namespace ValidationModules.AspNetCore.Tests;
 /// <c>integ-tests/ApiDemo</c> covers them over real HTTP. These pin the decisions each one makes on
 /// its own: which exceptions it claims, what status it leaves behind, and what it declines.
 /// </remarks>
-public class ExceptionHandlerTests
+public partial class ExceptionHandlerTests
 {
     private static DefaultHttpContext Context()
     {
@@ -52,7 +52,7 @@ public class ExceptionHandlerTests
 
     // -- ValidationExceptionHandler -----------------------------------------------------------
 
-    [Fact]
+    [VerifyTest]
     public async Task ValidationException_IsAnsweredAsProblemDetails()
     {
         var handler = new ValidationExceptionHandler(
@@ -78,7 +78,7 @@ public class ExceptionHandlerTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AnythingElse_IsDeclined()
     {
         // Declining is what lets the application's own handler answer. Claiming every exception
@@ -98,7 +98,7 @@ public class ExceptionHandlerTests
         Assert.Empty(BodyOf(context));
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task TheConfiguredStatusCode_IsUsed()
     {
         var options = Options.Create(
@@ -118,7 +118,7 @@ public class ExceptionHandlerTests
 
     // -- BadRequestStatusHandler --------------------------------------------------------------
 
-    [Fact]
+    [VerifyTest]
     public async Task ABadRequest_KeepsTheStatusItAlreadyCarried()
     {
         // The middleware sets 500 before any handler runs and never reads the exception's own
@@ -150,10 +150,10 @@ public class ExceptionHandlerTests
 #endif
     }
 
-    [Theory]
-    [InlineData(StatusCodes.Status413PayloadTooLarge)]
-    [InlineData(StatusCodes.Status415UnsupportedMediaType)]
-    [InlineData(StatusCodes.Status431RequestHeaderFieldsTooLarge)]
+    [VerifyTest]
+    [Row(StatusCodes.Status413PayloadTooLarge)]
+    [Row(StatusCodes.Status415UnsupportedMediaType)]
+    [Row(StatusCodes.Status431RequestHeaderFieldsTooLarge)]
     public async Task EveryStatusABadRequestCarries_Survives(int statusCode)
     {
         var context = Context();
@@ -169,7 +169,7 @@ public class ExceptionHandlerTests
         Assert.Equal(statusCode, context.Response.StatusCode);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AnExceptionThatIsNotABadRequest_IsDeclinedAndChangesNothing()
     {
         var context = Context();
@@ -188,7 +188,7 @@ public class ExceptionHandlerTests
 
     // -- ValidationProblemOptions.WithFormatterFrom -------------------------------------------
 
-    [Fact]
+    [VerifyTest]
     public void AFormatterOnTheOptions_WinsOverOneInTheContainer()
     {
         // The explicit one was configured for this boundary; a registered formatter is the default
@@ -204,7 +204,7 @@ public class ExceptionHandlerTests
         Assert.Same(mine, options.WithFormatterFrom(services).MessageFormatter);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AFormatterInTheContainer_IsPickedUpWithoutLosingTheOtherOptions()
     {
         var registered = new ValidationMessageMap();
@@ -233,7 +233,7 @@ public class ExceptionHandlerTests
         Assert.True(resolved.IncludeNonErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void NoFormatterAnywhere_LeavesTheOptionsAlone()
     {
         var options = new ValidationProblemOptions();

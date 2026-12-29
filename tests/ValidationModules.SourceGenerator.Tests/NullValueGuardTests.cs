@@ -6,9 +6,9 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// The straight-line <c>IsValid</c> is the one public entry point that reaches generated code
 /// without a runtime method rejecting a null value first, so it rejects one itself.
 /// </summary>
-public class NullValueGuardTests
+public partial class NullValueGuardTests
 {
-    [Fact]
+    [VerifyTest]
     public void AClassModel_RejectsANullValueInIsValid()
     {
         var result = GeneratorHarness.Run(
@@ -34,7 +34,7 @@ public class NullValueGuardTests
     /// A struct cannot be null, <c>value is null</c> does not compile against one, and
     /// <c>ThrowIfNull</c> would box it on every call.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AStructModel_HasNoGuard()
     {
         var result = GeneratorHarness.Run(

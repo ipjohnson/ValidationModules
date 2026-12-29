@@ -11,12 +11,12 @@ namespace ValidationModules.Runtime.Tests;
 /// <c>RuleAction&lt;T&gt;</c> signature has no other, which is why checks needing services currently
 /// get hoisted into static helpers away from their declarations.
 /// </remarks>
-public class CollectorServicesTests
+public partial class CollectorServicesTests
 {
     private static ServiceProvider Provider() =>
         new ServiceCollection().AddSingleton("injected").BuildServiceProvider();
 
-    [Fact]
+    [VerifyTest]
     public void ContextForwardsTheCollectorsServices()
     {
         using var provider = Provider();
@@ -26,7 +26,7 @@ public class CollectorServicesTests
         Assert.Same(provider, context.Services);
     }
 
-    [Fact]
+    [VerifyTest]
     public void WithoutServices_TheContextReportsNone()
     {
         Assert.Null(new ValidationContext(new ValidationErrorCollector()).Services);
@@ -35,7 +35,7 @@ public class CollectorServicesTests
     /// <summary>
     /// A descent carries the services with it, because the context forwards rather than holding.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ServicesSurviveADescent()
     {
         using var provider = Provider();
@@ -50,7 +50,7 @@ public class CollectorServicesTests
     /// belongs to one unit of work and carries that scope's services, so reuse within a scope is the
     /// point. Crossing a scope means a new collector.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ResetKeepsTheServices()
     {
         using var provider = Provider();
@@ -65,7 +65,7 @@ public class CollectorServicesTests
     /// Constructor-only with no setter is what encodes the invariant in the type: re-arming a
     /// pooled collector for a different scope is not expressible.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ServicesHasNoSetter()
     {
         var property = typeof(ValidationErrorCollector).GetProperty(
@@ -76,7 +76,7 @@ public class CollectorServicesTests
         Assert.Null(property!.SetMethod);
     }
 
-    [Fact]
+    [VerifyTest]
     public void PathModeIsUnaffectedByCarryingServices()
     {
         using var provider = Provider();
@@ -90,7 +90,7 @@ public class CollectorServicesTests
     /// <summary>
     /// The motivating case: an applied rule reaching a dependency at its declaration site.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AnAppliedRuleCanReachServicesThroughTheContext()
     {
         using var provider = Provider();

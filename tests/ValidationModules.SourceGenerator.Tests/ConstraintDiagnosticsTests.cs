@@ -14,7 +14,7 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// validated and is not. Both halves are asserted: that the diagnostic fires on the bad pairing,
 /// and that it stays silent on the good one.
 /// </remarks>
-public class ConstraintDiagnosticsTests
+public partial class ConstraintDiagnosticsTests
 {
     private static string Model(string members) =>
         $$"""
@@ -31,13 +31,13 @@ public class ConstraintDiagnosticsTests
 
     // VM1001 — a string constraint on something that is not a string.
 
-    [Theory]
-    [InlineData("[StringLength(10, Min = 1)] public int Age { get; init; }", "[StringLength]")]
-    [InlineData(
+    [VerifyTest]
+    [Row("[StringLength(10, Min = 1)] public int Age { get; init; }", "[StringLength]")]
+    [Row(
         "[StringLength(10, Min = 1)] public List<string> Tags { get; init; } = new();",
         "[StringLength]"
     )]
-    [InlineData("[Pattern(\"^a$\")] public int Age { get; init; }", "[Pattern]")]
+    [Row("[Pattern(\"^a$\")] public int Age { get; init; }", "[Pattern]")]
     public void StringConstraint_OnNonString_IsVM1001(string member, string mentioned)
     {
         var result = GeneratorHarness.Run(Model(member));
@@ -47,7 +47,7 @@ public class ConstraintDiagnosticsTests
         Assert.Contains(mentioned, diagnostic.GetMessage());
     }
 
-    [Fact]
+    [VerifyTest]
     public void StringConstraint_OnString_IsSilent()
     {
         var result = GeneratorHarness.Run(
@@ -65,9 +65,9 @@ public class ConstraintDiagnosticsTests
 
     // VM1002 — [ItemCount] on something with no elements.
 
-    [Theory]
-    [InlineData("[ItemCount(1, 10)] public int Age { get; init; }")]
-    [InlineData("[ItemCount(1, 10)] public string? Name { get; init; }")]
+    [VerifyTest]
+    [Row("[ItemCount(1, 10)] public int Age { get; init; }")]
+    [Row("[ItemCount(1, 10)] public string? Name { get; init; }")]
     public void ItemCount_OnNonCollection_IsVM1002(string member)
     {
         var result = GeneratorHarness.Run(Model(member));
@@ -85,20 +85,20 @@ public class ConstraintDiagnosticsTests
     /// CS1061. A type with neither property is counted with <c>Enumerable.Count</c>, once, in one
     /// pattern.
     /// </summary>
-    [Theory]
-    [InlineData(
+    [VerifyTest]
+    [Row(
         "[ItemCount(1, 3)] public IEnumerable<string>? Tags { get; init; }",
         "global::System.Linq.Enumerable.Count(value.Tags) is < 1 or > 3"
     )]
-    [InlineData(
+    [Row(
         "[ItemCount(min: 1)] public IEnumerable<string>? Tags { get; init; }",
         "global::System.Linq.Enumerable.Count(value.Tags) is < 1)"
     )]
-    [InlineData(
+    [Row(
         "[System.ComponentModel.DataAnnotations.MaxLength(3)] public IEnumerable<string>? Tags { get; init; }",
         "global::System.Linq.Enumerable.Count(value.Tags) is > 3)"
     )]
-    [InlineData(
+    [Row(
         "[ItemCount(1, 3)] public System.Collections.Immutable.ImmutableArray<string> Tags { get; init; }",
         "value.Tags.Length < 1 || value.Tags.Length > 3"
     )]
@@ -113,7 +113,7 @@ public class ConstraintDiagnosticsTests
         Assert.Contains(expected, result.Sources["Sample.PetValidator.g.cs"]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ValidateNested_OnAnImmutableArray_BoundsTheLoopOnLength()
     {
         var result = GeneratorHarness.Run(
@@ -135,36 +135,36 @@ public class ConstraintDiagnosticsTests
     /// <c>IsDefault</c> first and passes a default value as missing, the way a reference-typed
     /// collection passes null.
     /// </summary>
-    [Theory]
-    [InlineData(
+    [VerifyTest]
+    [Row(
         "[ItemCount(1, 3)] public System.Collections.Immutable.ImmutableArray<string> Tags { get; init; }",
         "!value.Tags.IsDefault && (value.Tags.Length < 1 || value.Tags.Length > 3)"
     )]
-    [InlineData(
+    [Row(
         "[UniqueItems] public System.Collections.Immutable.ImmutableArray<string> Tags { get; init; }",
         "!value.Tags.IsDefault && !global::ValidationModules.ConstraintChecks.AllUnique(value.Tags)"
     )]
-    [InlineData(
+    [Row(
         "[System.ComponentModel.DataAnnotations.Length(1, 3)] public System.Collections.Immutable.ImmutableArray<string> Tags { get; init; }",
         "!value.Tags.IsDefault && (value.Tags.Length < 1 || value.Tags.Length > 3)"
     )]
-    [InlineData(
+    [Row(
         "[System.ComponentModel.DataAnnotations.MinLength(1)] public System.Collections.Immutable.ImmutableArray<string> Tags { get; init; }",
         "!value.Tags.IsDefault && (value.Tags.Length < 1)"
     )]
-    [InlineData(
+    [Row(
         "[System.ComponentModel.DataAnnotations.MaxLength(3)] public System.Collections.Immutable.ImmutableArray<string> Tags { get; init; }",
         "!value.Tags.IsDefault && (value.Tags.Length > 3)"
     )]
-    [InlineData(
+    [Row(
         "[ItemCount(1, 3)] public System.Collections.Immutable.ImmutableArray<string>? Tags { get; init; }",
         "value.Tags is { IsDefault: false } && (value.Tags.Value.Length < 1 || value.Tags.Value.Length > 3)"
     )]
-    [InlineData(
+    [Row(
         "[UniqueItems] public System.Collections.Immutable.ImmutableArray<string>? Tags { get; init; }",
         "value.Tags is { IsDefault: false } && !global::ValidationModules.ConstraintChecks.AllUnique(value.Tags.Value)"
     )]
-    [InlineData(
+    [Row(
         "[System.ComponentModel.DataAnnotations.MinLength(1)] public System.Collections.Immutable.ImmutableArray<string>? Tags { get; init; }",
         "value.Tags is { IsDefault: false } && (value.Tags.Value.Length < 1)"
     )]
@@ -182,16 +182,16 @@ public class ConstraintDiagnosticsTests
     /// <c>ImmutableArray&lt;T&gt;?</c> is missing when it is null and when it holds a default array.
     /// The report captures no value, as it captures null for a missing reference.
     /// </summary>
-    [Theory]
-    [InlineData(
+    [VerifyTest]
+    [Row(
         "[Required] public System.Collections.Immutable.ImmutableArray<string> Tags { get; init; }",
         "value.Tags.IsDefault"
     )]
-    [InlineData(
+    [Row(
         "[System.ComponentModel.DataAnnotations.Required] public System.Collections.Immutable.ImmutableArray<string> Tags { get; init; }",
         "value.Tags.IsDefault"
     )]
-    [InlineData(
+    [Row(
         "[Required] public System.Collections.Immutable.ImmutableArray<string>? Tags { get; init; }",
         "value.Tags is not { IsDefault: false }"
     )]
@@ -214,7 +214,7 @@ public class ConstraintDiagnosticsTests
         Assert.Contains($"{report};", withoutReturns);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ValidateNested_OnADefaultImmutableArray_SkipsTheWalk()
     {
         var result = GeneratorHarness.Run(
@@ -247,7 +247,7 @@ public class ConstraintDiagnosticsTests
     /// type <c>ImmutableArray&lt;T&gt;</c>, so <c>[ValidateNested]</c> was dropped with VM1502,
     /// and <c>[ItemCount]</c> and <c>[UniqueItems]</c> were refused.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ValidateNested_OnANullableImmutableArray_WalksTheArrayItHolds()
     {
         var result = GeneratorHarness.Run(
@@ -275,30 +275,27 @@ public class ConstraintDiagnosticsTests
         Assert.Contains("iToys < itemsToys.Length", emitted);
     }
 
-    [Theory]
-    [InlineData(
+    [VerifyTest]
+    [Row(
         "rules.Count(x.Skus, 1, 3);",
         "!x.Skus.IsDefault && (x.Skus.Length < 1 || x.Skus.Length > 3)"
     )]
-    [InlineData(
+    [Row(
         "rules.Unique(x.Skus);",
         "!x.Skus.IsDefault && !global::ValidationModules.ConstraintChecks.AllUnique(x.Skus)"
     )]
-    [InlineData("rules.Each(x.Skus).Length(1, 5);", "x.Skus is { IsDefault: false } items0")]
-    [InlineData("rules.Each(x.Lines);", "x.Lines is { IsDefault: false } items0")]
-    [InlineData(
+    [Row("rules.Each(x.Skus).Length(1, 5);", "x.Skus is { IsDefault: false } items0")]
+    [Row("rules.Each(x.Lines);", "x.Lines is { IsDefault: false } items0")]
+    [Row(
         "rules.Count<string>(x.MaybeSkus, 1, 3);",
         "x.MaybeSkus is { IsDefault: false } && (x.MaybeSkus.Value.Length < 1 || x.MaybeSkus.Value.Length > 3)"
     )]
-    [InlineData(
+    [Row(
         "rules.Unique<string>(x.MaybeSkus);",
         "x.MaybeSkus is { IsDefault: false } && !global::ValidationModules.ConstraintChecks.AllUnique(x.MaybeSkus.Value)"
     )]
-    [InlineData(
-        "rules.Each(x.MaybeSkus).Length(1, 5);",
-        "x.MaybeSkus is { IsDefault: false } items0"
-    )]
-    [InlineData("rules.Each<Line>(x.MaybeLines);", "x.MaybeLines is { IsDefault: false } items0")]
+    [Row("rules.Each(x.MaybeSkus).Length(1, 5);", "x.MaybeSkus is { IsDefault: false } items0")]
+    [Row("rules.Each<Line>(x.MaybeLines);", "x.MaybeLines is { IsDefault: false } items0")]
     public void ImmutableArray_DefaultValue_PassesAsMissingInARulesClass(
         string statement,
         string expected
@@ -335,7 +332,7 @@ public class ConstraintDiagnosticsTests
         Assert.Contains(expected, result.Sources["Sample.OrderRules_Rules.g.cs"]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ItemCount_OnString_IsVM1002_BecauseAStringIsNotACollectionHere()
     {
         // string implements IEnumerable<char>, so the reading that makes [ItemCount] legal here is
@@ -351,10 +348,10 @@ public class ConstraintDiagnosticsTests
         );
     }
 
-    [Theory]
-    [InlineData("[ItemCount(1, 10)] public List<string> Tags { get; init; } = new();")]
-    [InlineData("[ItemCount(1, 10)] public string[] Tags { get; init; } = [];")]
-    [InlineData("[ItemCount(1, 10)] public IReadOnlyList<string> Tags { get; init; } = [];")]
+    [VerifyTest]
+    [Row("[ItemCount(1, 10)] public List<string> Tags { get; init; } = new();")]
+    [Row("[ItemCount(1, 10)] public string[] Tags { get; init; } = [];")]
+    [Row("[ItemCount(1, 10)] public IReadOnlyList<string> Tags { get; init; } = [];")]
     public void ItemCount_OnCollection_IsSilent(string member)
     {
         var result = GeneratorHarness.Run(Model(member));
@@ -364,9 +361,9 @@ public class ConstraintDiagnosticsTests
 
     // VM1003 — [Range] on a type that does not compare.
 
-    [Theory]
-    [InlineData("[Range(0, 30)] public string? Name { get; init; }")]
-    [InlineData("[Range(0, 30)] public bool Flag { get; init; }")]
+    [VerifyTest]
+    [Row("[Range(0, 30)] public string? Name { get; init; }")]
+    [Row("[Range(0, 30)] public bool Flag { get; init; }")]
     public void Range_OnUnorderedType_IsVM1003(string member)
     {
         var result = GeneratorHarness.Run(Model(member));
@@ -377,14 +374,14 @@ public class ConstraintDiagnosticsTests
         );
     }
 
-    [Theory]
-    [InlineData("[Range(0, 30)] public int Age { get; init; }")]
-    [InlineData("[Range(0, 30)] public long Ticks { get; init; }")]
-    [InlineData("[Range(0.0, 1.0)] public double Ratio { get; init; }")]
-    [InlineData("[Range(0, 30)] public decimal Price { get; init; }")]
-    [InlineData("[Range(0, 30)] public int? Optional { get; init; }")]
-    [InlineData("[Range(\"2000-01-01\", \"2100-01-01\")] public DateTime Effective { get; init; }")]
-    [InlineData("[Range(\"2000-01-01\", \"2100-01-01\")] public DateOnly Day { get; init; }")]
+    [VerifyTest]
+    [Row("[Range(0, 30)] public int Age { get; init; }")]
+    [Row("[Range(0, 30)] public long Ticks { get; init; }")]
+    [Row("[Range(0.0, 1.0)] public double Ratio { get; init; }")]
+    [Row("[Range(0, 30)] public decimal Price { get; init; }")]
+    [Row("[Range(0, 30)] public int? Optional { get; init; }")]
+    [Row("[Range(\"2000-01-01\", \"2100-01-01\")] public DateTime Effective { get; init; }")]
+    [Row("[Range(\"2000-01-01\", \"2100-01-01\")] public DateOnly Day { get; init; }")]
     public void Range_OnOrderedType_IsSilent(string member)
     {
         var result = GeneratorHarness.Run(Model(member));
@@ -394,9 +391,9 @@ public class ConstraintDiagnosticsTests
 
     // VM1201 — [Required] that can never fail.
 
-    [Theory]
-    [InlineData("[Required] public int Age { get; init; }")]
-    [InlineData("[System.ComponentModel.DataAnnotations.Required] public int Age { get; init; }")]
+    [VerifyTest]
+    [Row("[Required] public int Age { get; init; }")]
+    [Row("[System.ComponentModel.DataAnnotations.Required] public int Age { get; init; }")]
     public void Required_OnNonNullableValueType_IsVM1201AndOnlyAWarning(string member)
     {
         // A warning rather than an error: the declaration is harmless, just pointless. Making it an
@@ -413,17 +410,17 @@ public class ConstraintDiagnosticsTests
     /// An <c>ImmutableArray&lt;T&gt;</c> is a non-nullable value type that can be missing, because
     /// a default array reads as missing.
     /// </summary>
-    [Theory]
-    [InlineData("[Required] public string? Name { get; init; }")]
-    [InlineData("[Required] public int? Age { get; init; }")]
-    [InlineData("[Required] public List<string>? Tags { get; init; }")]
-    [InlineData(
+    [VerifyTest]
+    [Row("[Required] public string? Name { get; init; }")]
+    [Row("[Required] public int? Age { get; init; }")]
+    [Row("[Required] public List<string>? Tags { get; init; }")]
+    [Row(
         "[Required] public System.Collections.Immutable.ImmutableArray<string> Tags { get; init; }"
     )]
-    [InlineData(
+    [Row(
         "[System.ComponentModel.DataAnnotations.Required] public System.Collections.Immutable.ImmutableArray<string> Tags { get; init; }"
     )]
-    [InlineData(
+    [Row(
         "[Required] public System.Collections.Immutable.ImmutableArray<string>? Tags { get; init; }"
     )]
     public void Required_OnSomethingThatCanBeMissing_IsSilent(string member)
@@ -435,11 +432,11 @@ public class ConstraintDiagnosticsTests
 
     // VM1106 — a pattern the regex engine will not parse.
 
-    [Theory]
-    [InlineData("[")]
-    [InlineData("(unclosed")]
-    [InlineData("a{2,1}")]
-    [InlineData("*")]
+    [VerifyTest]
+    [Row("[")]
+    [Row("(unclosed")]
+    [Row("a{2,1}")]
+    [Row("*")]
     public void InvalidPattern_IsVM1106(string pattern)
     {
         var result = GeneratorHarness.Run(
@@ -452,7 +449,7 @@ public class ConstraintDiagnosticsTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void InvalidPattern_CarriesTheParserMessage()
     {
         // The regex parser's own text, forwarded. Re-describing it would be a worse message than the
@@ -466,7 +463,7 @@ public class ConstraintDiagnosticsTests
         Assert.DoesNotContain("{1}", message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ValidPattern_IsSilent()
     {
         var result = GeneratorHarness.Run(
@@ -478,10 +475,10 @@ public class ConstraintDiagnosticsTests
 
     // VM1101 — bounds that cannot both be satisfied.
 
-    [Theory]
-    [InlineData("[StringLength(1, Min = 10)] public string? Name { get; init; }")]
-    [InlineData("[StringLength(Min = 10, Max = 1)] public string? Name { get; init; }")]
-    [InlineData("[ItemCount(10, 1)] public List<string> Tags { get; init; } = new();")]
+    [VerifyTest]
+    [Row("[StringLength(1, Min = 10)] public string? Name { get; init; }")]
+    [Row("[StringLength(Min = 10, Max = 1)] public string? Name { get; init; }")]
+    [Row("[ItemCount(10, 1)] public List<string> Tags { get; init; } = new();")]
     public void InvertedBounds_IsVM1101(string member)
     {
         var result = GeneratorHarness.Run(Model(member));
@@ -492,11 +489,11 @@ public class ConstraintDiagnosticsTests
         );
     }
 
-    [Theory]
-    [InlineData("[StringLength(10, Min = 1)] public string? Name { get; init; }")]
-    [InlineData("[StringLength(5, Min = 5)] public string? Name { get; init; }")]
-    [InlineData("[StringLength(Max = 500)] public string? Notes { get; init; }")]
-    [InlineData("[StringLength(Min = 1)] public string? Name { get; init; }")]
+    [VerifyTest]
+    [Row("[StringLength(10, Min = 1)] public string? Name { get; init; }")]
+    [Row("[StringLength(5, Min = 5)] public string? Name { get; init; }")]
+    [Row("[StringLength(Max = 500)] public string? Notes { get; init; }")]
+    [Row("[StringLength(Min = 1)] public string? Name { get; init; }")]
     public void SatisfiableBounds_IsSilent(string member)
     {
         var result = GeneratorHarness.Run(Model(member));
@@ -508,26 +505,24 @@ public class ConstraintDiagnosticsTests
     /// [Range] bounds are compared as the member's own type, whether they were written as constants
     /// or as strings, and from either vocabulary.
     /// </summary>
-    [Theory]
-    [InlineData("[Range(10, 1)] public int Guests { get; init; }")]
-    [InlineData("[Range(Min = 10L, Max = 1L)] public long Units { get; init; }")]
-    [InlineData("[Range(10.5, 1.5)] public double Ratio { get; init; }")]
-    [InlineData("[Range(\"10.50\", \"9.99\")] public decimal Price { get; init; }")]
-    [InlineData("[Range(\"2024-12-31\", \"2024-01-01\")] public DateOnly Day { get; init; }")]
-    [InlineData("[Range(\"2024-12-31\", \"2024-01-01\")] public DateTime At { get; init; }")]
-    [InlineData("[Range(\"12:00:00\", \"08:00:00\")] public TimeOnly Opens { get; init; }")]
-    [InlineData("[Range(\"2.00:00:00\", \"1.00:00:00\")] public TimeSpan Window { get; init; }")]
-    [InlineData(
+    [VerifyTest]
+    [Row("[Range(10, 1)] public int Guests { get; init; }")]
+    [Row("[Range(Min = 10L, Max = 1L)] public long Units { get; init; }")]
+    [Row("[Range(10.5, 1.5)] public double Ratio { get; init; }")]
+    [Row("[Range(\"10.50\", \"9.99\")] public decimal Price { get; init; }")]
+    [Row("[Range(\"2024-12-31\", \"2024-01-01\")] public DateOnly Day { get; init; }")]
+    [Row("[Range(\"2024-12-31\", \"2024-01-01\")] public DateTime At { get; init; }")]
+    [Row("[Range(\"12:00:00\", \"08:00:00\")] public TimeOnly Opens { get; init; }")]
+    [Row("[Range(\"2.00:00:00\", \"1.00:00:00\")] public TimeSpan Window { get; init; }")]
+    [Row(
         "[Range(\"2024-01-02T00:00:00+00:00\", \"2024-01-01T00:00:00+00:00\")] public DateTimeOffset Stamp { get; init; }"
     )]
-    [InlineData(
-        "[System.ComponentModel.DataAnnotations.Range(10, 1)] public int Seats { get; init; }"
-    )]
-    [InlineData(
+    [Row("[System.ComponentModel.DataAnnotations.Range(10, 1)] public int Seats { get; init; }")]
+    [Row(
         "[System.ComponentModel.DataAnnotations.Range(typeof(DateTime), \"2024-12-31\", \"2024-01-01\")] public DateTime Due { get; init; }"
     )]
-    [InlineData("[Range(5, 5, ExclusiveMin = true)] public int Exact { get; init; }")]
-    [InlineData("[Range(5, 5, ExclusiveMax = true)] public int Exact { get; init; }")]
+    [Row("[Range(5, 5, ExclusiveMin = true)] public int Exact { get; init; }")]
+    [Row("[Range(5, 5, ExclusiveMax = true)] public int Exact { get; init; }")]
     public void RangeThatAdmitsNoValue_IsVM1101(string member)
     {
         var result = GeneratorHarness.Run(Model(member));
@@ -542,14 +537,14 @@ public class ConstraintDiagnosticsTests
     /// The comparison is the member's, not the text's: "9.99" is below "10.5" as a decimal, and a
     /// DateTimeOffset minimum written later in the day under a larger offset is the earlier instant.
     /// </summary>
-    [Theory]
-    [InlineData("[Range(1, 10)] public int Guests { get; init; }")]
-    [InlineData("[Range(5, 5)] public int Exact { get; init; }")]
-    [InlineData("[Range(0, 100, ExclusiveMax = true)] public int Percent { get; init; }")]
-    [InlineData("[Range(Min = 18)] public int Age { get; init; }")]
-    [InlineData("[Range(\"9.99\", \"10.5\")] public decimal Price { get; init; }")]
-    [InlineData("[Range(1, double.PositiveInfinity)] public double Ratio { get; init; }")]
-    [InlineData(
+    [VerifyTest]
+    [Row("[Range(1, 10)] public int Guests { get; init; }")]
+    [Row("[Range(5, 5)] public int Exact { get; init; }")]
+    [Row("[Range(0, 100, ExclusiveMax = true)] public int Percent { get; init; }")]
+    [Row("[Range(Min = 18)] public int Age { get; init; }")]
+    [Row("[Range(\"9.99\", \"10.5\")] public decimal Price { get; init; }")]
+    [Row("[Range(1, double.PositiveInfinity)] public double Ratio { get; init; }")]
+    [Row(
         "[Range(\"2024-01-01T00:00:00+05:00\", \"2023-12-31T20:00:00+00:00\")] public DateTimeOffset Stamp { get; init; }"
     )]
     public void RangeThatAdmitsAValue_IsSilent(string member)
@@ -560,7 +555,7 @@ public class ConstraintDiagnosticsTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void VM1101_NamesTheBoundsAndSaysToSwapThem()
     {
         var result = GeneratorHarness.Run(Model("[Range(10, 1)] public int Guests { get; init; }"));
@@ -572,7 +567,7 @@ public class ConstraintDiagnosticsTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void VM1101_OnEqualExclusiveBounds_SaysWhichBoundExcludesItself()
     {
         var result = GeneratorHarness.Run(
@@ -589,7 +584,7 @@ public class ConstraintDiagnosticsTests
 
     // VM1007 — a constrained property the validator cannot read.
 
-    [Fact]
+    [VerifyTest]
     public void SetOnlyProperty_IsVM1007()
     {
         var result = GeneratorHarness.Run(
@@ -607,7 +602,7 @@ public class ConstraintDiagnosticsTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void PrivateGetter_IsVM1007()
     {
         var result = GeneratorHarness.Run(
@@ -622,7 +617,7 @@ public class ConstraintDiagnosticsTests
         Assert.Single(result.Diagnostics, d => d.Id == "VM1007");
     }
 
-    [Fact]
+    [VerifyTest]
     public void InaccessibleProperty_IsSkippedWhileTheRestOfTheTypeIsStillEmitted()
     {
         // The unreadable property is dropped rather than emitted anyway, so the build fails on
@@ -646,7 +641,7 @@ public class ConstraintDiagnosticsTests
         Assert.DoesNotContain("Hidden", emitted);
     }
 
-    [Fact]
+    [VerifyTest]
     public void InternalGetter_IsReadableAndSilent()
     {
         // Internal is visible to the generated validator, which lands in the same assembly.
@@ -664,7 +659,7 @@ public class ConstraintDiagnosticsTests
 
     // VM1302 — RegexOptions.Compiled asked for where it means nothing.
 
-    [Fact]
+    [VerifyTest]
     public void CompiledRegexOption_IsVM1302()
     {
         // Carrying this over is the habit §2 of the plan exists to remove, because
@@ -700,7 +695,7 @@ public class ConstraintDiagnosticsTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void CompiledRegexOption_IsRemovedAndTheOtherOptionsKept()
     {
         var source = """
@@ -721,7 +716,7 @@ public class ConstraintDiagnosticsTests
         Assert.Contains("(global::System.Text.RegularExpressions.RegexOptions)1)", emitted);
     }
 
-    [Fact]
+    [VerifyTest]
     public void OtherRegexOptions_AreSilent()
     {
         var source = """
@@ -743,7 +738,7 @@ public class ConstraintDiagnosticsTests
 
     // VM1011 — a constraint on a field or a static property, which the walk never reads.
 
-    [Fact]
+    [VerifyTest]
     public void ConstraintOnAFieldOrAStaticProperty_IsVM1011()
     {
         var result = GeneratorHarness.Run(
@@ -794,7 +789,7 @@ public class ConstraintDiagnosticsTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ConstraintOnAField_ReportsOncePerAttribute()
     {
         var result = GeneratorHarness.Run(
@@ -821,7 +816,7 @@ public class ConstraintDiagnosticsTests
     /// A type whose only constraints sit on fields gets no validator. The warning is what tells the
     /// author, because otherwise the type looks unconstrained and nothing is registered for it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ConstraintsOnlyOnFields_StillReportVM1011()
     {
         var result = GeneratorHarness.Run(
@@ -847,7 +842,7 @@ public class ConstraintDiagnosticsTests
     /// while that front end is on, and a custom constraint attribute. An attribute that is not a
     /// constraint does not.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EveryCompiledShapeOnAField_IsVM1011_AndOtherAttributesAreNot()
     {
         var source = """
@@ -890,7 +885,7 @@ public class ConstraintDiagnosticsTests
     /// <c>[CustomValidation]</c> compiles to a call on a property, so it counts too. Under Ignore
     /// nothing is compiled from it, as with the other DataAnnotations attributes.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void CustomValidationOnAFieldOrAStaticProperty_IsVM1011()
     {
         var source = """
@@ -938,7 +933,7 @@ public class ConstraintDiagnosticsTests
     /// A field declared on a base type is reported once, where it is declared, rather than once
     /// per type that inherits it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ConstraintOnAnInheritedField_IsReportedOnceWhereItIsDeclared()
     {
         var result = GeneratorHarness.Run(
@@ -964,7 +959,7 @@ public class ConstraintDiagnosticsTests
 
     // VM1014 — a constraint on an indexer, which the walk never reads.
 
-    [Fact]
+    [VerifyTest]
     public void ConstraintOnAnIndexer_IsVM1014()
     {
         var result = GeneratorHarness.Run(
@@ -1002,7 +997,7 @@ public class ConstraintDiagnosticsTests
     /// Every constraint on every indexer, and each once, where it is declared. An attribute that
     /// is not a constraint is not reported.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ConstraintsOnIndexers_ReportOncePerAttributeWhereTheyAreDeclared()
     {
         var result = GeneratorHarness.Run(
@@ -1039,7 +1034,7 @@ public class ConstraintDiagnosticsTests
 
     // VM1008 — a constraint on a record parameter, which binds to the parameter and is never read.
 
-    [Fact]
+    [VerifyTest]
     public void ConstraintOnARecordParameter_IsVM1008()
     {
         // Without this the type looks entirely unconstrained: no validator is emitted, nothing is
@@ -1060,7 +1055,7 @@ public class ConstraintDiagnosticsTests
         Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
     }
 
-    [Fact]
+    [VerifyTest]
     public void VM1008_SuggestsTheFixAsItWouldBeTyped()
     {
         var result = GeneratorHarness.Run(
@@ -1080,7 +1075,7 @@ public class ConstraintDiagnosticsTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ConstraintOnARecordParameter_ReportsOncePerAttribute()
     {
         var result = GeneratorHarness.Run(
@@ -1096,7 +1091,7 @@ public class ConstraintDiagnosticsTests
         Assert.Equal(3, result.Diagnostics.Count(d => d.Id == "VM1008"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ConstraintOnARecordParameterWithThePropertyTarget_IsReadNormallyAndIsSilent()
     {
         var result = GeneratorHarness.Run(
@@ -1116,7 +1111,7 @@ public class ConstraintDiagnosticsTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void MixedTargets_ReportOnlyTheUntargetedOne()
     {
         var result = GeneratorHarness.Run(
@@ -1135,7 +1130,7 @@ public class ConstraintDiagnosticsTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void DataAnnotationsConstraintOnARecordParameter_IsAlsoVM1008()
     {
         var result = GeneratorHarness.Run(
@@ -1151,7 +1146,7 @@ public class ConstraintDiagnosticsTests
         Assert.Single(result.Diagnostics, d => d.Id == "VM1008");
     }
 
-    [Fact]
+    [VerifyTest]
     public void DataAnnotationsConstraintOnARecordParameter_IsSilentWhenTheFrontEndIsOff()
     {
         // With the vocabulary switched off the attribute is inert wherever it sits, and VM2001 is
@@ -1170,7 +1165,7 @@ public class ConstraintDiagnosticsTests
         Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM1008");
     }
 
-    [Fact]
+    [VerifyTest]
     public void NonConstraintAttributeOnARecordParameter_IsSilent()
     {
         var result = GeneratorHarness.Run(
@@ -1192,7 +1187,7 @@ public class ConstraintDiagnosticsTests
         Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM1008");
     }
 
-    [Fact]
+    [VerifyTest]
     public void ConstraintOnAnOrdinaryConstructorParameter_IsNotVM1008()
     {
         // Equally inert, but [property:] is not legal there, so this diagnostic's advice would be
@@ -1214,7 +1209,7 @@ public class ConstraintDiagnosticsTests
         Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM1008");
     }
 
-    [Fact]
+    [VerifyTest]
     public void ConstraintOnARecordParameter_DoesNotAlsoEmitAValidatorWithNoRules()
     {
         // The diagnostic is the whole output. Emitting an empty validator as well would register
@@ -1235,7 +1230,7 @@ public class ConstraintDiagnosticsTests
     // A model with no mistakes in it produces no diagnostics at all, which is the assertion that
     // keeps the ones above from passing for the wrong reason.
 
-    [Fact]
+    [VerifyTest]
     public void WellFormedModel_ProducesNoDiagnosticsAndCompiles()
     {
         var result = GeneratorHarness.Run(
@@ -1283,11 +1278,11 @@ public class ConstraintDiagnosticsTests
 
     // VM1004 — [MultipleOf] on a member with no numeric type.
 
-    [Theory]
-    [InlineData("[MultipleOf(5)] public string? Name { get; init; }")]
-    [InlineData("[MultipleOf(5)] public bool Flag { get; init; }")]
-    [InlineData("[MultipleOf(5)] public DateTime Starts { get; init; }")]
-    [InlineData("[MultipleOf(5)] public List<int> Sizes { get; init; } = new();")]
+    [VerifyTest]
+    [Row("[MultipleOf(5)] public string? Name { get; init; }")]
+    [Row("[MultipleOf(5)] public bool Flag { get; init; }")]
+    [Row("[MultipleOf(5)] public DateTime Starts { get; init; }")]
+    [Row("[MultipleOf(5)] public List<int> Sizes { get; init; } = new();")]
     public void MultipleOf_OnNonNumeric_IsVM1004(string member)
     {
         var result = GeneratorHarness.Run(Model(member));
@@ -1300,14 +1295,14 @@ public class ConstraintDiagnosticsTests
     /// Every numeric shape, including the floating-point ones, which are checked in the decimal
     /// domain rather than refused - see <c>ConstraintChecks.IsMultipleOf</c>.
     /// </summary>
-    [Theory]
-    [InlineData("[MultipleOf(5)] public int Quantity { get; init; }")]
-    [InlineData("[MultipleOf(5)] public long Total { get; init; }")]
-    [InlineData("[MultipleOf(5)] public int? Optional { get; init; }")]
-    [InlineData("[MultipleOf(\"0.05\")] public decimal Price { get; init; }")]
-    [InlineData("[MultipleOf(0.05)] public decimal Rounded { get; init; }")]
-    [InlineData("[MultipleOf(0.01)] public double Ratio { get; init; }")]
-    [InlineData("[MultipleOf(0.01)] public float Share { get; init; }")]
+    [VerifyTest]
+    [Row("[MultipleOf(5)] public int Quantity { get; init; }")]
+    [Row("[MultipleOf(5)] public long Total { get; init; }")]
+    [Row("[MultipleOf(5)] public int? Optional { get; init; }")]
+    [Row("[MultipleOf(\"0.05\")] public decimal Price { get; init; }")]
+    [Row("[MultipleOf(0.05)] public decimal Rounded { get; init; }")]
+    [Row("[MultipleOf(0.01)] public double Ratio { get; init; }")]
+    [Row("[MultipleOf(0.01)] public float Share { get; init; }")]
     public void MultipleOf_OnNumeric_IsSilentAndCompiles(string member)
     {
         var result = GeneratorHarness.Run(Model(member));
@@ -1318,11 +1313,11 @@ public class ConstraintDiagnosticsTests
 
     // VM1104 — a divisor that would divide by zero, or invert the question.
 
-    [Theory]
-    [InlineData("[MultipleOf(0)] public int Quantity { get; init; }")]
-    [InlineData("[MultipleOf(-5)] public int Negative { get; init; }")]
-    [InlineData("[MultipleOf(0.0)] public double Ratio { get; init; }")]
-    [InlineData("[MultipleOf(\"0\")] public decimal Price { get; init; }")]
+    [VerifyTest]
+    [Row("[MultipleOf(0)] public int Quantity { get; init; }")]
+    [Row("[MultipleOf(-5)] public int Negative { get; init; }")]
+    [Row("[MultipleOf(0.0)] public double Ratio { get; init; }")]
+    [Row("[MultipleOf(\"0\")] public decimal Price { get; init; }")]
     public void MultipleOf_WithANonPositiveDivisor_IsVM1104(string member)
     {
         var result = GeneratorHarness.Run(Model(member));
@@ -1337,10 +1332,10 @@ public class ConstraintDiagnosticsTests
 
     // VM1105 — a divisor with no form the member's type can be checked against.
 
-    [Theory]
-    [InlineData("[MultipleOf(\"not a number\")] public decimal Price { get; init; }")]
-    [InlineData("[MultipleOf(\"2.5\")] public int Quantity { get; init; }")]
-    [InlineData("[MultipleOf(2.5)] public int Whole { get; init; }")]
+    [VerifyTest]
+    [Row("[MultipleOf(\"not a number\")] public decimal Price { get; init; }")]
+    [Row("[MultipleOf(\"2.5\")] public int Quantity { get; init; }")]
+    [Row("[MultipleOf(2.5)] public int Whole { get; init; }")]
     public void MultipleOf_WithAnUnparseableDivisor_IsVM1105(string member)
     {
         var result = GeneratorHarness.Run(Model(member));
@@ -1352,9 +1347,9 @@ public class ConstraintDiagnosticsTests
 
     // VM1005 — [UniqueItems] on something with no elements.
 
-    [Theory]
-    [InlineData("[UniqueItems] public int Age { get; init; }")]
-    [InlineData("[UniqueItems] public string? Name { get; init; }")]
+    [VerifyTest]
+    [Row("[UniqueItems] public int Age { get; init; }")]
+    [Row("[UniqueItems] public string? Name { get; init; }")]
     public void UniqueItems_OnNonCollection_IsVM1005(string member)
     {
         var result = GeneratorHarness.Run(Model(member));
@@ -1363,10 +1358,10 @@ public class ConstraintDiagnosticsTests
         Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
     }
 
-    [Theory]
-    [InlineData("[UniqueItems] public List<string> Tags { get; init; } = new();")]
-    [InlineData("[UniqueItems] public int[] Sizes { get; init; } = Array.Empty<int>();")]
-    [InlineData("[UniqueItems] public IEnumerable<string>? Codes { get; init; }")]
+    [VerifyTest]
+    [Row("[UniqueItems] public List<string> Tags { get; init; } = new();")]
+    [Row("[UniqueItems] public int[] Sizes { get; init; } = Array.Empty<int>();")]
+    [Row("[UniqueItems] public IEnumerable<string>? Codes { get; init; }")]
     public void UniqueItems_OnACollection_IsSilentAndCompiles(string member)
     {
         var result = GeneratorHarness.Run(Model(member));
@@ -1377,7 +1372,7 @@ public class ConstraintDiagnosticsTests
 
     // VM1202 — elements with no equality of their own, which compare by reference.
 
-    [Fact]
+    [VerifyTest]
     public void UniqueItems_OverAClassWithNoEquality_IsVM1202()
     {
         var result = GeneratorHarness.Run(
@@ -1406,7 +1401,7 @@ public class ConstraintDiagnosticsTests
     /// <summary>
     /// The four ways an element type earns value equality. None of them should warn.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void UniqueItems_OverElementsWithEquality_IsSilent()
     {
         var result = GeneratorHarness.Run(
@@ -1439,7 +1434,7 @@ public class ConstraintDiagnosticsTests
 
     // VM1102 — a [Range] that declares neither bound.
 
-    [Fact]
+    [VerifyTest]
     public void Range_WithNoBounds_IsVM1102()
     {
         var result = GeneratorHarness.Run(Model("[Range] public int Age { get; init; }"));
@@ -1449,10 +1444,10 @@ public class ConstraintDiagnosticsTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Theory]
-    [InlineData("[Range(Min = 1)] public int Age { get; init; }")]
-    [InlineData("[Range(Max = 99)] public int Count { get; init; }")]
-    [InlineData("[Range(1, 99)] public int Both { get; init; }")]
+    [VerifyTest]
+    [Row("[Range(Min = 1)] public int Age { get; init; }")]
+    [Row("[Range(Max = 99)] public int Count { get; init; }")]
+    [Row("[Range(1, 99)] public int Both { get; init; }")]
     public void Range_WithOneBoundOrTwo_IsSilent(string member)
     {
         var result = GeneratorHarness.Run(Model(member));
@@ -1466,7 +1461,7 @@ public class ConstraintDiagnosticsTests
     /// a <c>decimal</c> member. C# has no implicit double-to-decimal conversion, so the emitted
     /// comparison was CS0019 - an error inside generated code, which plan §7.5 rules out.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Range_WithAFractionalLiteralOnADecimal_Compiles()
     {
         var result = GeneratorHarness.Run(
@@ -1485,15 +1480,15 @@ public class ConstraintDiagnosticsTests
     /// on an int, <c>&gt;</c> on a type with no ordering - naming a file the author never wrote,
     /// while the useful diagnostic named their property.
     /// </summary>
-    [Theory]
-    [InlineData("[StringLength(10, Min = 1)] public int Quantity { get; init; }", "VM1001")]
-    [InlineData("[Pattern(\"^a$\")] public int Quantity { get; init; }", "VM1001")]
-    [InlineData("[ItemCount(1, 5)] public int Quantity { get; init; }", "VM1002")]
-    [InlineData("[Range(1, 10)] public object? Thing { get; init; }", "VM1003")]
-    [InlineData("[Required] public int Quantity { get; init; }", "VM1201")]
-    [InlineData("[Pattern(\"([unclosed\")] public string? Name { get; init; }", "VM1106")]
-    [InlineData("[MultipleOf(5)] public string? Name { get; init; }", "VM1004")]
-    [InlineData("[UniqueItems] public int Quantity { get; init; }", "VM1005")]
+    [VerifyTest]
+    [Row("[StringLength(10, Min = 1)] public int Quantity { get; init; }", "VM1001")]
+    [Row("[Pattern(\"^a$\")] public int Quantity { get; init; }", "VM1001")]
+    [Row("[ItemCount(1, 5)] public int Quantity { get; init; }", "VM1002")]
+    [Row("[Range(1, 10)] public object? Thing { get; init; }", "VM1003")]
+    [Row("[Required] public int Quantity { get; init; }", "VM1201")]
+    [Row("[Pattern(\"([unclosed\")] public string? Name { get; init; }", "VM1106")]
+    [Row("[MultipleOf(5)] public string? Name { get; init; }", "VM1004")]
+    [Row("[UniqueItems] public int Quantity { get; init; }", "VM1005")]
     public void DiagnosedConstraint_DoesNotAlsoEmitUncompilableCode(
         string member,
         string diagnostic
@@ -1510,7 +1505,7 @@ public class ConstraintDiagnosticsTests
     /// still gets a validator, so anything referencing it - a [ValidateNested] on another type -
     /// keeps compiling.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void DiagnosedConstraint_LeavesTheRestOfTheModelIntact()
     {
         var result = GeneratorHarness.Run(
@@ -1534,9 +1529,9 @@ public class ConstraintDiagnosticsTests
         Assert.DoesNotContain("Quantity", emitted);
     }
 
-    [Theory]
-    [InlineData("[EnumDefined] public int Quantity { get; init; }", "int")]
-    [InlineData("[EnumDefined] public string? Name { get; init; }", "string")]
+    [VerifyTest]
+    [Row("[EnumDefined] public int Quantity { get; init; }", "int")]
+    [Row("[EnumDefined] public string? Name { get; init; }", "string")]
     public void EnumDefined_OnANonEnum_IsVM1006(string member, string mentioned)
     {
         var result = GeneratorHarness.Run(Model(member));

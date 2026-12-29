@@ -15,12 +15,12 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// fails when that goes wrong; the generator just gets slow, which is why it is worth asserting
 /// directly rather than hoping a pipeline test would notice.
 /// </remarks>
-public class EquatableArrayTests
+public partial class EquatableArrayTests
 {
     private static EquatableArray<string> Of(params string[] values) =>
         new(values.ToImmutableArray());
 
-    [Fact]
+    [VerifyTest]
     public void StructurallyEqualArrays_AreEqual()
     {
         // The whole reason the type exists: two separately-built arrays with the same contents.
@@ -29,34 +29,34 @@ public class EquatableArrayTests
         Assert.Equal(Of("a", "b").GetHashCode(), Of("a", "b").GetHashCode());
     }
 
-    [Fact]
+    [VerifyTest]
     public void DifferentContents_AreNotEqual()
     {
         Assert.NotEqual(Of("a", "b"), Of("a", "c"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void DifferentLengths_AreNotEqual()
     {
         Assert.NotEqual(Of("a"), Of("a", "b"));
         Assert.NotEqual(Of("a", "b"), Of("a"));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnEmptyArray_EqualsAnotherEmptyOne()
     {
         Assert.Equal(EquatableArray<string>.Empty, Of());
         Assert.Equal(EquatableArray<string>.Empty.GetHashCode(), Of().GetHashCode());
     }
 
-    [Fact]
+    [VerifyTest]
     public void TwoDefaults_AreEqual()
     {
         Assert.Equal(default(EquatableArray<string>), default(EquatableArray<string>));
         Assert.Equal(0, default(EquatableArray<string>).GetHashCode());
     }
 
-    [Fact]
+    [VerifyTest]
     public void ADefault_IsNotEqualToAnEmptyArray()
     {
         // Pinned rather than endorsed. Both report Count 0 and enumerate to nothing, so they are
@@ -66,7 +66,7 @@ public class EquatableArrayTests
         Assert.NotEqual(default(EquatableArray<string>), EquatableArray<string>.Empty);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ADefault_ReadsAsAnEmptyArray()
     {
         var array = default(EquatableArray<string>);
@@ -75,7 +75,7 @@ public class EquatableArrayTests
         Assert.Empty(array);
     }
 
-    [Fact]
+    [VerifyTest]
     public void CountAndTheIndexer_ReadTheValues()
     {
         var array = Of("a", "b", "c");
@@ -84,13 +84,13 @@ public class EquatableArrayTests
         Assert.Equal("b", array[1]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ItEnumeratesInOrder()
     {
         Assert.Equal(["a", "b", "c"], Of("a", "b", "c").ToArray());
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheNonGenericEnumerator_WalksTheSameValues()
     {
         var walked = new List<object?>();
@@ -103,7 +103,7 @@ public class EquatableArrayTests
         Assert.Equal(["a", "b"], walked);
     }
 
-    [Fact]
+    [VerifyTest]
     public void EqualsAgainstAnObject_ComparesByValueAndRejectsOtherTypes()
     {
         Assert.True(Of("a").Equals((object)Of("a")));
@@ -111,7 +111,7 @@ public class EquatableArrayTests
         Assert.False(Of("a").Equals(null));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ToEquatableArray_CarriesTheSequence()
     {
         Assert.Equal(Of("a", "b"), new[] { "a", "b" }.AsEnumerable().ToEquatableArray());

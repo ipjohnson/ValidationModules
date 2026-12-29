@@ -14,7 +14,7 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// refused or dropped before the walk is written. Each case below would otherwise reach the
 /// emitter, where it either throws (VM5002) or produces generated code that does not compile.
 /// </remarks>
-public class RulesClassDescentTests
+public partial class RulesClassDescentTests
 {
     private static string Source(string body) =>
         $$"""
@@ -62,7 +62,7 @@ public class RulesClassDescentTests
     private static string AllSources(GeneratorHarness.Result result) =>
         string.Concat(result.Sources.Values);
 
-    [Fact]
+    [VerifyTest]
     public void NestedOverACollection_IsVM3001NamingEach()
     {
         var result = GeneratorHarness.Run(OrderRules("rules.Nested(x.Lines);"));
@@ -74,7 +74,7 @@ public class RulesClassDescentTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void NestedOverADictionary_IsVM3001NamingValidateNested()
     {
         // Each takes a list, so the advice for a dictionary is the attribute, which walks values.
@@ -87,10 +87,10 @@ public class RulesClassDescentTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Theory]
-    [InlineData("rules.Each(x.Lines).Nested();", "a descent chained after element rules")]
-    [InlineData("rules.Each(x.Lines).Each();", "a second Each chained after element rules")]
-    [InlineData("rules.Nested(x.First).Nested();", "a descent chained after another descent")]
+    [VerifyTest]
+    [Row("rules.Each(x.Lines).Nested();", "a descent chained after element rules")]
+    [Row("rules.Each(x.Lines).Each();", "a second Each chained after element rules")]
+    [Row("rules.Nested(x.First).Nested();", "a descent chained after another descent")]
     public void ASecondDescentInOneChain_IsVM3001(string statement, string refusal)
     {
         // An Each over objects leaves the collection as the chain's anchor, so a second descent
@@ -105,11 +105,11 @@ public class RulesClassDescentTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Theory]
-    [InlineData("rules.Nested(x.First);")]
-    [InlineData("rules.Each(x.Lines);")]
-    [InlineData("rules.Count(x.Lines, 1, 50).Each();")]
-    [InlineData("rules.Each(x.Lines).Count(1, 50);")]
+    [VerifyTest]
+    [Row("rules.Nested(x.First);")]
+    [Row("rules.Each(x.Lines);")]
+    [Row("rules.Count(x.Lines, 1, 50).Each();")]
+    [Row("rules.Each(x.Lines).Count(1, 50);")]
     public void OneDescentPerChain_StillDescends(string statement)
     {
         var result = GeneratorHarness.Run(OrderRules(statement));
@@ -119,7 +119,7 @@ public class RulesClassDescentTests
         Assert.Contains("LineValidator", AllSources(result));
     }
 
-    [Fact]
+    [VerifyTest]
     public void EachOverElementsThatCanNeverHaveAValidator_IsVM1502AndBuildsClean()
     {
         // The element type is List<int>, a constructed generic no validator can exist for. Its
@@ -150,9 +150,9 @@ public class RulesClassDescentTests
         Assert.Contains("Sample.GridValidator.g.cs", result.Sources.Keys);
     }
 
-    [Theory]
-    [InlineData("rules.Nested(x.Home);", "rules.Nested")]
-    [InlineData("rules.Each(x.Homes);", "rules.Each")]
+    [VerifyTest]
+    [Row("rules.Nested(x.Home);", "rules.Nested")]
+    [Row("rules.Each(x.Homes);", "rules.Each")]
     public void ADescentIntoATypeWithNoRules_IsVM1501AndBuildsClean(
         string statement,
         string construct
@@ -193,7 +193,7 @@ public class RulesClassDescentTests
         Assert.Contains("Sample.QValidator.g.cs", result.Sources.Keys);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ADescentIntoATypeFromAnotherAssemblyWithNoValidator_IsVM1505()
     {
         var result = GeneratorHarness.Run(
@@ -218,7 +218,7 @@ public class RulesClassDescentTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ADescentIntoTheSecondTargetOfAMultiTargetRulesClass_Descends()
     {
         // BothRules declares Right's rules through its second contract, so Right has a validator.
@@ -255,13 +255,13 @@ public class RulesClassDescentTests
         Assert.Contains("RightValidator", result.Sources["Sample.HolderValidator.g.cs"]);
     }
 
-    [Theory]
-    [InlineData(
+    [VerifyTest]
+    [Row(
         "[ValidateNested] public Address? Home { get; init; }",
         "rules.Nested(x.Home);",
         "Push(\"home\")"
     )]
-    [InlineData(
+    [Row(
         "[ValidateNested] public IReadOnlyList<Address>? Homes { get; init; }",
         "rules.Each(x.Homes);",
         "PushIndex(\"homes\""
@@ -326,38 +326,38 @@ public class RulesClassDescentTests
     /// declared type. It is reported at the call, as VM1503 is at a <c>[ValidateNested]</c>
     /// property, and the advice prints the call with the mode added.
     /// </summary>
-    [Theory]
-    [InlineData(
+    [VerifyTest]
+    [Row(
         "rules.Nested(x.ShipTo)",
         "rules.Nested",
         "ShipTo",
         "rules.Nested(x.ShipTo, Polymorphism.CompileTime)"
     )]
-    [InlineData(
+    [Row(
         "rules.For(x.ShipTo).Nested()",
         "rules.Nested",
         "ShipTo",
         "rules.For(x.ShipTo).Nested(Polymorphism.CompileTime)"
     )]
-    [InlineData(
+    [Row(
         "rules.Each(x.Stops)",
         "rules.Each",
         "Stops",
         "rules.Each(x.Stops, Polymorphism.CompileTime)"
     )]
-    [InlineData(
+    [Row(
         "rules.Count(x.Stops, 1, 5).Each()",
         "rules.Each",
         "Stops",
         "rules.Count(x.Stops, 1, 5).Each(Polymorphism.CompileTime)"
     )]
-    [InlineData(
+    [Row(
         "rules.Nested(x.ShipTo, \"shipping\")",
         "rules.Nested",
         "ShipTo",
         "rules.Nested(x.ShipTo, Polymorphism.CompileTime, \"shipping\")"
     )]
-    [InlineData(
+    [Row(
         "rules.Nested(x.ShipTo, field: \"shipping\")",
         "rules.Nested",
         "ShipTo",
@@ -367,7 +367,8 @@ public class RulesClassDescentTests
         string call,
         string construct,
         string property,
-        string replacement
+        string replacement,
+        CancellationToken cancellationToken
     )
     {
         var result = GeneratorHarness.Run(OrderWithAddresses(call));
@@ -385,7 +386,7 @@ public class RulesClassDescentTests
         Assert.Equal(
             call,
             diagnostic
-                .Location.SourceTree!.GetText(TestContext.Current.CancellationToken)
+                .Location.SourceTree!.GetText(cancellationToken)
                 .ToString(diagnostic.Location.SourceSpan)
         );
         Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM1503");
@@ -400,7 +401,7 @@ public class RulesClassDescentTests
         Assert.Empty(fixedResult.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ADescentIntoAnInterface_IsVM3111WithoutTheAdviceToSealIt()
     {
         var result = GeneratorHarness.Run(
@@ -438,15 +439,15 @@ public class RulesClassDescentTests
     /// Any mode passed is an answer, <c>DeclaredOnly</c> included, as a mode stated on
     /// <c>[ValidateNested]</c> silences VM1503.
     /// </summary>
-    [Theory]
-    [InlineData("rules.Nested(x.ShipTo, Polymorphism.DeclaredOnly)")]
-    [InlineData("rules.Nested(x.ShipTo, Polymorphism.CompileTime)")]
-    [InlineData("rules.Nested(x.ShipTo, Polymorphism.Runtime)")]
-    [InlineData("rules.For(x.ShipTo).Nested(Polymorphism.DeclaredOnly)")]
-    [InlineData("rules.Each(x.Stops, Polymorphism.DeclaredOnly)")]
-    [InlineData("rules.Each(x.Stops, Polymorphism.CompileTime)")]
-    [InlineData("rules.Each(x.Stops, Polymorphism.Runtime)")]
-    [InlineData("rules.Count(x.Stops, 1, 5).Each(Polymorphism.Runtime)")]
+    [VerifyTest]
+    [Row("rules.Nested(x.ShipTo, Polymorphism.DeclaredOnly)")]
+    [Row("rules.Nested(x.ShipTo, Polymorphism.CompileTime)")]
+    [Row("rules.Nested(x.ShipTo, Polymorphism.Runtime)")]
+    [Row("rules.For(x.ShipTo).Nested(Polymorphism.DeclaredOnly)")]
+    [Row("rules.Each(x.Stops, Polymorphism.DeclaredOnly)")]
+    [Row("rules.Each(x.Stops, Polymorphism.CompileTime)")]
+    [Row("rules.Each(x.Stops, Polymorphism.Runtime)")]
+    [Row("rules.Count(x.Stops, 1, 5).Each(Polymorphism.Runtime)")]
     public void APassedMode_SilencesVM3111(string call)
     {
         var result = GeneratorHarness.Run(OrderWithAddresses(call));

@@ -9,7 +9,7 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// reshape - {field} substitution, DataAnnotations template baking, resx compilation, the denied
 /// wording, and exclusive range wording.
 /// </summary>
-public class StructuredEmissionTests
+public partial class StructuredEmissionTests
 {
     private const string InfoType = "global::ValidationModules.ValidationMessageInfo";
     private const string Templates = "global::ValidationModules.ValidationMessageTemplates";
@@ -23,7 +23,7 @@ public class StructuredEmissionTests
         return result.Sources.Single(pair => pair.Key.Contains("Validator.g.cs")).Value;
     }
 
-    [Fact]
+    [VerifyTest]
     public void CaptureValuesOff_LeavesNoValueInTheBinary()
     {
         var emitted = Emit(
@@ -53,7 +53,7 @@ public class StructuredEmissionTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void IdenticalConstraints_ShareOneHoistedInfo()
     {
         var emitted = Emit(
@@ -78,7 +78,7 @@ public class StructuredEmissionTests
         Assert.Contains($"{Templates}.StringLengthBetween, 1, 100", emitted);
     }
 
-    [Fact]
+    [VerifyTest]
     public void MessageOverride_SubstitutesFieldAtGenerationTime()
     {
         var emitted = Emit(
@@ -100,7 +100,7 @@ public class StructuredEmissionTests
         Assert.DoesNotContain("{field}", emitted);
     }
 
-    [Fact]
+    [VerifyTest]
     public void DataAnnotationsComposite_BakesConstantsAndDisplayName()
     {
         var emitted = Emit(
@@ -122,7 +122,7 @@ public class StructuredEmissionTests
         Assert.Contains("\"The field Name is over 3 chars\"", emitted);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ResourceMessages_CompileToAPerRenderPropertyRead()
     {
         var emitted = Emit(
@@ -152,7 +152,7 @@ public class StructuredEmissionTests
         Assert.Contains("DataAnnotationsHoles = true", emitted);
     }
 
-    [Fact]
+    [VerifyTest]
     public void DeniedValues_GetTheNegatedTemplate()
     {
         var emitted = Emit(
@@ -172,7 +172,7 @@ public class StructuredEmissionTests
         Assert.DoesNotContain($"{Templates}.AllowedValues", emitted);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ExclusiveRangeBounds_PickTheTemplateThatSaysSo()
     {
         var emitted = Emit(
@@ -191,7 +191,7 @@ public class StructuredEmissionTests
         Assert.Contains($"{Templates}.RangeGreaterAndAtMost, 0, 30", emitted);
     }
 
-    [Fact]
+    [VerifyTest]
     public void FlagsEnumDefined_CarriesTheCombinationTemplate()
     {
         var emitted = Emit(
@@ -214,7 +214,7 @@ public class StructuredEmissionTests
         Assert.Contains($"{Templates}.EnumFlags", emitted);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ValueCapture_SitsInsideTheFailureBranch()
     {
         var emitted = Emit(

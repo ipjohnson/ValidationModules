@@ -12,7 +12,7 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// <c>ValidationErrorCollector.StopMode</c> is a runtime field with a public setter, so a consumer
 /// who never sets the mode would otherwise carry the cost with no way to decline it.
 /// </remarks>
-public class FailFastGateTests
+public partial class FailFastGateTests
 {
     private const string Source = """
         using ValidationModules.Constraints;
@@ -42,7 +42,7 @@ public class FailFastGateTests
         return result.Sources.Single(source => source.Key.Contains("PetValidator")).Value;
     }
 
-    [Fact]
+    [VerifyTest]
     public void Unset_EmitsTheReturns()
     {
         var body = Emit();
@@ -54,11 +54,11 @@ public class FailFastGateTests
         Assert.Contains("return global::ValidationModules.ValidationFlow.Stop;", body);
     }
 
-    [Theory]
-    [InlineData("Disabled")]
-    [InlineData("disabled")]
-    [InlineData("false")]
-    [InlineData("False")]
+    [VerifyTest]
+    [Row("Disabled")]
+    [Row("disabled")]
+    [Row("false")]
+    [Row("False")]
     public void TurnedOff_DiscardsTheAnswerInstead(string setting)
     {
         var body = Emit(("ValidationModules_FailFast", setting));
@@ -76,10 +76,10 @@ public class FailFastGateTests
     /// Any other value means on, as an unrecognised <c>ValidationModules_DataAnnotations</c> means
     /// "compile". A typo therefore keeps the safer behaviour, and VM5004 names it.
     /// </summary>
-    [Theory]
-    [InlineData("Enabled")]
-    [InlineData("true")]
-    [InlineData("Off")]
+    [VerifyTest]
+    [Row("Enabled")]
+    [Row("true")]
+    [Row("Off")]
     public void AnythingElse_LeavesItOn(string setting)
     {
         var body = Emit(("ValidationModules_FailFast", setting));
@@ -91,9 +91,9 @@ public class FailFastGateTests
     /// The signature is the interface's and does not move - only the body does. A per-project
     /// return type would make the assemblies incompatible with each other.
     /// </summary>
-    [Theory]
-    [InlineData(null)]
-    [InlineData("Disabled")]
+    [VerifyTest]
+    [Row(null)]
+    [Row("Disabled")]
     public void EitherWay_TheSignatureAndTerminalReturnAreTheSame(string? setting)
     {
         var body = setting is null ? Emit() : Emit(("ValidationModules_FailFast", setting));
@@ -105,7 +105,7 @@ public class FailFastGateTests
         Assert.Contains("return global::ValidationModules.ValidationFlow.Continue;", body);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TurnedOff_TheNestedDescentAlsoDiscards()
     {
         var body = Emit(("ValidationModules_FailFast", "Disabled"));
@@ -114,9 +114,9 @@ public class FailFastGateTests
     }
 
     /// <summary>The boolean path never had returns to gate; it is unchanged either way.</summary>
-    [Theory]
-    [InlineData(null)]
-    [InlineData("Disabled")]
+    [VerifyTest]
+    [Row(null)]
+    [Row("Disabled")]
     public void IsValid_IsUnaffected(string? setting)
     {
         var body = setting is null ? Emit() : Emit(("ValidationModules_FailFast", setting));

@@ -8,9 +8,9 @@ namespace ValidationModules.Runtime.Tests;
 /// generated code, so a change here changes every consumer's error output at once - which is the
 /// point of them living in one place, and the reason they need pinning.
 /// </summary>
-public class ValidationContextExtensionsTests
+public partial class ValidationContextExtensionsTests
 {
-    [Fact]
+    [VerifyTest]
     public void AddRequired_ComposesTheStandardMessage()
     {
         Assert.Equal(
@@ -19,7 +19,7 @@ public class ValidationContextExtensionsTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AddRequired_UsesTheSharedCode()
     {
         Assert.Equal(
@@ -28,12 +28,12 @@ public class ValidationContextExtensionsTests
         );
     }
 
-    [Theory]
-    [InlineData(0, 100, "name must be at most 100 characters.")]
-    [InlineData(1, 100, "name must be between 1 and 100 characters.")]
-    [InlineData(0, 1, "name must be at most 1 character.")]
-    [InlineData(2, int.MaxValue, "name must be at least 2 characters.")]
-    [InlineData(1, int.MaxValue, "name must be at least 1 character.")]
+    [VerifyTest]
+    [Row(0, 100, "name must be at most 100 characters.")]
+    [Row(1, 100, "name must be between 1 and 100 characters.")]
+    [Row(0, 1, "name must be at most 1 character.")]
+    [Row(2, int.MaxValue, "name must be at least 2 characters.")]
+    [Row(1, int.MaxValue, "name must be at least 1 character.")]
     public void AddStringLength_ComposesByWhichBoundsAreSet(int min, int max, string expected)
     {
         Assert.Equal(
@@ -42,10 +42,10 @@ public class ValidationContextExtensionsTests
         );
     }
 
-    [Theory]
-    [InlineData(1, int.MaxValue, "toys must be at least 1 item.")]
-    [InlineData(0, 3, "toys must be at most 3 items.")]
-    [InlineData(1, 3, "toys must be between 1 and 3 items.")]
+    [VerifyTest]
+    [Row(1, int.MaxValue, "toys must be at least 1 item.")]
+    [Row(0, 3, "toys must be at most 3 items.")]
+    [Row(1, 3, "toys must be between 1 and 3 items.")]
     public void AddItemCount_ComposesByWhichBoundsAreSet(int min, int max, string expected)
     {
         Assert.Equal(
@@ -54,7 +54,7 @@ public class ValidationContextExtensionsTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AddRange_FormatsBothBounds()
     {
         Assert.Equal(
@@ -63,7 +63,7 @@ public class ValidationContextExtensionsTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AddRange_UsesInvariantCulture()
     {
         // A message is a wire format, not prose. Under a comma-decimal culture this would otherwise
@@ -90,7 +90,7 @@ public class ValidationContextExtensionsTests
     /// "must be between 1 and 7.9228162514264338E+28" in a 400 body for a specification that set
     /// only <c>minimum</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AddRangeAtLeast_NamesOnlyTheBoundThatWasDeclared()
     {
         Assert.Equal(
@@ -99,7 +99,7 @@ public class ValidationContextExtensionsTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AddRangeAtMost_NamesOnlyTheBoundThatWasDeclared()
     {
         Assert.Equal(
@@ -108,7 +108,7 @@ public class ValidationContextExtensionsTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AddRangeAtLeastAndAtMost_ShareTheRangeCode()
     {
         // One code for the shape, because the failure is the same one a client already handles.
@@ -122,9 +122,9 @@ public class ValidationContextExtensionsTests
         );
     }
 
-    [Theory]
-    [InlineData(5, "quantity must be a multiple of 5.")]
-    [InlineData(0.05, "quantity must be a multiple of 0.05.")]
+    [VerifyTest]
+    [Row(5, "quantity must be a multiple of 5.")]
+    [Row(0.05, "quantity must be a multiple of 0.05.")]
     public void AddMultipleOf_NamesTheDivisor(double divisor, string expected)
     {
         Assert.Equal(
@@ -133,7 +133,7 @@ public class ValidationContextExtensionsTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AddMultipleOf_UsesItsOwnCode()
     {
         Assert.Equal(
@@ -142,7 +142,7 @@ public class ValidationContextExtensionsTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void AddUniqueItems_DoesNotEchoTheDuplicate()
     {
         var error = Single(context => context.ReportUniqueItems("tags"));
@@ -151,7 +151,7 @@ public class ValidationContextExtensionsTests
         Assert.Equal(ValidationCodes.UniqueItems, error.Code);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AddPattern_DoesNotEchoThePattern()
     {
         var error = Single(context => context.ReportPattern("sku"));
@@ -159,7 +159,7 @@ public class ValidationContextExtensionsTests
         Assert.Equal("sku is not in the required format.", error.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AddAllowedValues_ListsThePermittedSet()
     {
         Assert.Equal(
@@ -170,7 +170,7 @@ public class ValidationContextExtensionsTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void Extensions_ChainOffPush()
     {
         // The reason the receiver is by value rather than `in` or `ref`: the result of Push is not
@@ -182,7 +182,7 @@ public class ValidationContextExtensionsTests
         Assert.Equal("home.postalCode", Assert.Single(collector.ToResult().Errors).Field);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Extensions_ChainOffPushIndex()
     {
         var collector = new ValidationErrorCollector();
@@ -194,7 +194,7 @@ public class ValidationContextExtensionsTests
         Assert.Equal("name must be at most 10 characters.", error.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Extensions_AcceptASeverity()
     {
         var error = Single(context => context.ReportRequired("name", ValidationSeverity.Warning));
@@ -202,7 +202,7 @@ public class ValidationContextExtensionsTests
         Assert.Equal(ValidationSeverity.Warning, error.Severity);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Extensions_UsableFromAHandWrittenValidator()
     {
         // Hand-written validators get the same helpers as generated ones, so their messages match
@@ -217,7 +217,7 @@ public class ValidationContextExtensionsTests
 
     // The format family: message and code per helper, the same two pins the rest of the file makes.
 
-    [Fact]
+    [VerifyTest]
     public void ReportEmail_ComposesTheStandardMessageAndCode()
     {
         var error = Single(context => context.ReportEmail("email"));
@@ -226,7 +226,7 @@ public class ValidationContextExtensionsTests
         Assert.Equal(ValidationCodes.Email, error.Code);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ReportPhone_ComposesTheStandardMessageAndCode()
     {
         var error = Single(context => context.ReportPhone("mobile"));
@@ -235,7 +235,7 @@ public class ValidationContextExtensionsTests
         Assert.Equal(ValidationCodes.Phone, error.Code);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ReportUrl_NamesTheAcceptedSchemes()
     {
         var error = Single(context => context.ReportUrl("homepage"));
@@ -244,7 +244,7 @@ public class ValidationContextExtensionsTests
         Assert.Equal(ValidationCodes.Url, error.Code);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ReportCreditCard_ComposesTheStandardMessageAndCode()
     {
         var error = Single(context => context.ReportCreditCard("card"));
@@ -253,7 +253,7 @@ public class ValidationContextExtensionsTests
         Assert.Equal(ValidationCodes.CreditCard, error.Code);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ReportBase64_ComposesTheStandardMessageAndCode()
     {
         var error = Single(context => context.ReportBase64("payload"));
@@ -262,7 +262,7 @@ public class ValidationContextExtensionsTests
         Assert.Equal(ValidationCodes.Base64, error.Code);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ReportFileExtension_EmbedsTheJoinedSet()
     {
         var error = Single(context => context.ReportFileExtension("avatar", ".png, .jpg"));
@@ -271,7 +271,7 @@ public class ValidationContextExtensionsTests
         Assert.Equal(ValidationCodes.FileExtension, error.Code);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ReportCustom_ComposesTheTerseDefaultAndCode()
     {
         var error = Single(context => context.ReportCustom("sku"));
@@ -280,7 +280,7 @@ public class ValidationContextExtensionsTests
         Assert.Equal(ValidationCodes.Custom, error.Code);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ReportEmail_TakesACodeOverrideWithoutLosingTheComposedMessage()
     {
         var error = Single(context => context.ReportEmail("email", code: "contact_email"));

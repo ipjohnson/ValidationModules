@@ -21,7 +21,7 @@ namespace ValidationModules.AspNetCore.Tests;
 /// A unit test over <c>InvokeAsync</c> would exercise the branch and prove nothing about status
 /// codes, content types or the shape a client parses - which is the entire value of the package.
 /// </remarks>
-public class EndpointFilterTests
+public partial class EndpointFilterTests
 {
     private static HttpClient Server(Action<IServiceCollection>? configure = null)
     {
@@ -59,11 +59,12 @@ public class EndpointFilterTests
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+    private static CancellationToken Ct =>
+        TestContext.Current?.CancellationToken ?? CancellationToken.None;
 
     private static CreateOrder Valid() => new() { Reference = "ORD-100", Quantity = 3 };
 
-    [Fact]
+    [VerifyTest]
     public async Task ValidRequest_ReachesTheHandler()
     {
         using var client = Server();
@@ -73,7 +74,7 @@ public class EndpointFilterTests
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task InvalidRequest_NeverReachesTheHandler()
     {
         using var client = Server();
@@ -88,7 +89,7 @@ public class EndpointFilterTests
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task InvalidRequest_ReportsFieldsAndMessagesInTheStandardShape()
     {
         using var client = Server();
@@ -107,7 +108,7 @@ public class EndpointFilterTests
         Assert.Equal(["quantity must be between 1 and 500."], problem.Errors["quantity"]);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task InvalidRequest_CarriesTheMachineReadableCodes()
     {
         // The reason this package does not just call Results.ValidationProblem: the codes are the
@@ -127,7 +128,7 @@ public class EndpointFilterTests
         Assert.Equal([ValidationCodes.Range], problem.ValidationCodes["quantity"]);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task CodesCanBeTurnedOff()
     {
         using var client = Server(services =>
@@ -146,7 +147,7 @@ public class EndpointFilterTests
         Assert.NotEmpty(problem.Errors);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task TitleAndStatusAreConfigurable()
     {
         using var client = Server(services =>
@@ -169,7 +170,7 @@ public class EndpointFilterTests
         Assert.Equal("Nope", problem.Title);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task NestedAndCollectionPathsSurviveIntoTheResponse()
     {
         // The paths are the library's output; this asserts nothing mangles them on the way out.
@@ -194,7 +195,7 @@ public class EndpointFilterTests
         Assert.Contains("lines[1].sku", problem.Errors.Keys);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AnEndpointWithoutTheFilter_IsUntouched()
     {
         // The filter is opt-in per endpoint, so an unvalidated route must still accept junk.
@@ -209,7 +210,7 @@ public class EndpointFilterTests
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task WarningsDoNotFailARequest()
     {
         // IsValid is false only for Error severity, and a request that was not rejected must not
@@ -227,7 +228,7 @@ public class EndpointFilterTests
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AsyncBusinessRules_RunThroughTheFilter()
     {
         // The filter prefers ValidationRunner<T> precisely so this happens. Resolving the plain
@@ -245,7 +246,7 @@ public class EndpointFilterTests
         Assert.Equal(["reference is already taken."], problem.Errors["reference"]);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AnUnregisteredType_FailsWhenTheEndpointIsBuilt()
     {
         // .Validate<T>() naming a type nothing validates used to compile clean and then answer
@@ -263,7 +264,7 @@ public class EndpointFilterTests
         Assert.Contains(nameof(Coupon), error.Message, StringComparison.Ordinal);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AListBody_ValidatesEachElementWithIndexedPaths()
     {
         // The most ordinary batch shape there is: a JSON array body. The generated registration
@@ -299,7 +300,7 @@ public class EndpointFilterTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AValidListBody_ReachesTheHandler()
     {
         using var client = Endpoints(endpoints =>
@@ -320,7 +321,7 @@ public class EndpointFilterTests
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AnArrayBody_ValidatesLikeAList()
     {
         using var client = Endpoints(endpoints =>
@@ -348,7 +349,7 @@ public class EndpointFilterTests
         Assert.Equal(["reference is required."], problem.Errors["[0].reference"]);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task PathModeFull_RendersEveryPathSegment()
     {
         // Three descents deep - list element, shipTo, location - is where Bounded starts eliding
@@ -390,7 +391,7 @@ public class EndpointFilterTests
         Assert.Contains("[1].shipTo.location.latitude", fullProblem.Errors.Keys);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AListBody_RunsElementBusinessRulesThroughTheRunner()
     {
         // The list's runner gates and merges exactly as a scalar's does: structural first, then
@@ -411,7 +412,7 @@ public class EndpointFilterTests
         Assert.Equal(["reference is already taken."], problem.Errors["[0].reference"]);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task NamingATypeTheHandlerDoesNotTake_Fails()
     {
         // The whole point of the check: this endpoint would otherwise answer every body as valid,
@@ -432,7 +433,7 @@ public class EndpointFilterTests
         Assert.Contains(nameof(CreateOrder), error.Message, StringComparison.Ordinal);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AHandlerWithNoParametersAtAll_Fails()
     {
         using var client = Endpoints(endpoints =>
@@ -446,7 +447,7 @@ public class EndpointFilterTests
         Assert.Contains("it takes no parameters", error.Message, StringComparison.Ordinal);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AMismatchAnywhere_FailsTheFirstRequestToEveryEndpoint()
     {
         // Endpoint build is all-or-nothing: RouteEndpointDataSource.get_Endpoints() constructs
@@ -464,7 +465,7 @@ public class EndpointFilterTests
         Assert.Contains(nameof(Coupon), error.Message, StringComparison.Ordinal);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AParameterDeclaredAsABaseType_IsAccepted()
     {
         // The filter matches on `is T`, so a parameter that could hold a T at run time must not be
@@ -480,7 +481,7 @@ public class EndpointFilterTests
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
-    [Fact]
+    [VerifyTest]
     public async Task AGroupSkipsHandlersThatTakeNoT_RatherThanThrowing()
     {
         // A group is a mixed bag by construction: the POST validates, the GET has nothing to

@@ -18,7 +18,7 @@ namespace MessagesDemo.Tests;
 /// same class, same culture. Generated sites now report authored text through
 /// <c>ReportAuthored</c>, which the formatter returns before any table lookup.
 /// </remarks>
-public class AuthoredMessageTests
+public partial class AuthoredMessageTests
 {
     private static Dictionary<string, string> Render<T>(T value, string culture)
         where T : class
@@ -50,7 +50,7 @@ public class AuthoredMessageTests
         }
     }
 
-    [Fact]
+    [VerifyTest]
     public void CustomMessages_SurviveTheGermanPack_WhetherOrNotItCarriesABareKeyForTheCode()
     {
         var messages = Render(new Signup { Handle = null, Notes = "ab" }, "de-DE");
@@ -63,7 +63,7 @@ public class AuthoredMessageTests
         Assert.Equal("keep notes between 3 and 120 characters", messages["notes"]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void WithoutACustomMessage_TheSameCodesStillTranslate()
     {
         // The counterpart claim: dropping the Message hands the text back to the packs.

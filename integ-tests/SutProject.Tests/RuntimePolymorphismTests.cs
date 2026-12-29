@@ -14,7 +14,7 @@ namespace SutProject.Tests;
 /// <c>Activator</c>, no scanning - because the assembly declaring each type registers an adapter it
 /// knows statically.
 /// </remarks>
-public class RuntimePolymorphismTests
+public partial class RuntimePolymorphismTests
 {
     private static ServiceProvider Container()
     {
@@ -24,7 +24,7 @@ public class RuntimePolymorphismTests
         return services.BuildServiceProvider();
     }
 
-    [Fact]
+    [VerifyTest]
     public void SubtypeRules_RunWhenResolvedThroughTheContainer()
     {
         using var provider = Container();
@@ -48,7 +48,7 @@ public class RuntimePolymorphismTests
     /// <summary>
     /// Two levels down, reached by runtime type rather than by a switch arm.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void TheMostDerivedValidatorIsTheOneResolved()
     {
         using var provider = Container();
@@ -71,7 +71,7 @@ public class RuntimePolymorphismTests
         Assert.Equal("payment.concierge", Assert.Single(result.Errors).Field);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AValidValueReportsNothing()
     {
         using var provider = Container();
@@ -96,7 +96,7 @@ public class RuntimePolymorphismTests
     /// validator that behaved one way with a container and another way without one would be exactly
     /// the sort of context-dependent silent change this design exists to avoid.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void WithoutAProvider_ItThrowsRatherThanFallingBack()
     {
         var validator = new DynamicCheckoutValidator();
@@ -120,7 +120,7 @@ public class RuntimePolymorphismTests
     /// dispatching assembly has an adapter in it - which is what makes a miss mean "that assembly
     /// never registered" rather than "that type had no rules".
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void EveryValidatedTypeHasAnAdapter()
     {
         using var provider = Container();
@@ -137,7 +137,7 @@ public class RuntimePolymorphismTests
     /// The difference from CompileTime: dispatch goes through the container, so a second registered
     /// validator for the runtime type composes with the generated one.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ASeparatelyRegisteredValidatorForTheRuntimeType_Composes()
     {
         var services = new ServiceCollection();

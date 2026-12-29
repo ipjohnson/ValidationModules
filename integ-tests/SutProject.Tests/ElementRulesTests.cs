@@ -13,12 +13,12 @@ namespace SutProject.Tests;
 /// check <c>[StringLength]</c> already implements - a <c>for</c> loop over
 /// <c>rules.Context.Report</c>, because a rule declaration inside a loop is VM3003.
 /// </remarks>
-public class ElementRulesTests
+public partial class ElementRulesTests
 {
     private static ValidationResult Validate(Procedure procedure) =>
         new ProcedureValidator().Validate(procedure);
 
-    [Fact]
+    [VerifyTest]
     public void AnElementThatBreaksTheRule_ReportsAtItsIndexWithTheConstraintCode()
     {
         var result = Validate(new Procedure { Steps = ["ok", "this step is long enough to pass"] });
@@ -30,7 +30,7 @@ public class ElementRulesTests
         Assert.Contains("steps[0]", error.Message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void EveryFailingElement_ReportsItsOwnIndex()
     {
         var result = Validate(
@@ -40,7 +40,7 @@ public class ElementRulesTests
         Assert.Equal(["steps[0]", "steps[2]"], result.Errors.Select(e => e.Field).ToArray());
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheCollectionRule_AndTheElementRules_ComposeInOneChain()
     {
         // An empty list fails the Count and has no elements to walk; the two rules are one
@@ -53,7 +53,7 @@ public class ElementRulesTests
         Assert.Equal(ValidationCodes.ArrayBounds, error.Code);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnArrayOfStrings_WalksByLengthRatherThanCount()
     {
         var result = Validate(
@@ -65,7 +65,7 @@ public class ElementRulesTests
         Assert.Equal("tags[0]", error.Field);
     }
 
-    [Fact]
+    [VerifyTest]
     public void CleanElements_Pass()
     {
         var result = Validate(

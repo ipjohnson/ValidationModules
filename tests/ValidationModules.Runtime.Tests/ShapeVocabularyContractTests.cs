@@ -30,7 +30,7 @@ namespace ValidationModules.Runtime.Tests;
 /// against a constant in product source so that accepting the snapshot is deliberately not enough.
 /// </para>
 /// </remarks>
-public class ShapeVocabularyContractTests
+public partial class ShapeVocabularyContractTests
 {
     /// <summary>
     /// A template's argument count, read from its highest numbered hole. Derived rather than
@@ -52,7 +52,7 @@ public class ShapeVocabularyContractTests
             .TemplatesByKey.Select(entry => (entry.Key, ArityOf(entry.Value)))
             .OrderBy(entry => entry.Key, StringComparer.Ordinal);
 
-    [Fact]
+    [VerifyTest]
     public void TheVocabulary_IsTheseKeysAndArities()
     {
         var builder = new StringBuilder();
@@ -70,7 +70,7 @@ public class ShapeVocabularyContractTests
         Snapshot.Match(builder.ToString());
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheVocabulary_MatchesTheChecksumInProductSource()
     {
         var actual = Checksum(Vocabulary().Select(entry => entry.Key + "=" + entry.Arity));
@@ -98,7 +98,7 @@ public class ShapeVocabularyContractTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void EveryKey_IsLowerSnakeCase()
     {
         // The vocabulary is authored by hand in JSON, so a key that does not follow the convention
@@ -109,7 +109,7 @@ public class ShapeVocabularyContractTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void EveryKeysFirstSegment_IsAKnownCode()
     {
         // The generator's typo heuristic keys on the segment before the first dot: an unknown key

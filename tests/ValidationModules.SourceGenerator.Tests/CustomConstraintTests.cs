@@ -8,7 +8,7 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// claims under test are the feature: a direct static call with the constructor's constants, the
 /// base's knobs working unchanged, and every wrong shape caught at build time as VM1601.
 /// </summary>
-public class CustomConstraintTests
+public partial class CustomConstraintTests
 {
     private const string SkuAttribute = """
         using System;
@@ -21,7 +21,7 @@ public class CustomConstraintTests
         }
         """;
 
-    [Fact]
+    [VerifyTest]
     public void CustomConstraint_CompilesToADirectStaticCall()
     {
         var result = GeneratorHarness.Run(
@@ -49,7 +49,7 @@ public class CustomConstraintTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void CustomConstraint_ConstructorArgumentsFlowIntoTheCall()
     {
         var result = GeneratorHarness.Run(
@@ -79,7 +79,7 @@ public class CustomConstraintTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void CustomConstraint_TheBaseKnobsWorkUnchanged()
     {
         var result = GeneratorHarness.Run(
@@ -106,7 +106,7 @@ public class CustomConstraintTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void CustomConstraint_NullableValueTypeMember_IsGuardedAndUnwrapped()
     {
         var result = GeneratorHarness.Run(
@@ -134,7 +134,7 @@ public class CustomConstraintTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void CustomConstraint_ParticipatesInTheBooleanFastPath()
     {
         var result = GeneratorHarness.Run(
@@ -156,18 +156,15 @@ public class CustomConstraintTests
 
     // VM1601 — every wrong shape is a build error naming the fix.
 
-    [Theory]
-    [InlineData("", "declares no public static bool IsValid")]
-    [InlineData(
-        "public bool IsValid(string value) => true;",
-        "declares no public static bool IsValid"
-    )]
-    [InlineData(
+    [VerifyTest]
+    [Row("", "declares no public static bool IsValid")]
+    [Row("public bool IsValid(string value) => true;", "declares no public static bool IsValid")]
+    [Row(
         "public static string IsValid(string value) => \"\";",
         "declares no public static bool IsValid"
     )]
-    [InlineData("public static bool IsValid(int value) => true;", "cannot accept this member")]
-    [InlineData(
+    [Row("public static bool IsValid(int value) => true;", "cannot accept this member")]
+    [Row(
         "public static bool IsValid(string value, int extra) => true;",
         "the constructor supplies 0"
     )]
@@ -196,7 +193,7 @@ public class CustomConstraintTests
         Assert.Contains(reason, diagnostic.GetMessage());
     }
 
-    [Fact]
+    [VerifyTest]
     public void CustomConstraint_ConstructorParameterTypeMismatch_IsVM1601()
     {
         var result = GeneratorHarness.Run(
@@ -224,7 +221,7 @@ public class CustomConstraintTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void CustomConstraint_ACustomPropertySetter_IsVM1601()
     {
         // A static check has no instance to read the property from, so setting one would be an
@@ -254,7 +251,7 @@ public class CustomConstraintTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void CustomConstraint_OnARecordParameter_IsVM1008LikeAnyConstraint()
     {
         // The attribute lands on the parameter and is never read - the same silent failure VM1008
@@ -291,7 +288,7 @@ public class CustomConstraintTests
     /// constructor assignment, because the generator never constructs the attribute for a static
     /// check - code is invisible here, a constant is not.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AuthorDefaults_ApplyWhenTheApplicationSetsNothing()
     {
         var result = GeneratorHarness.Run(
@@ -313,7 +310,7 @@ public class CustomConstraintTests
     }
 
     /// <summary>The use site still wins, same as overriding a built-in's composed text.</summary>
-    [Fact]
+    [VerifyTest]
     public void AuthorDefaults_LoseToTheUseSite()
     {
         var result = GeneratorHarness.Run(
@@ -335,7 +332,7 @@ public class CustomConstraintTests
     }
 
     /// <summary>A default declared on a shared base attribute serves every derived check.</summary>
-    [Fact]
+    [VerifyTest]
     public void AuthorDefaults_AreInheritedFromABaseAttribute()
     {
         var result = GeneratorHarness.Run(

@@ -12,7 +12,7 @@ namespace SutProject.Tests;
 /// guarding neither reorders anything nor changes what a guard that did not run can suppress, and
 /// that a condition's evaluation count is exactly what the body says it is.
 /// </remarks>
-public class ControlFlowConformanceTests
+public partial class ControlFlowConformanceTests
 {
     private static readonly IValidatorFor<Claim> Validator = new ClaimValidator();
 
@@ -23,13 +23,13 @@ public class ControlFlowConformanceTests
     /// Nothing switched on: the expedited pair is guarded away, the draft flag switches the
     /// reference off, and the else half asks for notes.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void ConditionsFalse_LeaveOnlyTheElseHalf()
     {
         Assert.Equal(["reference", "notes"], Fields(new Claim { IsDraft = false }));
     }
 
-    [Fact]
+    [VerifyTest]
     public void AGuardedChain_GuardsBothOfItsConstraints()
     {
         // Expedited on, reason present but too short: the Length half of the same chain fires.
@@ -51,14 +51,14 @@ public class ControlFlowConformanceTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ANegatedGuard_IsJustANegation()
     {
         Assert.DoesNotContain("reference", Fields(new Claim { IsDraft = true, Notes = "n" }));
         Assert.Contains("reference", Fields(new Claim { IsDraft = false, Notes = "n" }));
     }
 
-    [Fact]
+    [VerifyTest]
     public void IfAndElse_AreExclusive()
     {
         Assert.Equal(["plate"], Fields(new Claim { IsAuto = true, IsDraft = true }));
@@ -68,7 +68,7 @@ public class ControlFlowConformanceTests
     /// <summary>
     /// A guarded <c>Require</c> that does not run records nothing, so it suppresses nothing.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void GuardedRequireThatDoesNotRun_SuppressesNothing()
     {
         // Not expedited, so Reason's Require is off - and so is its Length, being the same chain.
@@ -79,7 +79,7 @@ public class ControlFlowConformanceTests
     /// <summary>
     /// And when it runs and fails, it suppresses the rest of its own chain as always.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void GuardedRequireThatRunsAndFails_SuppressesItsChain()
     {
         var errors = Validator
@@ -104,7 +104,7 @@ public class ControlFlowConformanceTests
     /// Guarding must not reorder anything: statements report in body order, and a condition is
     /// part of the flow rather than a change of position.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void Ordering_IsUnchangedByGuarding()
     {
         Assert.Equal(
@@ -122,7 +122,8 @@ public class ControlFlowConformanceTests
     /// declares. The old surface promised this through condition hoisting; the body now simply
     /// says it.
     /// </summary>
-    [Fact]
+    [VerifyTest]
+    [Resource("Metered.Evaluations")]
     public void ACondition_EvaluatesOncePerPassWhenWrittenOnce()
     {
         Metered.Evaluations = 0;
@@ -132,7 +133,8 @@ public class ControlFlowConformanceTests
         Assert.Equal(1, Metered.Evaluations);
     }
 
-    [Fact]
+    [VerifyTest]
+    [Resource("Metered.Evaluations")]
     public void ACondition_EvaluatesEvenWhenItGuardsNothingOff()
     {
         Metered.Evaluations = 0;
@@ -149,7 +151,7 @@ public class ControlFlowConformanceTests
     /// claim the design rests on, so it is a test rather than a benchmark someone remembers
     /// running - and it now runs against the real generated region.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void GuardedCleanPass_AllocatesNothing()
     {
         var validator = new ClaimValidator();

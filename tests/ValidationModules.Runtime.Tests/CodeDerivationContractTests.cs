@@ -29,7 +29,7 @@ namespace ValidationModules.Runtime.Tests;
 /// that edit sits next to the comment saying what moving it means.
 /// </para>
 /// </remarks>
-public class CodeDerivationContractTests
+public partial class CodeDerivationContractTests
 {
     private static string Name(string clr) => CamelCaseFieldNamer.Instance.ToFieldName(clr);
 
@@ -109,7 +109,7 @@ public class CodeDerivationContractTests
             )
         );
 
-    [Fact]
+    [VerifyTest]
     public void TheCorpus_DerivesTheseCodes()
     {
         var builder = new StringBuilder();
@@ -134,7 +134,7 @@ public class CodeDerivationContractTests
         Snapshot.Match(builder.ToString());
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheCorpus_MatchesTheChecksumInProductSource()
     {
         var actual = Checksum(Derived().Select(entry => entry.Predicate + "=" + entry.Code));
@@ -159,7 +159,7 @@ public class CodeDerivationContractTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void EveryCorpusEntry_DerivesSomething()
     {
         // A null here means the caller falls back to the generic code, which for a real condition
@@ -201,7 +201,7 @@ public class CodeDerivationContractTests
         "lines_sum_price_greater_than_0",
     ];
 
-    [Fact]
+    [VerifyTest]
     public void NoTwoCorpusEntries_ShareACode()
     {
         // Two different rules with one code is the failure the derivation is for. Any pair that

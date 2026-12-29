@@ -10,7 +10,7 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// method in its declaring type's container - carrying the fragment file's own usings - and called
 /// in place, one instantiation per concrete target.
 /// </summary>
-public class FragmentTests
+public partial class FragmentTests
 {
     private const string Audited = """
         using System;
@@ -65,7 +65,7 @@ public class FragmentTests
         return result;
     }
 
-    [Fact]
+    [VerifyTest]
     public void AGenericFragment_IsStampedPerConcreteTargetAndCalledInPlace()
     {
         var result = Clean("        AuditRules.Standard(rules, x);");
@@ -77,7 +77,7 @@ public class FragmentTests
         Assert.Contains("global::Sample.AuditRules_Fragments.Standard_Order(ref ctx, x)", region);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AGenericFragment_ResolvesWireNamesAgainstTheConcreteImplementer()
     {
         // The member binds through the constraint interface, but [JsonPropertyName] on Order's
@@ -87,7 +87,7 @@ public class FragmentTests
         Assert.Contains("\"created_by\"", result.Sources["Sample.AuditRules_Fragments.g.cs"]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AFragmentsOwnParameterNames_SurviveTranscription()
     {
         // The fragment names its subject `audited`, not `x`; the emitted method reuses the
@@ -97,7 +97,7 @@ public class FragmentTests
         Assert.Contains("audited.CreatedBy", result.Sources["Sample.AuditRules_Fragments.g.cs"]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TwoCallers_ShareOneInstantiation()
     {
         var result = Clean(
@@ -122,7 +122,7 @@ public class FragmentTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void ExtraParameters_BindAtTheCallSite()
     {
         var result = Clean(
@@ -149,7 +149,7 @@ public class FragmentTests
         Assert.Contains("if (strict)\n        {", container);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AFragmentMayCallAFragment()
     {
         var result = Clean(
@@ -205,7 +205,7 @@ public class FragmentTests
 
         """;
 
-    [Fact]
+    [VerifyTest]
     public void AGenericFragmentCallingAGenericFragment_ExpandsEachForTheConcreteTarget()
     {
         var result = Clean("        ChainRules.Standard(rules, x);", Chain);
@@ -223,7 +223,7 @@ public class FragmentTests
         Assert.DoesNotContain(" T audited", container);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AGenericFragmentCallingAGenericFragment_PathsTheInnerRulesAgainstTheSubject()
     {
         var result = Clean("        ChainRules.Standard(rules, x);", Chain);
@@ -234,7 +234,7 @@ public class FragmentTests
         Assert.Contains("\"version\"", container);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ANonGenericFragment_MayStartAGenericChain()
     {
         var result = Clean(
@@ -259,7 +259,7 @@ public class FragmentTests
     /// <c>Order</c> twice, once with <c>string</c> and once with <c>int</c>, and the two need two
     /// methods: one method keyed by the target alone was handed the other's argument.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AFragmentWithASecondTypeParameter_IsExpandedPerInstantiation()
     {
         var result = Clean(
@@ -295,41 +295,41 @@ public class FragmentTests
     /// are the fragment's source text, <c>T</c> included, so string literals are left out of the
     /// search for a <c>T</c> left behind.
     /// </summary>
-    [Theory]
-    [InlineData(
+    [VerifyTest]
+    [Row(
         "rules.Ensure(audited.CreatedBy != typeof(T).Name, message: \"m\");",
         "audited.CreatedBy != typeof(global::Sample.Order).Name"
     )]
-    [InlineData(
+    [Row(
         "rules.Ensure(!Equals(audited, default(T)), field: \"f\");",
         "default(global::Sample.Order)"
     )]
-    [InlineData(
+    [Row(
         "object boxed = audited; rules.Ensure(((T)boxed).Version > 0, field: \"f\");",
         "((global::Sample.Order)boxed).Version > 0"
     )]
-    [InlineData(
+    [Row(
         "object boxed = audited; rules.Ensure(boxed is T, field: \"f\");",
         "boxed is global::Sample.Order"
     )]
-    [InlineData(
+    [Row(
         "object boxed = audited; rules.Ensure(boxed is T typed && typed.Version > 0, field: \"f\");",
         "boxed is global::Sample.Order typed && typed.Version > 0"
     )]
-    [InlineData("rules.Ensure(audited.CreatedBy != nameof(T));", "audited.CreatedBy != \"T\"")]
-    [InlineData(
+    [Row("rules.Ensure(audited.CreatedBy != nameof(T));", "audited.CreatedBy != \"T\"")]
+    [Row(
         "rules.Ensure(Array.Empty<T>().Length == 0, field: \"f\");",
         "Array.Empty<global::Sample.Order>().Length == 0"
     )]
-    [InlineData(
+    [Row(
         "T? missing = default; rules.Ensure(missing is null, field: \"f\");",
         "global::Sample.Order? missing = default;"
     )]
-    [InlineData(
+    [Row(
         "var pair = new T[] { audited }; rules.Ensure(pair.Length == 1, field: \"f\");",
         "var pair = new global::Sample.Order[]"
     )]
-    [InlineData(
+    [Row(
         "foreach (T item in new[] { audited }) { rules.Context.Report(\"f\", \"c\", item.CreatedBy ?? \"\"); }",
         "foreach (global::Sample.Order item in new[]"
     )]
@@ -360,7 +360,7 @@ public class FragmentTests
     /// A type parameter that a value type stands for: <c>T?</c> over an unconstrained <c>T</c> is
     /// <c>T</c> itself there, not <c>Nullable&lt;T&gt;</c>.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AValueTypeArgument_KeepsTheMeaningOfTQuestionMark()
     {
         var result = Clean(
@@ -385,9 +385,9 @@ public class FragmentTests
     /// annotation, and a tuple written as its <c>ValueTuple</c>, which after <c>is</c> would read
     /// as a positional pattern. A declaration keeps the type as it was inferred.
     /// </summary>
-    [Theory]
-    [InlineData("x.Number", "string? copy = tag;", "boxed is string")]
-    [InlineData(
+    [VerifyTest]
+    [Row("x.Number", "string? copy = tag;", "boxed is string")]
+    [Row(
         "(Tier: x.Tier, Number: x.Number)",
         "(int Tier, string? Number) copy = tag;",
         "boxed is global::System.ValueTuple<int, string?>"
@@ -424,7 +424,7 @@ public class FragmentTests
     /// code derived from the fragment's source, <c>T</c> included. A code taken from the expanded
     /// text would differ per type.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void AFragmentExpandedForTwoTypes_ReportsOneDerivedCode()
     {
         var result = Clean(
@@ -461,8 +461,8 @@ public class FragmentTests
     /// A type argument the expansion cannot name is reported at the call, rather than written
     /// into a generated file that does not compile.
     /// </summary>
-    [Fact]
-    public void AnAnonymousTypeArgument_IsVM3009AtTheCall()
+    [VerifyTest]
+    public void AnAnonymousTypeArgument_IsVM3009AtTheCall(CancellationToken cancellationToken)
     {
         var result = Run(
             "        Tagged.Declare(rules, x, new { Strict = true });",
@@ -489,13 +489,13 @@ public class FragmentTests
         Assert.Equal(
             "Tagged.Declare(rules, x, new { Strict = true })",
             diagnostic
-                .Location.SourceTree!.GetText(TestContext.Current.CancellationToken)
+                .Location.SourceTree!.GetText(cancellationToken)
                 .ToString(diagnostic.Location.SourceSpan)
         );
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void APrivateTypeArgument_IsVM3009AtTheCall()
     {
         var result = GeneratorHarness.Run(
@@ -529,7 +529,7 @@ public class FragmentTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AGenericFragmentCycle_IsVM3006()
     {
         var result = Run(
@@ -549,7 +549,7 @@ public class FragmentTests
         Assert.Contains(result.Diagnostics, d => d.Id == "VM3006");
     }
 
-    [Fact]
+    [VerifyTest]
     public void AFragmentCycle_IsVM3006()
     {
         var result = Run(
@@ -571,7 +571,7 @@ public class FragmentTests
         Assert.Contains(result.Diagnostics, d => d.Id == "VM3006");
     }
 
-    [Fact]
+    [VerifyTest]
     public void ACrossAssemblyFragment_IsVM3005WithTheSourcePackageFix()
     {
         var shared = GeneratorHarness.CompileToReference(
@@ -617,7 +617,7 @@ public class FragmentTests
         Assert.Contains("source", reported.GetMessage());
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnExplicitInterfaceImplementation_IsVM3004RatherThanAnErrorInGeneratedCode()
     {
         var result = GeneratorHarness.Run(
@@ -655,7 +655,7 @@ public class FragmentTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void TheSubjectArgument_MustBeTheDescribeSubject()
     {
         // A facet of a child is Nested's territory, where the path pushes.
@@ -669,7 +669,7 @@ public class FragmentTests
         Assert.Contains(result.Diagnostics, d => d.Id == "VM3002");
     }
 
-    [Fact]
+    [VerifyTest]
     public void ADescentInsideAFragment_IsRejected()
     {
         var result = Run(
@@ -691,7 +691,7 @@ public class FragmentTests
         Assert.Contains(result.Diagnostics, d => d.Severity == DiagnosticSeverity.Error);
     }
 
-    [Fact]
+    [VerifyTest]
     public void AnEarlyReturnInAFragment_EndsTheFragmentOnly()
     {
         var result = Clean(

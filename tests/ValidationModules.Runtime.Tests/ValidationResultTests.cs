@@ -2,9 +2,9 @@ using Xunit;
 
 namespace ValidationModules.Runtime.Tests;
 
-public class ValidationResultTests
+public partial class ValidationResultTests
 {
-    [Fact]
+    [VerifyTest]
     public void Valid_HasNoErrorsAndIsValid()
     {
         Assert.True(ValidationResult.Valid.IsValid);
@@ -12,7 +12,7 @@ public class ValidationResultTests
         Assert.Empty(ValidationResult.Valid.Errors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Valid_ExposesNoMutator()
     {
         // Hardened's equivalent exposes AddError on a process-wide static, so the natural way to
@@ -26,7 +26,7 @@ public class ValidationResultTests
         Assert.Empty(mutators);
     }
 
-    [Fact]
+    [VerifyTest]
     public void IsValid_OnlyErrorSeverityInvalidates()
     {
         var warnings = ValidationResult.FromErrors([
@@ -41,7 +41,7 @@ public class ValidationResultTests
         Assert.True(warnings.HasErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Severity_DefaultsToError()
     {
         var error = new ValidationError("name", "required", "x");
@@ -50,13 +50,13 @@ public class ValidationResultTests
         Assert.False(ValidationResult.FromErrors([error]).IsValid);
     }
 
-    [Fact]
+    [VerifyTest]
     public void FromErrors_Empty_ReturnsTheSharedValidInstance()
     {
         Assert.Same(ValidationResult.Valid, ValidationResult.FromErrors([]));
     }
 
-    [Fact]
+    [VerifyTest]
     public void Merge_PreservesOrderWithThisResultFirst()
     {
         var first = ValidationResult.FromErrors([new ValidationError("a", "required", "x")]);
@@ -65,7 +65,7 @@ public class ValidationResultTests
         Assert.Equal(["a", "b"], first.Merge(second).Errors.Select(error => error.Field));
     }
 
-    [Fact]
+    [VerifyTest]
     public void Merge_DoesNotMutateEitherOperand()
     {
         var first = ValidationResult.FromErrors([new ValidationError("a", "required", "x")]);
@@ -77,7 +77,7 @@ public class ValidationResultTests
         Assert.Single(second.Errors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void Merge_WithValid_ReturnsTheOtherOperandUnchanged()
     {
         var errors = ValidationResult.FromErrors([new ValidationError("a", "required", "x")]);
@@ -86,7 +86,7 @@ public class ValidationResultTests
         Assert.Same(errors, ValidationResult.Valid.Merge(errors));
     }
 
-    [Fact]
+    [VerifyTest]
     public void ValidationException_CarriesTheResult()
     {
         var result = ValidationResult.FromErrors([new ValidationError("name", "required", "x")]);

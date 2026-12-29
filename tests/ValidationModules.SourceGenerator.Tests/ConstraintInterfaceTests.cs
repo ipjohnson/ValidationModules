@@ -10,7 +10,7 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// field for a per-check construction that VM1603 prices, and every wrong shape caught at build
 /// time as VM1602.
 /// </summary>
-public class ConstraintInterfaceTests
+public partial class ConstraintInterfaceTests
 {
     private const string SkuCheckAttribute = """
         using System;
@@ -26,7 +26,7 @@ public class ConstraintInterfaceTests
         }
         """;
 
-    [Fact]
+    [VerifyTest]
     public void InterfaceConstraint_HoistsOneInstanceAndCallsItDirectly()
     {
         var result = GeneratorHarness.Run(
@@ -60,7 +60,7 @@ public class ConstraintInterfaceTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void InterfaceConstraint_DefaultValidate_GoesThroughTheInterface()
     {
         // Only IsValid is implemented; Validate is the interface's default implementation, which
@@ -95,7 +95,7 @@ public class ConstraintInterfaceTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void InterfaceConstraint_ConstructorArgumentsRideIntoTheConstruction()
     {
         var result = GeneratorHarness.Run(
@@ -134,7 +134,7 @@ public class ConstraintInterfaceTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void InterfaceConstraint_NullableValueTypeMember_IsGuardedAndUnwrapped()
     {
         var result = GeneratorHarness.Run(
@@ -169,13 +169,9 @@ public class ConstraintInterfaceTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Theory]
-    [InlineData("ImmutableArray<string>", "!value.Tags.IsDefault", "value.Tags")]
-    [InlineData(
-        "ImmutableArray<string>?",
-        "value.Tags is { IsDefault: false }",
-        "value.Tags.Value"
-    )]
+    [VerifyTest]
+    [Row("ImmutableArray<string>", "!value.Tags.IsDefault", "value.Tags")]
+    [Row("ImmutableArray<string>?", "value.Tags is { IsDefault: false }", "value.Tags.Value")]
     public void InterfaceConstraint_ImmutableArrayMember_SkipsADefaultValue(
         string type,
         string present,
@@ -217,7 +213,7 @@ public class ConstraintInterfaceTests
         Assert.Contains($"{present} && !TagsConstraint0.IsValid({value})", fastPath);
     }
 
-    [Fact]
+    [VerifyTest]
     public void InterfaceConstraint_ParticipatesInTheBooleanFastPath()
     {
         var result = GeneratorHarness.Run(
@@ -239,7 +235,7 @@ public class ConstraintInterfaceTests
         Assert.Contains("value.Code is not null && !CodeConstraint0.IsValid(value.Code)", fastPath);
     }
 
-    [Fact]
+    [VerifyTest]
     public void InterfaceConstraint_PerValidationInstance_ConstructsAtTheCheckAndSaysSo()
     {
         var result = GeneratorHarness.Run(
@@ -282,7 +278,7 @@ public class ConstraintInterfaceTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void InterfaceConstraint_TheConstraintBaseKnobsWork()
     {
         // Deriving from ValidationConstraintAttribute is optional; when the author does, When and
@@ -326,7 +322,7 @@ public class ConstraintInterfaceTests
     /// attribute, as it reaches every other attribute shape's. The instance reports its own Code,
     /// so the prefix is written into the construction.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void InterfaceConstraint_TheCodeNamespacePrefixesTheDeclaredCode()
     {
         var result = GeneratorHarness.Run(
@@ -359,7 +355,7 @@ public class ConstraintInterfaceTests
     /// Code is the base knob only on ValidationConstraintAttribute. A plain Attribute implementer's
     /// own property of that name is the author's, and keeps the value it was given.
     /// </summary>
-    [Fact]
+    [VerifyTest]
     public void InterfaceConstraint_APlainAttributesOwnCode_IsNotPrefixed()
     {
         var result = GeneratorHarness.Run(
@@ -390,7 +386,7 @@ public class ConstraintInterfaceTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void InterfaceConstraint_WinsOverAValidationAttributeBase()
     {
         // One class, both worlds: under MVC and TryValidateObject it is a ValidationAttribute;
@@ -433,7 +429,7 @@ public class ConstraintInterfaceTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void InterfaceConstraint_ExactInstantiationBeatsAssignableOnes()
     {
         // Implements both the member's own type and object; the member's own type runs. The cast
@@ -466,7 +462,7 @@ public class ConstraintInterfaceTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void InterfaceConstraint_AUniqueAssignableInstantiation_Matches()
     {
         // No exact instantiation, one the member converts to: an IComparable check runs against a
@@ -496,7 +492,7 @@ public class ConstraintInterfaceTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void InterfaceConstraint_OnABaseProperty_ReachesTheDerivedValidator()
     {
         var result = GeneratorHarness.Run(
@@ -518,7 +514,7 @@ public class ConstraintInterfaceTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void InterfaceConstraint_OnARecordParameter_IsVM1008LikeAnyConstraint()
     {
         var result = GeneratorHarness.Run(
@@ -534,7 +530,7 @@ public class ConstraintInterfaceTests
 
     // VM1602 — every wrong shape is a build error naming the fix.
 
-    [Fact]
+    [VerifyTest]
     public void InterfaceConstraint_NoInstantiationFitsTheMember_IsVM1602()
     {
         var result = GeneratorHarness.Run(
@@ -562,7 +558,7 @@ public class ConstraintInterfaceTests
         Assert.Contains("IConstraintFor<int>", diagnostic.GetMessage());
     }
 
-    [Fact]
+    [VerifyTest]
     public void InterfaceConstraint_AmbiguousInstantiations_IsVM1602()
     {
         // string is both an object and an IComparable, and implements neither instantiation
@@ -593,7 +589,7 @@ public class ConstraintInterfaceTests
         Assert.Contains("implement IConstraintFor<string>", diagnostic.GetMessage());
     }
 
-    [Fact]
+    [VerifyTest]
     public void InterfaceConstraint_MixedWithTheStaticShape_IsVM1602()
     {
         var result = GeneratorHarness.Run(
@@ -621,7 +617,7 @@ public class ConstraintInterfaceTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void InterfaceConstraint_AGenericAttributeClass_IsVM1602()
     {
         var result = GeneratorHarness.Run(

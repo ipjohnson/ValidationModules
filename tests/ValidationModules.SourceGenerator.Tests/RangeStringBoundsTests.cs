@@ -11,7 +11,7 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// bound that does not parse is VM1103 at the declaration, rather than a comparison between a
 /// <c>DateOnly</c> and a <c>string</c> inside a generated file.
 /// </remarks>
-public class RangeStringBoundsTests
+public partial class RangeStringBoundsTests
 {
     private static string Model(string member) =>
         $$"""
@@ -25,19 +25,17 @@ public class RangeStringBoundsTests
             }
             """;
 
-    [Theory]
-    [InlineData("[Range(\"2000-01-01\", \"2100-01-01\")] public DateOnly Born { get; init; }")]
-    [InlineData("[Range(\"2000-01-01\", \"2100-01-01\")] public DateTime Effective { get; init; }")]
-    [InlineData("[Range(\"0.00\", \"9.99\")] public decimal Price { get; init; }")]
-    [InlineData("[Range(\"00:00:00\", \"23:59:59\")] public TimeSpan Window { get; init; }")]
-    [InlineData("[Range(\"00:00:00\", \"23:59:59\")] public TimeOnly OpensAt { get; init; }")]
-    [InlineData(
+    [VerifyTest]
+    [Row("[Range(\"2000-01-01\", \"2100-01-01\")] public DateOnly Born { get; init; }")]
+    [Row("[Range(\"2000-01-01\", \"2100-01-01\")] public DateTime Effective { get; init; }")]
+    [Row("[Range(\"0.00\", \"9.99\")] public decimal Price { get; init; }")]
+    [Row("[Range(\"00:00:00\", \"23:59:59\")] public TimeSpan Window { get; init; }")]
+    [Row("[Range(\"00:00:00\", \"23:59:59\")] public TimeOnly OpensAt { get; init; }")]
+    [Row(
         "[Range(\"2000-01-01T00:00:00+00:00\", \"2100-01-01T00:00:00+00:00\")] public DateTimeOffset At { get; init; }"
     )]
-    [InlineData(
-        "[Range(\"2000-01-01\", \"2100-01-01\")] public DateOnly? MaybeBorn { get; init; }"
-    )]
-    [InlineData("[Range(\"0.00\", \"9.99\")] public decimal? MaybePrice { get; init; }")]
+    [Row("[Range(\"2000-01-01\", \"2100-01-01\")] public DateOnly? MaybeBorn { get; init; }")]
+    [Row("[Range(\"0.00\", \"9.99\")] public decimal? MaybePrice { get; init; }")]
     public void StringBounds_ParseAndCompile(string member)
     {
         var result = GeneratorHarness.Run(Model(member));
@@ -46,7 +44,7 @@ public class RangeStringBoundsTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void DateOnlyBounds_BecomeConstructorCalls()
     {
         var result = GeneratorHarness.Run(
@@ -60,7 +58,7 @@ public class RangeStringBoundsTests
         Assert.DoesNotContain("\"2000-01-15\"", emitted);
     }
 
-    [Fact]
+    [VerifyTest]
     public void DecimalBounds_CarryTheSuffixSoTheyDoNotBecomeDoubles()
     {
         var result = GeneratorHarness.Run(
@@ -70,7 +68,7 @@ public class RangeStringBoundsTests
         Assert.Contains("9.99m", result.Sources["Sample.PetValidator.g.cs"]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void TimeSpanBounds_KeepDaysAndMilliseconds()
     {
         var result = GeneratorHarness.Run(
@@ -85,7 +83,7 @@ public class RangeStringBoundsTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void DateTimeBounds_AreUnspecifiedRatherThanTheBuildMachinesZone()
     {
         // A bound written "2000-01-01" carries no zone. Anchoring it to whatever the build machine
@@ -107,16 +105,16 @@ public class RangeStringBoundsTests
     /// instant worked out by hand rather than by anything that reads the machine's zone, so a build
     /// that converted to local time fails here in any zone but UTC.
     /// </summary>
-    [Theory]
-    [InlineData(
+    [VerifyTest]
+    [Row(
         "2024-01-01T00:00:00Z",
         "new global::System.DateTime(2024, 1, 1, 0, 0, 0, 0, global::System.DateTimeKind.Utc)"
     )]
-    [InlineData(
+    [Row(
         "2024-01-01T02:00:00+05:00",
         "new global::System.DateTime(2023, 12, 31, 21, 0, 0, 0, global::System.DateTimeKind.Utc)"
     )]
-    [InlineData(
+    [Row(
         "2024-01-01T00:00:00-08:00",
         "new global::System.DateTime(2024, 1, 1, 8, 0, 0, 0, global::System.DateTimeKind.Utc)"
     )]
@@ -136,16 +134,16 @@ public class RangeStringBoundsTests
     /// A DateTimeOffset bound without an offset is read as UTC rather than taking the build
     /// machine's offset for that date. One written with an offset keeps it.
     /// </summary>
-    [Theory]
-    [InlineData(
+    [VerifyTest]
+    [Row(
         "2024-01-01",
         "new global::System.DateTimeOffset(2024, 1, 1, 0, 0, 0, 0, new global::System.TimeSpan(0, 0, 0))"
     )]
-    [InlineData(
+    [Row(
         "2024-07-01T12:30:00",
         "new global::System.DateTimeOffset(2024, 7, 1, 12, 30, 0, 0, new global::System.TimeSpan(0, 0, 0))"
     )]
-    [InlineData(
+    [Row(
         "2024-01-01T00:00:00+05:30",
         "new global::System.DateTimeOffset(2024, 1, 1, 0, 0, 0, 0, new global::System.TimeSpan(5, 30, 0))"
     )]
@@ -161,7 +159,7 @@ public class RangeStringBoundsTests
         Assert.Contains(expected, result.Sources["Sample.PetValidator.g.cs"]);
     }
 
-    [Fact]
+    [VerifyTest]
     public void DateOnlyBoundWithAZone_TakesTheDateOfTheInstantInUtc()
     {
         var result = GeneratorHarness.Run(
@@ -176,7 +174,7 @@ public class RangeStringBoundsTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void StringBounds_AppearInTheMessageAsWellAsTheComparison()
     {
         // Every site takes the same expression, so the message cannot disagree with the check and
@@ -195,12 +193,12 @@ public class RangeStringBoundsTests
         Assert.Equal(3, occurrences);
     }
 
-    [Theory]
-    [InlineData("[Range(\"not-a-date\", \"2100-01-01\")] public DateOnly Born { get; init; }")]
-    [InlineData("[Range(\"2000-01-01\", \"also-not\")] public DateOnly Born { get; init; }")]
-    [InlineData("[Range(\"abc\", \"def\")] public decimal Price { get; init; }")]
-    [InlineData("[Range(\"2000-01-01\", \"2100-01-01\")] public int Age { get; init; }")]
-    [InlineData("[Range(\"25:00:00\", \"26:00:00\")] public TimeOnly OpensAt { get; init; }")]
+    [VerifyTest]
+    [Row("[Range(\"not-a-date\", \"2100-01-01\")] public DateOnly Born { get; init; }")]
+    [Row("[Range(\"2000-01-01\", \"also-not\")] public DateOnly Born { get; init; }")]
+    [Row("[Range(\"abc\", \"def\")] public decimal Price { get; init; }")]
+    [Row("[Range(\"2000-01-01\", \"2100-01-01\")] public int Age { get; init; }")]
+    [Row("[Range(\"25:00:00\", \"26:00:00\")] public TimeOnly OpensAt { get; init; }")]
     public void BoundsThatDoNotParse_AreVM1103(string member)
     {
         var result = GeneratorHarness.Run(Model(member));
@@ -208,7 +206,7 @@ public class RangeStringBoundsTests
         Assert.Single(result.Diagnostics, d => d.Id == "VM1103");
     }
 
-    [Fact]
+    [VerifyTest]
     public void VM1103_NamesTheMemberAndTheTypeItWouldNotParseAs()
     {
         var result = GeneratorHarness.Run(
@@ -221,7 +219,7 @@ public class RangeStringBoundsTests
         Assert.Contains("DateOnly", message);
     }
 
-    [Fact]
+    [VerifyTest]
     public void BoundsThatDoNotParse_DropTheConstraintRatherThanEmitBrokenCode()
     {
         // The build fails on VM1103 alone, not also on a comparison the compiler cannot make.
@@ -245,7 +243,7 @@ public class RangeStringBoundsTests
         );
     }
 
-    [Fact]
+    [VerifyTest]
     public void StringBoundsOnAStringMember_AreVM1003AndNotAlsoVM1103()
     {
         // [Range] on a string is unordered, and saying so twice would be worse than saying it once.
@@ -257,7 +255,7 @@ public class RangeStringBoundsTests
         Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM1103");
     }
 
-    [Fact]
+    [VerifyTest]
     public void NumericBounds_AreUnaffected()
     {
         var result = GeneratorHarness.Run(
@@ -274,7 +272,7 @@ public class RangeStringBoundsTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void IntBoundsOnADecimal_StillWorkWithoutBeingRewritten()
     {
         // The int literal already has a type the comparison accepts, so nothing needs resolving.
@@ -286,7 +284,7 @@ public class RangeStringBoundsTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void ExclusiveBoundsSurviveTheRewrite()
     {
         var result = GeneratorHarness.Run(
@@ -302,7 +300,7 @@ public class RangeStringBoundsTests
         Assert.Empty(result.CompilationErrors);
     }
 
-    [Fact]
+    [VerifyTest]
     public void DataAnnotationsTypedRangeOverload_IsResolvedToo()
     {
         // [Range(typeof(DateTime), "…", "…")] is the DataAnnotations spelling of the same thing,
