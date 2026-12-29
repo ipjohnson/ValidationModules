@@ -1,5 +1,3 @@
-using ValidationModules.SourceGenerator.Tests.Infrastructure;
-
 namespace ValidationModules.SourceGenerator.Tests;
 
 /// <summary>
@@ -16,7 +14,8 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// </para>
 /// <para>
 /// Every file here is also compiled by the harness, so a golden file can never record something
-/// that does not build. Accept intended changes with <c>UPDATE_SNAPSHOTS=1</c> and read the diff.
+/// that does not build. Accept intended changes with
+/// <c>VERIFICATIONGLUE_ACCEPT_SNAPSHOTS=1</c> and read the diff.
 /// </para>
 /// </remarks>
 public partial class ValidatorEmitterGoldenTests
@@ -44,7 +43,7 @@ public partial class ValidatorEmitterGoldenTests
         // constraint base's knobs riding into the construction with When woven outside the call,
         // a nullable member guarded and unwrapped, and [PerValidationInstance] trading the
         // hoisted field for a construction at the check.
-        Snapshot.Match(
+        VerifySnapshot(
             Emit(
                 """
                 using System;
@@ -99,7 +98,7 @@ public partial class ValidatorEmitterGoldenTests
     [VerifyTest]
     public void FlatModel_EveryConstraintKind()
     {
-        Snapshot.Match(
+        VerifySnapshot(
             Emit(
                 """
                 using System;
@@ -151,7 +150,7 @@ public partial class ValidatorEmitterGoldenTests
     [VerifyTest]
     public void NestedObject_PushesAndDelegatesToTheElementValidator()
     {
-        Snapshot.Match(
+        VerifySnapshot(
             Emit(
                 """
                 using ValidationModules.Constraints;
@@ -181,7 +180,7 @@ public partial class ValidatorEmitterGoldenTests
         // The shape TypeFacts.IsIndexable exists to produce: a for loop over an indexer, because
         // foreach over an interface-typed collection boxes List<T>'s struct enumerator and a clean
         // pass is supposed to allocate nothing.
-        Snapshot.Match(
+        VerifySnapshot(
             Emit(
                 """
                 using System.Collections.Generic;
@@ -206,7 +205,7 @@ public partial class ValidatorEmitterGoldenTests
     [VerifyTest]
     public void EnumerableOnlyCollection_FallsBackToForeach()
     {
-        Snapshot.Match(
+        VerifySnapshot(
             Emit(
                 """
                 using System.Collections.Generic;
@@ -234,7 +233,7 @@ public partial class ValidatorEmitterGoldenTests
         // Checked before the collection reading, because every dictionary is also an
         // IEnumerable<KeyValuePair<K,V>> — and taking that reading emitted a call to a
         // KeyValuePairValidator that could not exist.
-        Snapshot.Match(
+        VerifySnapshot(
             Emit(
                 """
                 using System.Collections.Generic;
@@ -263,7 +262,7 @@ public partial class ValidatorEmitterGoldenTests
         // this generator alone, so the regex generator is not present to supply the partial's body.
         // What is under test is the call the emitter writes, which is identical either way — and a
         // consumer declaring the member with [GeneratedRegex] is what PatternPolicyTests covers.
-        Snapshot.Match(
+        VerifySnapshot(
             Emit(
                 """
                 using System.Text.RegularExpressions;
@@ -289,7 +288,7 @@ public partial class ValidatorEmitterGoldenTests
     [VerifyTest]
     public void NullableAndValueTypes_GuardBeforeReading()
     {
-        Snapshot.Match(
+        VerifySnapshot(
             Emit(
                 """
                 using System;
@@ -317,7 +316,7 @@ public partial class ValidatorEmitterGoldenTests
     {
         // Two vocabularies, one IR, one emitter — so a rule's origin stops mattering the moment it
         // is read. This file is the evidence for that claim.
-        Snapshot.Match(
+        VerifySnapshot(
             Emit(
                 """
                 using System.Collections.Generic;
@@ -351,7 +350,7 @@ public partial class ValidatorEmitterGoldenTests
         // semantics - null passing exactly as the attributes read it, [Url] on a Uri member
         // resolving to the Uri overload by nothing more than overload resolution, and the
         // [FileExtensions] set hoisted into a static field the way patterns are.
-        Snapshot.Match(
+        VerifySnapshot(
             Emit(
                 """
                 using System;
@@ -393,7 +392,7 @@ public partial class ValidatorEmitterGoldenTests
         // once into a static field, a [CustomValidation] method resolved to a direct static call
         // in both arities, and IValidatableObject sequenced last behind a gate on what this
         // validator recorded since its mark - which also costs the type its boolean fast path.
-        Snapshot.Match(
+        VerifySnapshot(
             Emit(
                 """
                 using System.Collections.Generic;
@@ -437,7 +436,7 @@ public partial class ValidatorEmitterGoldenTests
         // The native extensibility shape: the author's attribute, the author's static check,
         // compiled to the same straight-line form as a built-in - constructor constants in the
         // call, base knobs riding along, zero cost the model did not write.
-        Snapshot.Match(
+        VerifySnapshot(
             Emit(
                 """
                 using System;
@@ -474,7 +473,7 @@ public partial class ValidatorEmitterGoldenTests
     [VerifyTest]
     public void FieldNaming_SnakeCase()
     {
-        Snapshot.Match(
+        VerifySnapshot(
             Emit(
                 """
                 using ValidationModules.Constraints;
@@ -497,7 +496,7 @@ public partial class ValidatorEmitterGoldenTests
     [VerifyTest]
     public void FieldNaming_JsonPropertyNameWins()
     {
-        Snapshot.Match(
+        VerifySnapshot(
             Emit(
                 """
                 using System.Text.Json.Serialization;
@@ -520,7 +519,7 @@ public partial class ValidatorEmitterGoldenTests
     {
         // The validator lives where the type lives, global namespace included. Parking it in a
         // namespace of ours made the validator unfindable from the file that declared the type.
-        Snapshot.Match(
+        VerifySnapshot(
             Emit(
                 """
                 using ValidationModules.Constraints;
@@ -541,7 +540,7 @@ public partial class ValidatorEmitterGoldenTests
         // machinery - fields, constructors, accessors - and hands the arrays to the region, so a
         // separately registered validator composes exactly as on an attribute descent. The walk
         // itself is the region's, in body order.
-        Snapshot.Match(
+        VerifySnapshot(
             Emit(
                 """
                 using System.Collections.Generic;
@@ -581,7 +580,7 @@ public partial class ValidatorEmitterGoldenTests
         // the validator it is handed, and that method is the switch or the runtime lookup a
         // [ValidateNested] descent gets. The Runtime descent is the assembly's only one, so it
         // alone brings in the adapters and the registry.
-        Snapshot.Match(
+        VerifySnapshot(
             Emit(
                 """
                 using System.Collections.Generic;
@@ -620,7 +619,7 @@ public partial class ValidatorEmitterGoldenTests
         // The free half of the surface in one region: a local feeding an Ensure whose message
         // names it, nameof through the subject rewritten to the wire path (interpolation
         // included), and a user helper returning ValidationFlow wrapped by its type alone.
-        Snapshot.Match(
+        VerifySnapshot(
             Emit(
                 """
                 using System.Linq;
@@ -663,7 +662,7 @@ public partial class ValidatorEmitterGoldenTests
     [VerifyTest]
     public void RulesClass_TranscribesIntoARegionTheValidatorCalls()
     {
-        Snapshot.Match(
+        VerifySnapshot(
             Emit(
                 """
                 using System;
@@ -697,7 +696,7 @@ public partial class ValidatorEmitterGoldenTests
         // A nullable-valued rule in both spellings: written against the member, and written with
         // the .Value unwrap VM3104 corrects. The two must produce the same guarded shape and the
         // same "batteryKwh" wire path - the unwrap's .value hop must appear nowhere.
-        Snapshot.Match(
+        VerifySnapshot(
             Emit(
                 """
                 using ValidationModules;

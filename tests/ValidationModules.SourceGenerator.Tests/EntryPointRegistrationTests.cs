@@ -1,5 +1,3 @@
-using ValidationModules.SourceGenerator.Tests.Infrastructure;
-
 namespace ValidationModules.SourceGenerator.Tests;
 
 /// <summary>
@@ -62,7 +60,7 @@ public partial class EntryPointRegistrationTests
     {
         // The whole fix, in one golden file: a partial of the entry point rather than a sibling
         // class nothing loads.
-        Snapshot.Match(
+        VerifySnapshot(
             Registration(
                 WithModule(
                     "[DependencyModules.Runtime.Attributes.DependencyModule] public partial class ApplicationModule { }",

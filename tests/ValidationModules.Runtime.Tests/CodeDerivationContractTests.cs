@@ -6,8 +6,8 @@ using System.Security.Cryptography;
 using System.Text;
 using ValidationModules.Naming;
 using ValidationModules.Rules;
-using ValidationModules.Runtime.Tests.Infrastructure;
 using VerificationGlue.Fluent;
+using static VerificationGlue.VerifySyntax;
 
 namespace ValidationModules.Runtime.Tests;
 
@@ -22,11 +22,12 @@ namespace ValidationModules.Runtime.Tests;
 /// evidence of what the mapping currently is; the checksum is what stops it moving quietly.
 /// </para>
 /// <para>
-/// <b>The snapshot alone would not be enough.</b> <c>UPDATE_SNAPSHOTS=1</c> exists so an intended
-/// change to generated output is cheap to accept, and that is exactly the wrong property here. So
-/// the same corpus is checksummed against a constant in product source: accepting the snapshot
-/// leaves this test failing until someone edits <see cref="RuleText.CodeDerivationChecksum"/>, and
-/// that edit sits next to the comment saying what moving it means.
+/// <b>The snapshot alone would not be enough.</b> <c>VERIFICATIONGLUE_ACCEPT_SNAPSHOTS=1</c>
+/// exists so an intended change to generated output is cheap to accept, and that is exactly the
+/// wrong property here. So the same corpus is checksummed against a constant in product source:
+/// accepting the snapshot leaves this test failing until someone edits
+/// <see cref="RuleText.CodeDerivationChecksum"/>, and that edit sits next to the comment saying
+/// what moving it means.
 /// </para>
 /// </remarks>
 public partial class CodeDerivationContractTests
@@ -131,7 +132,7 @@ public partial class CodeDerivationContractTests
             builder.Append(predicate).Append('\n').Append("  -> ").Append(code).Append('\n');
         }
 
-        Snapshot.Match(builder.ToString());
+        VerifySnapshot(builder.ToString());
     }
 
     [VerifyTest]
@@ -153,7 +154,7 @@ public partial class CodeDerivationContractTests
                 If the change is intended, and this is a major release or 1.0.0 has not shipped:
                   1. set RuleText.CodeDerivationChecksum to "{actual}"
                   2. bump RuleText.CodeDerivationContract if any previously-derived code changed
-                  3. run UPDATE_SNAPSHOTS=1 to record the new corpus
+                  3. run the tests with VERIFICATIONGLUE_ACCEPT_SNAPSHOTS=1 to record the new corpus
                 """
             );
     }

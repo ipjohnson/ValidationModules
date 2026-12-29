@@ -1,5 +1,3 @@
-using ValidationModules.SourceGenerator.Tests.Infrastructure;
-
 namespace ValidationModules.SourceGenerator.Tests;
 
 /// <summary>
@@ -63,7 +61,7 @@ public partial class RegistrationEmitterTests
         // Strongly typed AddSingleton calls rather than a table of (Type, factory) records: the
         // table erased the generic, allocated closures at static init to iterate once at startup,
         // and lived in a class the consumer had to know the name of.
-        Snapshot.Match(Registration(("ValidationModules_Registration", "ServiceCollection")));
+        VerifySnapshot(Registration(("ValidationModules_Registration", "ServiceCollection")));
     }
 
     [VerifyTest]
@@ -71,7 +69,7 @@ public partial class RegistrationEmitterTests
     {
         // One body, two wrappers — plan §7.3. The module is a single call into the extension rather
         // than a second copy of the registrations, so the two branches cannot drift.
-        Snapshot.Match(
+        VerifySnapshot(
             Registration(compiles: false, ("ValidationModules_Registration", "DependencyModules"))
         );
     }

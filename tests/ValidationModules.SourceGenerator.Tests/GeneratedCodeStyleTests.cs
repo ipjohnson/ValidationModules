@@ -1,5 +1,3 @@
-using ValidationModules.SourceGenerator.Tests.Infrastructure;
-
 namespace ValidationModules.SourceGenerator.Tests;
 
 /// <summary>
@@ -246,13 +244,13 @@ public partial class GeneratedCodeStyleTests
     [VerifyTest]
     public void EveryTranscribedForm_IsAllmanByDefault()
     {
-        Snapshot.Match(EveryFormRegion());
+        VerifySnapshot(EveryFormRegion());
     }
 
     [VerifyTest]
     public void EveryTranscribedForm_FollowsKAndR()
     {
-        Snapshot.Match(EveryFormRegion(("GeneratedCodeStyle", "KAndR")));
+        VerifySnapshot(EveryFormRegion(("GeneratedCodeStyle", "KAndR")));
     }
 
     /// <summary>

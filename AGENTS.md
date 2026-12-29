@@ -164,13 +164,17 @@ This applies to code comments, commit messages, documentation, and messages to t
 dotnet build --configuration Release
 dotnet test  --configuration Release
 scripts/coverage.sh                                     # every test project, with merged coverage
-UPDATE_SNAPSHOTS=1 dotnet test --project tests/ValidationModules.Runtime.Tests   # accept an intended API change
+VERIFICATIONGLUE_ACCEPT_SNAPSHOTS=1 dotnet test --project tests/ValidationModules.Runtime.Tests   # accept an intended API change
 ```
 
 The test projects run on VerificationGlue.Tests over Microsoft.Testing.Platform, which `global.json`
 selects. Options for the test application, such as `--filter-uid` or `--vg-max-parallel`, go straight
 on the `dotnet test` command line. Tests of one class run in parallel, so tests that share static
 state need a common `[Resource]` key.
+
+`VerifySnapshot` compares text with `Snapshots/<TestClass>.<TestMethod>.verified.txt` in the test
+project. On a difference it writes a `.received.txt` file next to it. The accept variable works for
+any test project, and has no effect while a CI variable such as `CI` or `GITHUB_ACTIONS` is set.
 
 `TreatWarningsAsErrors` is on only when `ContinuousIntegrationBuild=true`. Leave the solution
 warning-free.

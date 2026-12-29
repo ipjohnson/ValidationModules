@@ -1,5 +1,4 @@
 using ValidationModules.SourceGenerator.Impl.FrontEnds;
-using ValidationModules.SourceGenerator.Tests.Infrastructure;
 
 namespace ValidationModules.SourceGenerator.Tests;
 
