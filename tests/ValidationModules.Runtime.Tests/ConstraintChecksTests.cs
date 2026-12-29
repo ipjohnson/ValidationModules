@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.RegularExpressions;
-using Xunit;
+using VerificationGlue.Fluent;
+using static VerificationGlue.VerifySyntax;
 
 namespace ValidationModules.Runtime.Tests;
 
@@ -38,8 +39,8 @@ public partial class ConstraintChecksTests
     [Row(0.35)]
     public void IsMultipleOf_AcceptsValuesTheNaiveModuloRejects(double value)
     {
-        Assert.False(value % 0.01 == 0, "the premise: this value fails a binary-domain check");
-        Assert.True(ConstraintChecks.IsMultipleOf(value, 0.01m));
+        (value % 0.01 == 0).Should().BeFalse("the premise: this value fails a binary-domain check");
+        ConstraintChecks.IsMultipleOf(value, 0.01m).Should().BeTrue();
     }
 
     /// <summary>
@@ -49,7 +50,7 @@ public partial class ConstraintChecksTests
     [VerifyTest]
     public void IsMultipleOf_CancelsAccumulatedError()
     {
-        Assert.True(ConstraintChecks.IsMultipleOf(0.1 + 0.2, 0.1m));
+        ConstraintChecks.IsMultipleOf(0.1 + 0.2, 0.1m).Should().BeTrue();
     }
 
     [VerifyTest]
@@ -58,7 +59,7 @@ public partial class ConstraintChecksTests
     [Row(7.0, 5.0)]
     public void IsMultipleOf_RejectsWhatIsNotAMultiple(double value, double divisor)
     {
-        Assert.False(ConstraintChecks.IsMultipleOf(value, (decimal)divisor));
+        ConstraintChecks.IsMultipleOf(value, (decimal)divisor).Should().BeFalse();
     }
 
     [VerifyTest]
@@ -67,7 +68,7 @@ public partial class ConstraintChecksTests
     [Row(15.0)]
     public void IsMultipleOf_AcceptsZeroAndNegatives(double value)
     {
-        Assert.True(ConstraintChecks.IsMultipleOf(value, 5m));
+        ConstraintChecks.IsMultipleOf(value, 5m).Should().BeTrue();
     }
 
     /// <summary>
@@ -83,26 +84,26 @@ public partial class ConstraintChecksTests
     [Row(-1e30)]
     public void IsMultipleOf_RejectsWhatItCannotEvaluate(double value)
     {
-        Assert.False(ConstraintChecks.IsMultipleOf(value, 0.01m));
+        ConstraintChecks.IsMultipleOf(value, 0.01m).Should().BeFalse();
     }
 
     [VerifyTest]
     public void IsMultipleOf_HandlesFloatThroughTheSamePath()
     {
-        Assert.True(ConstraintChecks.IsMultipleOf(0.25f, 0.05m));
-        Assert.False(ConstraintChecks.IsMultipleOf(0.26f, 0.05m));
+        ConstraintChecks.IsMultipleOf(0.25f, 0.05m).Should().BeTrue();
+        ConstraintChecks.IsMultipleOf(0.26f, 0.05m).Should().BeFalse();
     }
 
     [VerifyTest]
     public void AllUnique_IsTrueForDistinctElements()
     {
-        Assert.True(ConstraintChecks.AllUnique(new[] { "a", "b", "c" }));
+        ConstraintChecks.AllUnique(new[] { "a", "b", "c" }).Should().BeTrue();
     }
 
     [VerifyTest]
     public void AllUnique_IsFalseForARepeat()
     {
-        Assert.False(ConstraintChecks.AllUnique(new[] { "a", "b", "a" }));
+        ConstraintChecks.AllUnique(new[] { "a", "b", "a" }).Should().BeFalse();
     }
 
     [VerifyTest]
@@ -110,7 +111,7 @@ public partial class ConstraintChecksTests
     [Row(1)]
     public void AllUnique_IsTrueBelowTwoElements(int count)
     {
-        Assert.True(ConstraintChecks.AllUnique(Enumerable.Range(0, count).ToList()));
+        ConstraintChecks.AllUnique(Enumerable.Range(0, count).ToList()).Should().BeTrue();
     }
 
     /// <summary>
@@ -124,10 +125,10 @@ public partial class ConstraintChecksTests
     public void AllUnique_AgreesAcrossTheThreshold(int count)
     {
         var distinct = Enumerable.Range(0, count).ToList();
-        Assert.True(ConstraintChecks.AllUnique(distinct));
+        ConstraintChecks.AllUnique(distinct).Should().BeTrue();
 
         var repeated = new List<int>(distinct) { 0 };
-        Assert.False(ConstraintChecks.AllUnique(repeated));
+        ConstraintChecks.AllUnique(repeated).Should().BeFalse();
     }
 
     /// <summary>
@@ -144,13 +145,13 @@ public partial class ConstraintChecksTests
             yield return 1;
         }
 
-        Assert.False(ConstraintChecks.AllUnique(Sequence()));
+        ConstraintChecks.AllUnique(Sequence()).Should().BeFalse();
     }
 
     [VerifyTest]
     public void AllUnique_UsesValueEqualityWhereTheElementHasIt()
     {
-        Assert.False(ConstraintChecks.AllUnique(new[] { new Point(1, 2), new Point(1, 2) }));
+        ConstraintChecks.AllUnique(new[] { new Point(1, 2), new Point(1, 2) }).Should().BeFalse();
     }
 
     /// <summary>
@@ -160,14 +161,14 @@ public partial class ConstraintChecksTests
     [VerifyTest]
     public void AllUnique_ComparesByReferenceWhereTheElementHasNoEquality()
     {
-        Assert.True(ConstraintChecks.AllUnique(new[] { new Opaque("x"), new Opaque("x") }));
+        ConstraintChecks.AllUnique(new[] { new Opaque("x"), new Opaque("x") }).Should().BeTrue();
     }
 
     [VerifyTest]
     public void AllUnique_StopsAtNullsRatherThanThrowing()
     {
-        Assert.False(ConstraintChecks.AllUnique(new string?[] { null, "a", null }));
-        Assert.True(ConstraintChecks.AllUnique(new string?[] { null, "a" }));
+        ConstraintChecks.AllUnique(new string?[] { null, "a", null }).Should().BeFalse();
+        ConstraintChecks.AllUnique(new string?[] { null, "a" }).Should().BeTrue();
     }
 
     private sealed record Point(int X, int Y);
@@ -190,10 +191,10 @@ public partial class ConstraintChecksTests
     [Row(12.5f)]
     public void IsMultipleOf_Float_AgreesWithTheSameValueAsADouble(float value)
     {
-        Assert.Equal(
-            ConstraintChecks.IsMultipleOf((double)(decimal)value, 0.1m),
-            ConstraintChecks.IsMultipleOf(value, 0.1m)
-        );
+        ConstraintChecks
+            .IsMultipleOf(value, 0.1m)
+            .Should()
+            .Be(ConstraintChecks.IsMultipleOf((double)(decimal)value, 0.1m));
     }
 
     [VerifyTest]
@@ -204,7 +205,7 @@ public partial class ConstraintChecksTests
     public void IsMultipleOf_Float_MatchesWhatTheConstraintAuthorWrote(
         float value,
         bool expected
-    ) => Assert.Equal(expected, ConstraintChecks.IsMultipleOf(value, 0.1m));
+    ) => ConstraintChecks.IsMultipleOf(value, 0.1m).Should().Be(expected);
 
     [VerifyTest]
     [Row(float.NaN)]
@@ -213,7 +214,7 @@ public partial class ConstraintChecksTests
     [Row(float.MaxValue)]
     [Row(float.MinValue)]
     public void IsMultipleOf_Float_RejectsWhatDecimalCannotHold(float value) =>
-        Assert.False(ConstraintChecks.IsMultipleOf(value, 0.1m));
+        ConstraintChecks.IsMultipleOf(value, 0.1m).Should().BeFalse();
 
     /// <summary>
     /// The input that exhausts a match timeout is the hostile input the timeout exists for. It has
@@ -227,9 +228,9 @@ public partial class ConstraintChecksTests
 
         // The premise, so a regex engine that learned not to backtrack here fails this loudly
         // rather than letting it pass for the wrong reason.
-        Assert.Throws<RegexMatchTimeoutException>(() => regex.IsMatch(hostile));
+        ThrowsExactly<RegexMatchTimeoutException>(() => regex.IsMatch(hostile));
 
-        Assert.False(ConstraintChecks.IsMatch(regex, hostile));
+        ConstraintChecks.IsMatch(regex, hostile).Should().BeFalse();
     }
 
     [VerifyTest]
@@ -237,7 +238,7 @@ public partial class ConstraintChecksTests
     [Row("aab", false)]
     [Row("", false)]
     public void IsMatch_AnswersWhatTheRegexAnswers(string value, bool expected) =>
-        Assert.Equal(expected, ConstraintChecks.IsMatch(new Regex("^a+$"), value));
+        ConstraintChecks.IsMatch(new Regex("^a+$"), value).Should().Be(expected);
 
     // The format checks. Each parity theory runs the same input through the real attribute and
     // through the reproduction; the pinned theories state the semantics a reader should be able
@@ -263,7 +264,7 @@ public partial class ConstraintChecksTests
     [Row("ünïcode@dömain")]
     [Row("a@b ")]
     public void IsEmail_MatchesEmailAddressAttribute(string value) =>
-        Assert.Equal(new EmailAddressAttribute().IsValid(value), ConstraintChecks.IsEmail(value));
+        ConstraintChecks.IsEmail(value).Should().Be(new EmailAddressAttribute().IsValid(value));
 
     /// <summary>
     /// The semantics in one row each: one interior '@', no line breaks, nothing else. 'a@b' passing
@@ -278,7 +279,7 @@ public partial class ConstraintChecksTests
     [Row("a@b@c", false)]
     [Row("a@b\n", false)]
     public void IsEmail_PinsTheSemantics(string value, bool expected) =>
-        Assert.Equal(expected, ConstraintChecks.IsEmail(value));
+        ConstraintChecks.IsEmail(value).Should().Be(expected);
 
     [VerifyTest]
     [Row("+1 (555) 123-4567")]
@@ -298,7 +299,7 @@ public partial class ConstraintChecksTests
     [Row("123#456")]
     [Row("  123  ")]
     public void IsPhone_MatchesPhoneAttribute(string value) =>
-        Assert.Equal(new PhoneAttribute().IsValid(value), ConstraintChecks.IsPhone(value));
+        ConstraintChecks.IsPhone(value).Should().Be(new PhoneAttribute().IsValid(value));
 
     /// <summary>
     /// Above <c>PhoneStackLimit</c> the scratch copy moves to the heap; the answer must not.
@@ -309,9 +310,9 @@ public partial class ConstraintChecksTests
         var longValid = string.Concat(new string(' ', 200), "555-1234");
         var longInvalid = string.Concat(new string(' ', 200), "abc");
 
-        Assert.Equal(new PhoneAttribute().IsValid(longValid), ConstraintChecks.IsPhone(longValid));
-        Assert.True(ConstraintChecks.IsPhone(longValid));
-        Assert.False(ConstraintChecks.IsPhone(longInvalid));
+        ConstraintChecks.IsPhone(longValid).Should().Be(new PhoneAttribute().IsValid(longValid));
+        ConstraintChecks.IsPhone(longValid).Should().BeTrue();
+        ConstraintChecks.IsPhone(longInvalid).Should().BeFalse();
     }
 
     [VerifyTest]
@@ -325,7 +326,7 @@ public partial class ConstraintChecksTests
     [Row(" http://example.com")]
     [Row("")]
     public void IsUrl_String_MatchesUrlAttribute(string value) =>
-        Assert.Equal(new UrlAttribute().IsValid(value), ConstraintChecks.IsUrl(value));
+        ConstraintChecks.IsUrl(value).Should().Be(new UrlAttribute().IsValid(value));
 
     /// <summary>
     /// The Uri overload carries the current BCL semantics: absolute, scheme http/https/ftp. On
@@ -343,18 +344,18 @@ public partial class ConstraintChecksTests
     {
         var value = new Uri(uri);
 
-        Assert.Equal(expected, ConstraintChecks.IsUrl(value));
+        ConstraintChecks.IsUrl(value).Should().Be(expected);
 
 #if NET10_0_OR_GREATER
-        Assert.Equal(new UrlAttribute().IsValid(value), ConstraintChecks.IsUrl(value));
+        ConstraintChecks.IsUrl(value).Should().Be(new UrlAttribute().IsValid(value));
 #else
-        Assert.False(new UrlAttribute().IsValid(value));
+        new UrlAttribute().IsValid(value).Should().BeFalse();
 #endif
     }
 
     [VerifyTest]
     public void IsUrl_Uri_RejectsARelativeUri() =>
-        Assert.False(ConstraintChecks.IsUrl(new Uri("/path", UriKind.Relative)));
+        ConstraintChecks.IsUrl(new Uri("/path", UriKind.Relative)).Should().BeFalse();
 
     [VerifyTest]
     [Row("4111111111111111")]
@@ -369,10 +370,7 @@ public partial class ConstraintChecksTests
     [Row("0")]
     [Row("59")]
     public void IsCreditCard_MatchesCreditCardAttribute(string value) =>
-        Assert.Equal(
-            new CreditCardAttribute().IsValid(value),
-            ConstraintChecks.IsCreditCard(value)
-        );
+        ConstraintChecks.IsCreditCard(value).Should().Be(new CreditCardAttribute().IsValid(value));
 
     /// <summary>
     /// An empty string - and a string of only dashes and spaces - has checksum zero and passes,
@@ -385,8 +383,8 @@ public partial class ConstraintChecksTests
     [Row("0")]
     public void IsCreditCard_PassesTheChecksumOnNothing(string value)
     {
-        Assert.True(ConstraintChecks.IsCreditCard(value));
-        Assert.True(new CreditCardAttribute().IsValid(value));
+        ConstraintChecks.IsCreditCard(value).Should().BeTrue();
+        new CreditCardAttribute().IsValid(value).Should().BeTrue();
     }
 
     [VerifyTest]
@@ -398,7 +396,7 @@ public partial class ConstraintChecksTests
     [Row("!!!")]
     [Row("YWJ")]
     public void IsBase64_MatchesBase64StringAttribute(string value) =>
-        Assert.Equal(new Base64StringAttribute().IsValid(value), ConstraintChecks.IsBase64(value));
+        ConstraintChecks.IsBase64(value).Should().Be(new Base64StringAttribute().IsValid(value));
 
     [VerifyTest]
     [Row("photo.png")]
@@ -416,16 +414,16 @@ public partial class ConstraintChecksTests
         // the default set post-normalization, which the reader's own tests pin against the source.
         string[] normalizedDefault = [".png", ".jpg", ".jpeg", ".gif"];
 
-        Assert.Equal(
-            new FileExtensionsAttribute().IsValid(value),
-            ConstraintChecks.HasFileExtension(value, normalizedDefault)
-        );
+        ConstraintChecks
+            .HasFileExtension(value, normalizedDefault)
+            .Should()
+            .Be(new FileExtensionsAttribute().IsValid(value));
     }
 
     [VerifyTest]
     public void HasFileExtension_ComparesCaseInsensitively_AgainstTheLoweredSet()
     {
-        Assert.True(ConstraintChecks.HasFileExtension("a.GIF", [".gif"]));
-        Assert.False(ConstraintChecks.HasFileExtension("a.gif", [".png"]));
+        ConstraintChecks.HasFileExtension("a.GIF", [".gif"]).Should().BeTrue();
+        ConstraintChecks.HasFileExtension("a.gif", [".png"]).Should().BeFalse();
     }
 }

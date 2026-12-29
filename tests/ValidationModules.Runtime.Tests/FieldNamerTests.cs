@@ -1,6 +1,6 @@
 using System.Text.Json;
 using ValidationModules.Naming;
-using Xunit;
+using VerificationGlue.Fluent;
 
 namespace ValidationModules.Runtime.Tests;
 
@@ -14,7 +14,7 @@ public partial class FieldNamerTests
     [Row("", "")]
     public void CamelCase_ToFieldName(string input, string expected)
     {
-        Assert.Equal(expected, CamelCaseFieldNamer.Instance.ToFieldName(input));
+        CamelCaseFieldNamer.Instance.ToFieldName(input).Should().Be(expected);
     }
 
     [VerifyTest]
@@ -30,7 +30,7 @@ public partial class FieldNamerTests
         // Lowercasing [0] alone returned "sKU" for a property named SKU, so the error key named a
         // field that is not in the payload the client sent. The whole leading uppercase run goes
         // down, except a final capital that starts the next word.
-        Assert.Equal(expected, CamelCaseFieldNamer.Instance.ToFieldName(input));
+        CamelCaseFieldNamer.Instance.ToFieldName(input).Should().Be(expected);
     }
 
     [VerifyTest]
@@ -48,10 +48,10 @@ public partial class FieldNamerTests
         // The contract this namer exists for: the XML doc says it produces what a JSON API puts on
         // the wire. Asserted against the serializer itself rather than against a table, because the
         // table is what drifted.
-        Assert.Equal(
-            JsonNamingPolicy.CamelCase.ConvertName(input),
-            CamelCaseFieldNamer.Instance.ToFieldName(input)
-        );
+        CamelCaseFieldNamer
+            .Instance.ToFieldName(input)
+            .Should()
+            .Be(JsonNamingPolicy.CamelCase.ConvertName(input));
     }
 
     [VerifyTest]
@@ -63,25 +63,25 @@ public partial class FieldNamerTests
     [Row("", "")]
     public void SnakeCase_ToFieldName(string input, string expected)
     {
-        Assert.Equal(expected, SnakeCaseFieldNamer.Instance.ToFieldName(input));
+        SnakeCaseFieldNamer.Instance.ToFieldName(input).Should().Be(expected);
     }
 
     [VerifyTest]
     public void PascalCase_ToFieldName_IsIdentity()
     {
-        Assert.Equal("PostalCode", PascalCaseFieldNamer.Instance.ToFieldName("PostalCode"));
+        PascalCaseFieldNamer.Instance.ToFieldName("PostalCode").Should().Be("PostalCode");
     }
 
     [VerifyTest]
     public void Combine_AtTheRoot_HasNoLeadingSeparator()
     {
-        Assert.Equal("home", CamelCaseFieldNamer.Instance.Combine("", "home"));
+        CamelCaseFieldNamer.Instance.Combine("", "home").Should().Be("home");
     }
 
     [VerifyTest]
     public void Combine_NestedPath_IsDotted()
     {
-        Assert.Equal("home.postalCode", CamelCaseFieldNamer.Instance.Combine("home", "postalCode"));
+        CamelCaseFieldNamer.Instance.Combine("home", "postalCode").Should().Be("home.postalCode");
     }
 
     [VerifyTest]
@@ -89,7 +89,7 @@ public partial class FieldNamerTests
     {
         // The adapter and the generated engine have to agree on this exactly, or the same field
         // gets two spellings depending on which engine found the error.
-        Assert.Equal("toys[3]", CamelCaseFieldNamer.Instance.CombineIndex("", "toys", 3));
-        Assert.Equal("pet.toys[3]", CamelCaseFieldNamer.Instance.CombineIndex("pet", "toys", 3));
+        CamelCaseFieldNamer.Instance.CombineIndex("", "toys", 3).Should().Be("toys[3]");
+        CamelCaseFieldNamer.Instance.CombineIndex("pet", "toys", 3).Should().Be("pet.toys[3]");
     }
 }

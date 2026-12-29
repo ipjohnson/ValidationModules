@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
-using Xunit;
+using VerificationGlue.Fluent;
+using static VerificationGlue.VerifySyntax;
 
 namespace ValidationModules.Runtime.Tests;
 
@@ -23,13 +24,13 @@ public partial class CollectorServicesTests
 
         var context = new ValidationContext(new ValidationErrorCollector(provider));
 
-        Assert.Same(provider, context.Services);
+        context.Services.Should().BeSameAs(provider);
     }
 
     [VerifyTest]
     public void WithoutServices_TheContextReportsNone()
     {
-        Assert.Null(new ValidationContext(new ValidationErrorCollector()).Services);
+        new ValidationContext(new ValidationErrorCollector()).Services.Should().BeNull();
     }
 
     /// <summary>
@@ -42,7 +43,7 @@ public partial class CollectorServicesTests
 
         var context = new ValidationContext(new ValidationErrorCollector(provider));
 
-        Assert.Same(provider, context.Push("home").PushIndex("lines", 0).Services);
+        context.Push("home").PushIndex("lines", 0).Services.Should().BeSameAs(provider);
     }
 
     /// <summary>
@@ -58,7 +59,7 @@ public partial class CollectorServicesTests
 
         collector.Reset();
 
-        Assert.Same(provider, collector.Services);
+        collector.Services.Should().BeSameAs(provider);
     }
 
     /// <summary>
@@ -72,8 +73,8 @@ public partial class CollectorServicesTests
             nameof(ValidationErrorCollector.Services)
         );
 
-        Assert.NotNull(property);
-        Assert.Null(property!.SetMethod);
+        NotNull(property);
+        property.SetMethod.Should().BeNull();
     }
 
     [VerifyTest]
@@ -81,10 +82,9 @@ public partial class CollectorServicesTests
     {
         using var provider = Provider();
 
-        Assert.Equal(
-            ValidationPathMode.Full,
-            new ValidationErrorCollector(provider, ValidationPathMode.Full).PathMode
-        );
+        new ValidationErrorCollector(provider, ValidationPathMode.Full)
+            .PathMode.Should()
+            .Be(ValidationPathMode.Full);
     }
 
     /// <summary>
@@ -111,6 +111,6 @@ public partial class CollectorServicesTests
 
         Rule(ref context, "something else");
 
-        Assert.Equal("mismatch", Assert.Single(collector.ToResult().Errors).Code);
+        Single(collector.ToResult().Errors).Code.Should().Be("mismatch");
     }
 }

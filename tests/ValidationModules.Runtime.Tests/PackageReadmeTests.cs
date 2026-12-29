@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
-using Xunit;
+using VerificationGlue.Fluent;
+using static VerificationGlue.VerifySyntax;
 
 namespace ValidationModules.Runtime.Tests;
 
@@ -48,11 +49,11 @@ public partial class PackageReadmeTests
             .Where(tag => !tag.StartsWith("<http", StringComparison.Ordinal))
             .ToList();
 
-        Assert.True(
-            tags.Count == 0,
-            "nuget.org escapes raw HTML into visible text on the package page. Use CommonMark "
-                + $"instead:{Environment.NewLine}  {string.Join(Environment.NewLine + "  ", tags)}"
-        );
+        tags.Should()
+            .BeEmpty(
+                "nuget.org escapes raw HTML into visible text on the package page. Use CommonMark "
+                    + $"instead:{Environment.NewLine}  {string.Join(Environment.NewLine + "  ", tags)}"
+            );
     }
 
     [VerifyTest]
@@ -71,11 +72,12 @@ public partial class PackageReadmeTests
             .Where(link => !link.StartsWith("#", StringComparison.Ordinal))
             .ToList();
 
-        Assert.True(
-            relative.Count == 0,
-            "nuget.org resolves no relative path; link to the absolute URL on github.com "
-                + $"instead:{Environment.NewLine}  {string.Join(Environment.NewLine + "  ", relative)}"
-        );
+        relative
+            .Should()
+            .BeEmpty(
+                "nuget.org resolves no relative path; link to the absolute URL on github.com "
+                    + $"instead:{Environment.NewLine}  {string.Join(Environment.NewLine + "  ", relative)}"
+            );
 
         // Anchors are fine, but only to a heading that exists - nuget.org slugifies headings the
         // same way, so a stale anchor is a dead link on the package page.
@@ -94,10 +96,11 @@ public partial class PackageReadmeTests
             .Where(link => !headings.Contains(link.Substring(1)))
             .ToList();
 
-        Assert.True(
-            dangling.Count == 0,
-            $"Anchors naming no heading:{Environment.NewLine}  {string.Join(Environment.NewLine + "  ", dangling)}"
-        );
+        dangling
+            .Should()
+            .BeEmpty(
+                $"Anchors naming no heading:{Environment.NewLine}  {string.Join(Environment.NewLine + "  ", dangling)}"
+            );
     }
 
     /// <summary>
@@ -108,24 +111,26 @@ public partial class PackageReadmeTests
     [VerifyTest]
     public void TheHeaderImage_IsTheSelfContainedReadmeMark()
     {
-        var image = Assert.Single(
+        var image = Single(
             Regex
                 .Matches(Interpreted(), @"!\[[^\]]*\]\(([^)]+)\)")
                 .Select(match => match.Groups[1].Value),
             url => url.Contains("/assets/", StringComparison.Ordinal)
         );
 
-        Assert.EndsWith("/assets/logo-readme.svg", image, StringComparison.Ordinal);
-        Assert.StartsWith("https://raw.githubusercontent.com/", image, StringComparison.Ordinal);
+        image.Should().EndWith("/assets/logo-readme.svg");
+        image.Should().StartWith("https://raw.githubusercontent.com/");
 
         var mark = Path.Combine(RepositoryRoot, "assets", "logo-readme.svg");
-        Assert.True(File.Exists(mark), $"{mark} is referenced by the README and does not exist.");
+        File.Exists(mark)
+            .Should()
+            .BeTrue($"{mark} is referenced by the README and does not exist.");
 
         // Intrinsic width and height, since the README cannot supply them. The width follows the
         // viewBox aspect ratio, so it is not always whole.
         var svg = File.ReadAllText(mark);
-        Assert.Matches(@"<svg[^>]*\swidth=""\d+(\.\d+)?""", svg);
-        Assert.Matches(@"<svg[^>]*\sheight=""\d+(\.\d+)?""", svg);
+        Regex.IsMatch(svg, @"<svg[^>]*\swidth=""\d+(\.\d+)?""").Should().BeTrue();
+        Regex.IsMatch(svg, @"<svg[^>]*\sheight=""\d+(\.\d+)?""").Should().BeTrue();
     }
 
     /// <summary>Alt text on every image: nuget.org prints a placeholder in its place.</summary>
@@ -138,11 +143,12 @@ public partial class PackageReadmeTests
             .Select(match => match.Groups[2].Value)
             .ToList();
 
-        Assert.True(
-            untexted.Count == 0,
-            "nuget.org replaces missing alt text with \"alternate text is missing from this "
-                + $"package README image\":{Environment.NewLine}  {string.Join(Environment.NewLine + "  ", untexted)}"
-        );
+        untexted
+            .Should()
+            .BeEmpty(
+                "nuget.org replaces missing alt text with \"alternate text is missing from this "
+                    + $"package README image\":{Environment.NewLine}  {string.Join(Environment.NewLine + "  ", untexted)}"
+            );
     }
 
     private static string Readme() => File.ReadAllText(Path.Combine(RepositoryRoot, "README.md"));

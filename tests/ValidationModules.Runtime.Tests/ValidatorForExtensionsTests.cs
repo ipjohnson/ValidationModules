@@ -1,7 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using ValidationModules.Naming;
 using ValidationModules.Runtime.Tests.Infrastructure;
-using Xunit;
+using VerificationGlue.Fluent;
+using static VerificationGlue.VerifySyntax;
 
 namespace ValidationModules.Runtime.Tests;
 
@@ -10,13 +11,13 @@ public partial class ValidatorForExtensionsTests
     [VerifyTest]
     public void IsValid_CleanValue_IsTrue()
     {
-        Assert.True(PetValidator.Instance.IsValid(ValidPet()));
+        PetValidator.Instance.IsValid(ValidPet()).Should().BeTrue();
     }
 
     [VerifyTest]
     public void IsValid_FailingValue_IsFalse()
     {
-        Assert.False(PetValidator.Instance.IsValid(new Pet()));
+        PetValidator.Instance.IsValid(new Pet()).Should().BeFalse();
     }
 
     /// <summary>
@@ -40,7 +41,7 @@ public partial class ValidatorForExtensionsTests
     }
 
     private static void AssertRejectsNull(Action call) =>
-        Assert.Equal("value", Assert.Throws<ArgumentNullException>(call).ParamName);
+        ThrowsExactly<ArgumentNullException>(call).ParamName.Should().Be("value");
 
     [VerifyTest]
     [AllowNoChecks]
@@ -52,11 +53,11 @@ public partial class ValidatorForExtensionsTests
     [VerifyTest]
     public void ValidateAndThrow_FailingValue_ThrowsCarryingTheResult()
     {
-        var exception = Assert.Throws<ValidationException>(() =>
+        var exception = ThrowsExactly<ValidationException>(() =>
             PetValidator.Instance.ValidateAndThrow(new Pet())
         );
 
-        Assert.Contains(exception.Result.Errors, error => error.Field == "name");
+        exception.Result.Errors.Should().Contain(error => error.Field == "name");
     }
 
     [VerifyTest]
@@ -69,7 +70,7 @@ public partial class ValidatorForExtensionsTests
             new Pet { Toys = [new Toy { Name = "ball" }] }
         );
 
-        Assert.Equal("name", Assert.Single(collector.ToResult().Errors).Field);
+        Single(collector.ToResult().Errors).Field.Should().Be("name");
     }
 
     [VerifyTest]
@@ -85,13 +86,13 @@ public partial class ValidatorForExtensionsTests
             new Pet { Toys = [new Toy { Name = "ball" }] }
         );
 
-        Assert.Equal(2, collector.ToResult().Errors.Count);
+        collector.ToResult().Errors.Should().HaveCount(2);
     }
 
     [VerifyTest]
     public void Validate_NullValidator_Throws()
     {
-        Assert.Throws<ArgumentNullException>(() => ((IValidatorFor<Pet>)null!).Validate(new Pet()));
+        ThrowsExactly<ArgumentNullException>(() => ((IValidatorFor<Pet>)null!).Validate(new Pet()));
     }
 
     [VerifyTest]
@@ -112,12 +113,12 @@ public partial class ValidatorForExtensionsTests
 
         var provider = services.BuildServiceProvider();
 
-        Assert.Same(PetValidator.Instance, provider.GetRequiredService<IValidatorFor<Pet>>());
-        Assert.Same(
-            AddressValidator.Instance,
-            provider.GetRequiredService<IValidatorFor<Address>>()
-        );
-        Assert.IsType<CamelCaseFieldNamer>(provider.GetRequiredService<IValidationFieldNamer>());
+        provider.GetRequiredService<IValidatorFor<Pet>>().Should().BeSameAs(PetValidator.Instance);
+        provider
+            .GetRequiredService<IValidatorFor<Address>>()
+            .Should()
+            .BeSameAs(AddressValidator.Instance);
+        IsExactly<CamelCaseFieldNamer>(provider.GetRequiredService<IValidationFieldNamer>());
     }
 
     [VerifyTest]
@@ -128,7 +129,7 @@ public partial class ValidatorForExtensionsTests
 
         services.AddValidationModules([]);
 
-        Assert.IsType<SnakeCaseFieldNamer>(
+        IsExactly<SnakeCaseFieldNamer>(
             services.BuildServiceProvider().GetRequiredService<IValidationFieldNamer>()
         );
     }
@@ -150,10 +151,9 @@ public partial class ValidatorForExtensionsTests
             .CreateScope()
             .ServiceProvider.GetRequiredService<ValidationRunner<Pet>>();
 
-        Assert.Equal(
-            "name",
-            Assert.Single(runner.Validate(new Pet { Toys = [new Toy { Name = "b" }] }).Errors).Field
-        );
+        Single(runner.Validate(new Pet { Toys = [new Toy { Name = "b" }] }).Errors)
+            .Field.Should()
+            .Be("name");
     }
 
     private static Pet ValidPet() =>

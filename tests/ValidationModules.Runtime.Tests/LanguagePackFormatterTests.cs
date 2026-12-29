@@ -1,5 +1,5 @@
 using System.Globalization;
-using Xunit;
+using VerificationGlue.Fluent;
 
 namespace ValidationModules.Runtime.Tests;
 
@@ -59,7 +59,7 @@ public partial class LanguagePackFormatterTests
             new Pack("fr", E("string_length", "générique pour tout string_length.")),
         ]);
 
-        Assert.Equal("générique pour tout string_length.", Under("fr", formatter, AtMost()));
+        Under("fr", formatter, AtMost()).Should().Be("générique pour tout string_length.");
     }
 
     [VerifyTest]
@@ -73,7 +73,7 @@ public partial class LanguagePackFormatterTests
             ),
         ]);
 
-        Assert.Equal("précis : au plus 10.", Under("fr", formatter, AtMost()));
+        Under("fr", formatter, AtMost()).Should().Be("précis : au plus 10.");
     }
 
     [VerifyTest]
@@ -94,7 +94,7 @@ public partial class LanguagePackFormatterTests
             }
         );
 
-        Assert.Equal("Postal code est obligatoire.", Under("fr", formatter, error));
+        Under("fr", formatter, error).Should().Be("Postal code est obligatoire.");
     }
 
     [VerifyTest]
@@ -112,9 +112,9 @@ public partial class LanguagePackFormatterTests
             ValidationMessageInfo.Required
         );
 
-        Assert.Equal("régional.", Under("fr-CA", formatter, required));
-        Assert.Equal("parent : 10.", Under("fr-CA", formatter, AtMost()));
-        Assert.Equal("parent.", Under("fr", formatter, required));
+        Under("fr-CA", formatter, required).Should().Be("régional.");
+        Under("fr-CA", formatter, AtMost()).Should().Be("parent : 10.");
+        Under("fr", formatter, required).Should().Be("parent.");
     }
 
     [VerifyTest]
@@ -126,7 +126,7 @@ public partial class LanguagePackFormatterTests
 
         var error = new ValidationError("end", "date_order", "end >= start.");
 
-        Assert.Equal("end doit suivre la date de début.", Under("fr", formatter, error));
+        Under("fr", formatter, error).Should().Be("end doit suivre la date de début.");
     }
 
     /// <summary>
@@ -147,7 +147,7 @@ public partial class LanguagePackFormatterTests
 
         var error = new ValidationError("status", code, "status must be open or closed.");
 
-        Assert.Equal("status must be open or closed.", Under("fr", formatter, error));
+        Under("fr", formatter, error).Should().Be("status must be open or closed.");
     }
 
     [VerifyTest]
@@ -159,7 +159,7 @@ public partial class LanguagePackFormatterTests
 
         var error = new ValidationError("deviceId", "device_unknown", "device is not registered.");
 
-        Assert.Equal("deviceId : code {0} inconnu.", Under("fr", formatter, error));
+        Under("fr", formatter, error).Should().Be("deviceId : code {0} inconnu.");
     }
 
     /// <summary>
@@ -180,7 +180,7 @@ public partial class LanguagePackFormatterTests
     [Row("", false)]
     public void HasArgumentHole_FindsOnlyASingleDigitHole(string template, bool expected)
     {
-        Assert.Equal(expected, ValidationMessageInfo.HasArgumentHole(template));
+        ValidationMessageInfo.HasArgumentHole(template).Should().Be(expected);
     }
 
     [VerifyTest]
@@ -195,8 +195,8 @@ public partial class LanguagePackFormatterTests
             ValidationMessageInfo.Required
         );
 
-        Assert.Equal("name is required.", Under("fr", empty, error));
-        Assert.Equal("name is required.", Under("de", packed, error));
+        Under("fr", empty, error).Should().Be("name is required.");
+        Under("de", packed, error).Should().Be("name is required.");
     }
 
     [VerifyTest]
@@ -214,7 +214,7 @@ public partial class LanguagePackFormatterTests
             MessageIsAuthored = true,
         };
 
-        Assert.Equal("pick a handle", Under("fr", formatter, authored));
+        Under("fr", formatter, authored).Should().Be("pick a handle");
     }
 
     [VerifyTest]
@@ -229,6 +229,6 @@ public partial class LanguagePackFormatterTests
 
         var error = new ValidationError("deviceId", "device_unknown", "device is not registered.");
 
-        Assert.Equal("deviceId est inconnu.", Under("fr", formatter, error));
+        Under("fr", formatter, error).Should().Be("deviceId est inconnu.");
     }
 }

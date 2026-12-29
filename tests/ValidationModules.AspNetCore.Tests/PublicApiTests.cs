@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Builder;
 using PublicApiGenerator;
 using ValidationModules.Runtime.Tests.Infrastructure;
-using Xunit;
 
 namespace ValidationModules.AspNetCore.Tests;
 

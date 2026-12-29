@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using ValidationModules.AspNetCore;
-using Xunit;
+using VerificationGlue.Fluent;
 
 namespace ValidationModules.AspNetCore.Tests;
 
@@ -66,16 +66,18 @@ public partial class ExceptionHandlerTests
             CancellationToken.None
         );
 
-        Assert.True(handled);
-        Assert.Equal(StatusCodes.Status400BadRequest, context.Response.StatusCode);
-        Assert.Equal("application/problem+json", context.Response.ContentType);
+        handled.Should().BeTrue();
+        context.Response.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
+        context.Response.ContentType.Should().Be("application/problem+json");
 
         using var document = JsonDocument.Parse(BodyOf(context));
 
-        Assert.Equal(
-            "name is required.",
-            document.RootElement.GetProperty("errors").GetProperty("name")[0].GetString()
-        );
+        document
+            .RootElement.GetProperty("errors")
+            .GetProperty("name")[0]
+            .GetString()
+            .Should()
+            .Be("name is required.");
     }
 
     [VerifyTest]
@@ -94,8 +96,8 @@ public partial class ExceptionHandlerTests
             CancellationToken.None
         );
 
-        Assert.False(handled);
-        Assert.Empty(BodyOf(context));
+        handled.Should().BeFalse();
+        BodyOf(context).Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -113,7 +115,7 @@ public partial class ExceptionHandlerTests
             CancellationToken.None
         );
 
-        Assert.Equal(StatusCodes.Status422UnprocessableEntity, context.Response.StatusCode);
+        context.Response.StatusCode.Should().Be(StatusCodes.Status422UnprocessableEntity);
     }
 
     // -- BadRequestStatusHandler --------------------------------------------------------------
@@ -134,19 +136,19 @@ public partial class ExceptionHandlerTests
             CancellationToken.None
         );
 
-        Assert.Equal(StatusCodes.Status400BadRequest, context.Response.StatusCode);
+        context.Response.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
 
 #if NET9_0_OR_GREATER
         // From .NET 9 the middleware renders from the status the response now holds, so setting it
         // and declining leaves the application's own problem-details customisation in charge.
-        Assert.False(handled);
-        Assert.Empty(BodyOf(context));
+        handled.Should().BeFalse();
+        BodyOf(context).Should().BeEmpty();
 #else
         // On .NET 8 the middleware would overwrite the status again, so the body is written here.
-        Assert.True(handled);
+        handled.Should().BeTrue();
         using var document = JsonDocument.Parse(BodyOf(context));
-        Assert.Equal("Bad Request", document.RootElement.GetProperty("title").GetString());
-        Assert.Equal(400, document.RootElement.GetProperty("status").GetInt32());
+        document.RootElement.GetProperty("title").GetString().Should().Be("Bad Request");
+        document.RootElement.GetProperty("status").GetInt32().Should().Be(400);
 #endif
     }
 
@@ -166,7 +168,7 @@ public partial class ExceptionHandlerTests
             CancellationToken.None
         );
 
-        Assert.Equal(statusCode, context.Response.StatusCode);
+        context.Response.StatusCode.Should().Be(statusCode);
     }
 
     [VerifyTest]
@@ -182,8 +184,8 @@ public partial class ExceptionHandlerTests
             CancellationToken.None
         );
 
-        Assert.False(handled);
-        Assert.Equal(StatusCodes.Status500InternalServerError, context.Response.StatusCode);
+        handled.Should().BeFalse();
+        context.Response.StatusCode.Should().Be(StatusCodes.Status500InternalServerError);
     }
 
     // -- ValidationProblemOptions.WithFormatterFrom -------------------------------------------
@@ -200,8 +202,8 @@ public partial class ExceptionHandlerTests
             .AddSingleton<ValidationMessageFormatter>(new ValidationMessageMap())
             .BuildServiceProvider();
 
-        Assert.Same(options, options.WithFormatterFrom(services));
-        Assert.Same(mine, options.WithFormatterFrom(services).MessageFormatter);
+        options.WithFormatterFrom(services).Should().BeSameAs(options);
+        options.WithFormatterFrom(services).MessageFormatter.Should().BeSameAs(mine);
     }
 
     [VerifyTest]
@@ -224,13 +226,13 @@ public partial class ExceptionHandlerTests
 
         var resolved = options.WithFormatterFrom(services);
 
-        Assert.NotSame(options, resolved);
-        Assert.Same(registered, resolved.MessageFormatter);
-        Assert.Equal("Nope.", resolved.Title);
-        Assert.Equal("https://example.test/errors", resolved.Type);
-        Assert.Equal(StatusCodes.Status422UnprocessableEntity, resolved.StatusCode);
-        Assert.False(resolved.IncludeCodes);
-        Assert.True(resolved.IncludeNonErrors);
+        resolved.Should().NotBeSameAs(options);
+        resolved.MessageFormatter.Should().BeSameAs(registered);
+        resolved.Title.Should().Be("Nope.");
+        resolved.Type.Should().Be("https://example.test/errors");
+        resolved.StatusCode.Should().Be(StatusCodes.Status422UnprocessableEntity);
+        resolved.IncludeCodes.Should().BeFalse();
+        resolved.IncludeNonErrors.Should().BeTrue();
     }
 
     [VerifyTest]
@@ -238,9 +240,9 @@ public partial class ExceptionHandlerTests
     {
         var options = new ValidationProblemOptions();
 
-        Assert.Same(
-            options,
-            options.WithFormatterFrom(new ServiceCollection().BuildServiceProvider())
-        );
+        options
+            .WithFormatterFrom(new ServiceCollection().BuildServiceProvider())
+            .Should()
+            .BeSameAs(options);
     }
 }

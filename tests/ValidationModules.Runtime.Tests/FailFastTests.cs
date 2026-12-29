@@ -1,4 +1,5 @@
-using Xunit;
+using VerificationGlue.Fluent;
+using static VerificationGlue.VerifySyntax;
 
 namespace ValidationModules.Runtime.Tests;
 
@@ -105,14 +106,14 @@ public partial class FailFastTests
 
     [VerifyTest]
     public void CollectAll_IsTheDefault() =>
-        Assert.Equal(ValidationStopMode.CollectAll, new ValidationErrorCollector().StopMode);
+        new ValidationErrorCollector().StopMode.Should().Be(ValidationStopMode.CollectAll);
 
     [VerifyTest]
     public void CollectAll_ReportsEveryFailure()
     {
         var result = Run(new Order(), ValidationStopMode.CollectAll);
 
-        Assert.Equal(2, result.Errors.Count);
+        result.Errors.Should().HaveCount(2);
     }
 
     [VerifyTest]
@@ -120,7 +121,7 @@ public partial class FailFastTests
     {
         var result = Run(new Order(), ValidationStopMode.StopOnFirstError);
 
-        Assert.Equal("reference", Assert.Single(result.Errors).Field);
+        Single(result.Errors).Field.Should().Be("reference");
     }
 
     /// <summary>
@@ -139,7 +140,7 @@ public partial class FailFastTests
 
         CountingValidator.Instance.ValidateInto(collector, new Order());
 
-        Assert.Equal(1, _evaluated);
+        _evaluated.Should().Be(1);
     }
 
     [VerifyTest]
@@ -150,7 +151,7 @@ public partial class FailFastTests
 
         CountingValidator.Instance.Validate(new Order());
 
-        Assert.Equal(2, _evaluated);
+        _evaluated.Should().Be(2);
     }
 
     private sealed class CountingValidator : IValidatorFor<Order>
@@ -201,7 +202,7 @@ public partial class FailFastTests
 
         var result = Run(order, ValidationStopMode.StopOnFirstError);
 
-        Assert.Equal("shipTo.line1", Assert.Single(result.Errors).Field);
+        Single(result.Errors).Field.Should().Be("shipTo.line1");
     }
 
     // -- severity --------------------------------------------------------------------------------
@@ -221,8 +222,8 @@ public partial class FailFastTests
         var afterWarning = context.Report("a", "advisory", "x", ValidationSeverity.Warning);
         var afterError = context.Report("b", "blocked", "x");
 
-        Assert.False(afterWarning.ShouldStop);
-        Assert.True(afterError.ShouldStop);
+        afterWarning.ShouldStop.Should().BeFalse();
+        afterError.ShouldStop.Should().BeTrue();
     }
 
     [VerifyTest]
@@ -230,7 +231,7 @@ public partial class FailFastTests
     {
         var context = new ValidationContext(new ValidationErrorCollector());
 
-        Assert.False(context.Report("a", "blocked", "x").ShouldStop);
+        context.Report("a", "blocked", "x").ShouldStop.Should().BeFalse();
     }
 
     // -- Reset keeps the mode, as it keeps PathMode and Services ---------------------------------
@@ -246,7 +247,7 @@ public partial class FailFastTests
         new ValidationContext(collector).Report("a", "blocked", "x");
         collector.Reset();
 
-        Assert.Equal(ValidationStopMode.StopOnFirstError, collector.StopMode);
+        collector.StopMode.Should().Be(ValidationStopMode.StopOnFirstError);
     }
 
     // -- the entry point -------------------------------------------------------------------------
@@ -256,7 +257,7 @@ public partial class FailFastTests
     {
         var result = OrderValidator.Instance.ValidateFirst(new Order());
 
-        Assert.Single(result.Errors);
+        Single(result.Errors);
     }
 
     [VerifyTest]
@@ -269,7 +270,7 @@ public partial class FailFastTests
             ShipTo = new Address { Line1 = "12 Analytical Engine Way", PostalCode = "12345" },
         };
 
-        Assert.True(OrderValidator.Instance.ValidateFirst(order).IsValid);
+        OrderValidator.Instance.ValidateFirst(order).IsValid.Should().BeTrue();
     }
 
     // -- a validator that cannot stop still gets the mode's answer --------------------------------
@@ -294,7 +295,7 @@ public partial class FailFastTests
 
         IgnoresTheFlow.Instance.ValidateInto(collector, new Order());
 
-        Assert.Equal("a", Assert.Single(collector.ToResult().Errors).Field);
+        Single(collector.ToResult().Errors).Field.Should().Be("a");
     }
 
     [VerifyTest]
@@ -304,7 +305,7 @@ public partial class FailFastTests
 
         IgnoresTheFlow.Instance.ValidateInto(collector, new Order());
 
-        Assert.Equal(3, collector.ToResult().Errors.Count);
+        collector.ToResult().Errors.Should().HaveCount(3);
     }
 
     /// <summary>A warning before the failure is kept; it is not what closes the pass.</summary>
@@ -321,7 +322,7 @@ public partial class FailFastTests
         context.Report("e", "blocked", "x");
         context.Report("z", "blocked", "dropped");
 
-        Assert.Equal(["w", "e"], collector.ToResult().Errors.Select(error => error.Field));
+        collector.ToResult().Errors.Select(error => error.Field).Should().Equal(["w", "e"]);
     }
 
     private sealed class IgnoresTheFlow : IValidatorFor<Order>
@@ -343,14 +344,14 @@ public partial class FailFastTests
     [VerifyTest]
     public void DefaultFlow_Continues()
     {
-        Assert.False(default(ValidationFlow).ShouldStop);
-        Assert.Equal(ValidationFlow.Continue, default);
+        default(ValidationFlow).ShouldStop.Should().BeFalse();
+        default(ValidationFlow).Should().Be(ValidationFlow.Continue);
     }
 
     [VerifyTest]
     public void Stop_AndContinue_AreDistinct()
     {
-        Assert.True(ValidationFlow.Stop.ShouldStop);
-        Assert.NotEqual(ValidationFlow.Continue, ValidationFlow.Stop);
+        ValidationFlow.Stop.ShouldStop.Should().BeTrue();
+        ValidationFlow.Stop.Should().NotBe(ValidationFlow.Continue);
     }
 }

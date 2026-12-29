@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using ValidationModules.Naming;
-using Xunit;
+using VerificationGlue.Fluent;
+using static VerificationGlue.VerifySyntax;
 
 namespace ValidationModules.Runtime.Tests;
 
@@ -44,7 +45,10 @@ public partial class ServiceCollectionExtensionsTests
     {
         var provider = new ServiceCollection().AddValidationModules(Table()).BuildServiceProvider();
 
-        Assert.Same(SampleValidator.Instance, provider.GetRequiredService<IValidatorFor<Widget>>());
+        provider
+            .GetRequiredService<IValidatorFor<Widget>>()
+            .Should()
+            .BeSameAs(SampleValidator.Instance);
     }
 
     [VerifyTest]
@@ -57,10 +61,10 @@ public partial class ServiceCollectionExtensionsTests
         using var first = provider.CreateScope();
         using var second = provider.CreateScope();
 
-        Assert.Same(
-            first.ServiceProvider.GetRequiredService<IValidatorFor<Widget>>(),
-            second.ServiceProvider.GetRequiredService<IValidatorFor<Widget>>()
-        );
+        second
+            .ServiceProvider.GetRequiredService<IValidatorFor<Widget>>()
+            .Should()
+            .BeSameAs(first.ServiceProvider.GetRequiredService<IValidatorFor<Widget>>());
     }
 
     [VerifyTest]
@@ -75,7 +79,7 @@ public partial class ServiceCollectionExtensionsTests
             ])
             .BuildServiceProvider();
 
-        Assert.Same(sentinel, provider.GetRequiredService<IValidatorFor<Widget>>());
+        provider.GetRequiredService<IValidatorFor<Widget>>().Should().BeSameAs(sentinel);
     }
 
     [VerifyTest]
@@ -98,7 +102,7 @@ public partial class ServiceCollectionExtensionsTests
 
         _ = provider.GetRequiredService<IValidatorFor<Widget>>();
 
-        Assert.NotNull(seen);
+        seen.Should().NotBeNull();
     }
 
     [VerifyTest]
@@ -106,7 +110,7 @@ public partial class ServiceCollectionExtensionsTests
     {
         var provider = new ServiceCollection().AddValidationModules(Table()).BuildServiceProvider();
 
-        Assert.IsType<CamelCaseFieldNamer>(provider.GetRequiredService<IValidationFieldNamer>());
+        IsExactly<CamelCaseFieldNamer>(provider.GetRequiredService<IValidationFieldNamer>());
     }
 
     [VerifyTest]
@@ -122,7 +126,7 @@ public partial class ServiceCollectionExtensionsTests
             .AddValidationModules(Table())
             .BuildServiceProvider();
 
-        Assert.Same(mine, provider.GetRequiredService<IValidationFieldNamer>());
+        provider.GetRequiredService<IValidationFieldNamer>().Should().BeSameAs(mine);
     }
 
     [VerifyTest]
@@ -130,8 +134,8 @@ public partial class ServiceCollectionExtensionsTests
     {
         var provider = new ServiceCollection().AddValidationModules([]).BuildServiceProvider();
 
-        Assert.NotNull(provider.GetService<IValidationFieldNamer>());
-        Assert.Null(provider.GetService<IValidatorFor<Widget>>());
+        provider.GetService<IValidationFieldNamer>().Should().NotBeNull();
+        provider.GetService<IValidatorFor<Widget>>().Should().BeNull();
     }
 
     [VerifyTest]
@@ -152,7 +156,7 @@ public partial class ServiceCollectionExtensionsTests
             ])
             .BuildServiceProvider();
 
-        Assert.Equal(2, provider.GetServices<IValidatorFor<Widget>>().Count());
+        provider.GetServices<IValidatorFor<Widget>>().Should().HaveCount(2);
     }
 
     [VerifyTest]
@@ -162,13 +166,13 @@ public partial class ServiceCollectionExtensionsTests
     {
         if (nullServices)
         {
-            Assert.Throws<ArgumentNullException>(() =>
+            ThrowsExactly<ArgumentNullException>(() =>
                 ValidationModulesServiceCollectionExtensions.AddValidationModules(null!, Table())
             );
         }
         else
         {
-            Assert.Throws<ArgumentNullException>(() =>
+            ThrowsExactly<ArgumentNullException>(() =>
                 new ServiceCollection().AddValidationModules(null!)
             );
         }
@@ -184,7 +188,7 @@ public partial class ServiceCollectionExtensionsTests
 
         using var scope = provider.CreateScope();
 
-        Assert.NotNull(scope.ServiceProvider.GetRequiredService<ValidationRunner<Widget>>());
+        scope.ServiceProvider.GetRequiredService<ValidationRunner<Widget>>().Should().NotBeNull();
     }
 
     [VerifyTest]
@@ -197,7 +201,7 @@ public partial class ServiceCollectionExtensionsTests
             .AddValidationRunner<Widget>()
             .BuildServiceProvider();
 
-        Assert.Null(provider.GetService<ValidationRunner<string>>());
+        provider.GetService<ValidationRunner<string>>().Should().BeNull();
     }
 
     [VerifyTest]
@@ -208,10 +212,7 @@ public partial class ServiceCollectionExtensionsTests
             .AddValidationRunner<Widget>()
             .AddValidationRunner<Widget>();
 
-        Assert.Single(
-            services,
-            descriptor => descriptor.ServiceType == typeof(ValidationRunner<Widget>)
-        );
+        Single(services, descriptor => descriptor.ServiceType == typeof(ValidationRunner<Widget>));
     }
 
     [VerifyTest]
@@ -225,7 +226,7 @@ public partial class ServiceCollectionExtensionsTests
         using var scope = provider.CreateScope();
         var runner = scope.ServiceProvider.GetRequiredService<ValidationRunner<Widget>>();
 
-        Assert.False(runner.Validate(new Widget { Name = null }).IsValid);
-        Assert.True(runner.Validate(new Widget { Name = "Rex" }).IsValid);
+        runner.Validate(new Widget { Name = null }).IsValid.Should().BeFalse();
+        runner.Validate(new Widget { Name = "Rex" }).IsValid.Should().BeTrue();
     }
 }

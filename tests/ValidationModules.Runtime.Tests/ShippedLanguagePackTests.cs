@@ -1,6 +1,6 @@
 using System.Reflection;
 using System.Text.Json;
-using Xunit;
+using VerificationGlue.Fluent;
 
 namespace ValidationModules.Runtime.Tests;
 
@@ -38,7 +38,7 @@ public partial class ShippedLanguagePackTests
             .Where(key => !library.Contains(key))
             .ToList();
 
-        Assert.Empty(foreign);
+        foreign.Should().BeEmpty();
     }
 
     private static IEnumerable<string> LibraryCodes() =>

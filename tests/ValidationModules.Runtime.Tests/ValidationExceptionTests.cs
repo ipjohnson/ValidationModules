@@ -1,4 +1,5 @@
-using Xunit;
+using VerificationGlue.Fluent;
+using static VerificationGlue.VerifySyntax;
 
 namespace ValidationModules.Runtime.Tests;
 
@@ -30,7 +31,7 @@ public partial class ValidationExceptionTests
     {
         var result = Failing(("name", ValidationCodes.Required));
 
-        Assert.Same(result, new ValidationException(result).Result);
+        new ValidationException(result).Result.Should().BeSameAs(result);
     }
 
     [VerifyTest]
@@ -38,8 +39,8 @@ public partial class ValidationExceptionTests
     {
         var exception = new ValidationException(Failing(("name", ValidationCodes.Required)));
 
-        Assert.Contains("name", exception.Message);
-        Assert.Contains(ValidationCodes.Required, exception.Message);
+        exception.Message.Should().Contain("name");
+        exception.Message.Should().Contain(ValidationCodes.Required);
     }
 
     [VerifyTest]
@@ -54,18 +55,17 @@ public partial class ValidationExceptionTests
             )
         );
 
-        Assert.Contains("name", exception.Message);
-        Assert.Contains("2 more", exception.Message);
-        Assert.DoesNotContain("sku", exception.Message);
+        exception.Message.Should().Contain("name");
+        exception.Message.Should().Contain("2 more");
+        exception.Message.Should().NotContain("sku");
     }
 
     [VerifyTest]
     public void Message_ForOneFailure_DoesNotSayAndZeroMore()
     {
-        Assert.DoesNotContain(
-            "more",
-            new ValidationException(Failing(("name", ValidationCodes.Required))).Message
-        );
+        new ValidationException(Failing(("name", ValidationCodes.Required)))
+            .Message.Should()
+            .NotContain("more");
     }
 
     [VerifyTest]
@@ -74,13 +74,13 @@ public partial class ValidationExceptionTests
         // Not a shape anything produces, but the constructor must not index into an empty list.
         var exception = new ValidationException(new ValidationErrorCollector().ToResult());
 
-        Assert.False(string.IsNullOrWhiteSpace(exception.Message));
+        exception.Message.Should().NotBeNullOrWhiteSpace();
     }
 
     [VerifyTest]
     public void NullResult_Throws()
     {
-        Assert.Throws<ArgumentNullException>(() => new ValidationException(null!));
+        ThrowsExactly<ArgumentNullException>(() => new ValidationException(null!));
     }
 
     [VerifyTest]
@@ -97,6 +97,6 @@ public partial class ValidationExceptionTests
             caught = exception;
         }
 
-        Assert.IsType<ValidationException>(caught);
+        IsExactly<ValidationException>(caught);
     }
 }

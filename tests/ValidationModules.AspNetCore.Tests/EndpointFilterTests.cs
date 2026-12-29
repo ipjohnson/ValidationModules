@@ -10,7 +10,8 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using ValidationModules.Constraints;
-using Xunit;
+using VerificationGlue.Fluent;
+using static VerificationGlue.VerifySyntax;
 
 namespace ValidationModules.AspNetCore.Tests;
 
@@ -71,7 +72,7 @@ public partial class EndpointFilterTests
 
         var response = await client.PostAsJsonAsync("/orders", Valid(), Ct);
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     [VerifyTest]
@@ -85,8 +86,8 @@ public partial class EndpointFilterTests
             Ct
         );
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (response.Content.Headers.ContentType?.MediaType).Should().Be("application/problem+json");
     }
 
     [VerifyTest]
@@ -101,11 +102,11 @@ public partial class EndpointFilterTests
         );
         var problem = await response.Content.ReadFromJsonAsync<Problem>(Json, Ct);
 
-        Assert.NotNull(problem);
-        Assert.Equal(400, problem.Status);
-        Assert.Equal("One or more validation errors occurred.", problem.Title);
-        Assert.Equal(["reference is required."], problem.Errors["reference"]);
-        Assert.Equal(["quantity must be between 1 and 500."], problem.Errors["quantity"]);
+        NotNull(problem);
+        problem.Status.Should().Be(400);
+        problem.Title.Should().Be("One or more validation errors occurred.");
+        problem.Errors["reference"].Should().Equal(["reference is required."]);
+        problem.Errors["quantity"].Should().Equal(["quantity must be between 1 and 500."]);
     }
 
     [VerifyTest]
@@ -122,10 +123,10 @@ public partial class EndpointFilterTests
         );
         var problem = await response.Content.ReadFromJsonAsync<Problem>(Json, Ct);
 
-        Assert.NotNull(problem);
-        Assert.NotNull(problem.ValidationCodes);
-        Assert.Equal([ValidationCodes.Required], problem.ValidationCodes["reference"]);
-        Assert.Equal([ValidationCodes.Range], problem.ValidationCodes["quantity"]);
+        NotNull(problem);
+        NotNull(problem.ValidationCodes);
+        problem.ValidationCodes["reference"].Should().Equal([ValidationCodes.Required]);
+        problem.ValidationCodes["quantity"].Should().Equal([ValidationCodes.Range]);
     }
 
     [VerifyTest]
@@ -142,9 +143,9 @@ public partial class EndpointFilterTests
         );
         var problem = await response.Content.ReadFromJsonAsync<Problem>(Json, Ct);
 
-        Assert.NotNull(problem);
-        Assert.Null(problem.ValidationCodes);
-        Assert.NotEmpty(problem.Errors);
+        NotNull(problem);
+        problem.ValidationCodes.Should().BeNull();
+        problem.Errors.Should().NotBeEmpty();
     }
 
     [VerifyTest]
@@ -165,9 +166,9 @@ public partial class EndpointFilterTests
         );
         var problem = await response.Content.ReadFromJsonAsync<Problem>(Json, Ct);
 
-        Assert.NotNull(problem);
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
-        Assert.Equal("Nope", problem.Title);
+        NotNull(problem);
+        response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        problem.Title.Should().Be("Nope");
     }
 
     [VerifyTest]
@@ -190,9 +191,9 @@ public partial class EndpointFilterTests
 
         var problem = await response.Content.ReadFromJsonAsync<Problem>(Json, Ct);
 
-        Assert.NotNull(problem);
-        Assert.Contains("shipTo.postcode", problem.Errors.Keys);
-        Assert.Contains("lines[1].sku", problem.Errors.Keys);
+        NotNull(problem);
+        problem.Errors.Should().ContainKey("shipTo.postcode");
+        problem.Errors.Should().ContainKey("lines[1].sku");
     }
 
     [VerifyTest]
@@ -207,7 +208,7 @@ public partial class EndpointFilterTests
             Ct
         );
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     [VerifyTest]
@@ -225,7 +226,7 @@ public partial class EndpointFilterTests
 
         var response = await client.PostAsJsonAsync("/coupons", new Coupon { Code = "SAVE" }, Ct);
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     [VerifyTest]
@@ -241,9 +242,9 @@ public partial class EndpointFilterTests
         var response = await client.PostAsJsonAsync("/orders", Valid(), Ct);
         var problem = await response.Content.ReadFromJsonAsync<Problem>(Json, Ct);
 
-        Assert.NotNull(problem);
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Equal(["reference is already taken."], problem.Errors["reference"]);
+        NotNull(problem);
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        problem.Errors["reference"].Should().Equal(["reference is already taken."]);
     }
 
     [VerifyTest]
@@ -256,12 +257,12 @@ public partial class EndpointFilterTests
             endpoints.MapPost("/coupons", (Coupon coupon) => Results.Ok()).Validate<Coupon>()
         );
 
-        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var error = await ThrowsExactlyAsync<InvalidOperationException>(() =>
             client.PostAsJsonAsync("/coupons", new Coupon(), Ct)
         );
 
-        Assert.Contains("no validator is registered", error.Message, StringComparison.Ordinal);
-        Assert.Contains(nameof(Coupon), error.Message, StringComparison.Ordinal);
+        error.Message.Should().Contain("no validator is registered");
+        error.Message.Should().Contain(nameof(Coupon));
     }
 
     [VerifyTest]
@@ -290,14 +291,14 @@ public partial class EndpointFilterTests
 
         var problem = await response.Content.ReadFromJsonAsync<Problem>(Json, Ct);
 
-        Assert.NotNull(problem);
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Equal(["reference is required."], problem.Errors["[1].reference"]);
-        Assert.Contains("[1].quantity", problem.Errors.Keys);
-        Assert.DoesNotContain(
-            problem.Errors.Keys,
-            key => key.StartsWith("[0]", StringComparison.Ordinal)
-        );
+        NotNull(problem);
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        problem.Errors["[1].reference"].Should().Equal(["reference is required."]);
+        problem.Errors.Should().ContainKey("[1].quantity");
+        problem
+            .Errors.Keys.Where(key => key.StartsWith("[0]", StringComparison.Ordinal))
+            .Should()
+            .BeEmpty();
     }
 
     [VerifyTest]
@@ -318,7 +319,7 @@ public partial class EndpointFilterTests
             Ct
         );
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     [VerifyTest]
@@ -344,9 +345,9 @@ public partial class EndpointFilterTests
 
         var problem = await response.Content.ReadFromJsonAsync<Problem>(Json, Ct);
 
-        Assert.NotNull(problem);
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Equal(["reference is required."], problem.Errors["[0].reference"]);
+        NotNull(problem);
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        problem.Errors["[0].reference"].Should().Equal(["reference is required."]);
     }
 
     [VerifyTest]
@@ -385,10 +386,10 @@ public partial class EndpointFilterTests
             await full.PostAsJsonAsync("/orders/batch", deep, Ct)
         ).Content.ReadFromJsonAsync<Problem>(Json, Ct);
 
-        Assert.NotNull(boundedProblem);
-        Assert.NotNull(fullProblem);
-        Assert.Contains("[1]...location.latitude", boundedProblem.Errors.Keys);
-        Assert.Contains("[1].shipTo.location.latitude", fullProblem.Errors.Keys);
+        NotNull(boundedProblem);
+        NotNull(fullProblem);
+        boundedProblem.Errors.Should().ContainKey("[1]...location.latitude");
+        fullProblem.Errors.Should().ContainKey("[1].shipTo.location.latitude");
     }
 
     [VerifyTest]
@@ -407,9 +408,9 @@ public partial class EndpointFilterTests
         var response = await client.PostAsJsonAsync("/orders/batch", new[] { Valid() }, Ct);
         var problem = await response.Content.ReadFromJsonAsync<Problem>(Json, Ct);
 
-        Assert.NotNull(problem);
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Equal(["reference is already taken."], problem.Errors["[0].reference"]);
+        NotNull(problem);
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        problem.Errors["[0].reference"].Should().Equal(["reference is already taken."]);
     }
 
     [VerifyTest]
@@ -424,13 +425,13 @@ public partial class EndpointFilterTests
             endpoints.MapPost("/orders", (CreateOrder order) => Results.Ok()).Validate<Coupon>()
         );
 
-        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var error = await ThrowsExactlyAsync<InvalidOperationException>(() =>
             client.PostAsJsonAsync("/orders", Valid(), Ct)
         );
 
-        Assert.Contains("takes no", error.Message, StringComparison.Ordinal);
-        Assert.Contains(nameof(Coupon), error.Message, StringComparison.Ordinal);
-        Assert.Contains(nameof(CreateOrder), error.Message, StringComparison.Ordinal);
+        error.Message.Should().Contain("takes no");
+        error.Message.Should().Contain(nameof(Coupon));
+        error.Message.Should().Contain(nameof(CreateOrder));
     }
 
     [VerifyTest]
@@ -440,11 +441,11 @@ public partial class EndpointFilterTests
             endpoints.MapPost("/ping", () => Results.Ok()).Validate<CreateOrder>()
         );
 
-        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var error = await ThrowsExactlyAsync<InvalidOperationException>(() =>
             client.PostAsJsonAsync("/ping", Valid(), Ct)
         );
 
-        Assert.Contains("it takes no parameters", error.Message, StringComparison.Ordinal);
+        error.Message.Should().Contain("it takes no parameters");
     }
 
     [VerifyTest]
@@ -458,11 +459,11 @@ public partial class EndpointFilterTests
             endpoints.MapPost("/orders", (CreateOrder order) => Results.Ok()).Validate<Coupon>()
         );
 
-        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var error = await ThrowsExactlyAsync<InvalidOperationException>(() =>
             client.PostAsJsonAsync("/healthy", Valid(), Ct)
         );
 
-        Assert.Contains(nameof(Coupon), error.Message, StringComparison.Ordinal);
+        error.Message.Should().Contain(nameof(Coupon));
     }
 
     [VerifyTest]
@@ -478,7 +479,7 @@ public partial class EndpointFilterTests
 
         var response = await client.PostAsJsonAsync("/loose", Valid(), Ct);
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     [VerifyTest]
@@ -501,8 +502,8 @@ public partial class EndpointFilterTests
         );
         var untouched = await client.GetAsync("/catalogue/orders/abc", Ct);
 
-        Assert.Equal(HttpStatusCode.BadRequest, rejected.StatusCode);
-        Assert.Equal(HttpStatusCode.OK, untouched.StatusCode);
+        rejected.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        untouched.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     /// <summary>

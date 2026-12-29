@@ -5,7 +5,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using ValidationModules.Runtime.Tests.Infrastructure;
-using Xunit;
+using VerificationGlue.Fluent;
 
 namespace ValidationModules.Runtime.Tests;
 
@@ -75,27 +75,26 @@ public partial class ShapeVocabularyContractTests
     {
         var actual = Checksum(Vocabulary().Select(entry => entry.Key + "=" + entry.Arity));
 
-        Assert.True(
-            actual == ValidationMessageTemplates.ShapeVocabularyChecksum,
-            $"""
-            The shape vocabulary moved.
+        actual
+            .Should()
+            .Be(
+                ValidationMessageTemplates.ShapeVocabularyChecksum,
+                $"""
+                The shape vocabulary moved.
 
-            These keys are a file format: a consumer's language pack holds them verbatim, and a
-            renamed key is skipped in silence rather than reported. Accepting the snapshot is
-            deliberately not enough.
+                These keys are a file format: a consumer's language pack holds them verbatim, and a
+                renamed key is skipped in silence rather than reported. Accepting the snapshot is
+                deliberately not enough.
 
-            Adding a key is safe and only needs this checksum re-pinned. Renaming one, removing
-            one, or changing a template's argument count is a breaking change to every pack that
-            carries it.
+                Adding a key is safe and only needs this checksum re-pinned. Renaming one, removing
+                one, or changing a template's argument count is a breaking change to every pack that
+                carries it.
 
-            If the change is intended:
-              1. set ValidationMessageTemplates.ShapeVocabularyChecksum to "{actual}"
-              2. run UPDATE_SNAPSHOTS=1 to record the new vocabulary
-
-            expected {ValidationMessageTemplates.ShapeVocabularyChecksum}
-            actual   {actual}
-            """
-        );
+                If the change is intended:
+                  1. set ValidationMessageTemplates.ShapeVocabularyChecksum to "{actual}"
+                  2. run UPDATE_SNAPSHOTS=1 to record the new vocabulary
+                """
+            );
     }
 
     [VerifyTest]
@@ -103,10 +102,9 @@ public partial class ShapeVocabularyContractTests
     {
         // The vocabulary is authored by hand in JSON, so a key that does not follow the convention
         // is one a pack author will spell the other way and lose to a silent skip.
-        Assert.All(
-            ValidationMessageTemplates.TemplatesByKey.Keys,
-            key => Assert.Matches(@"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)?$", key)
-        );
+        ValidationMessageTemplates
+            .TemplatesByKey.Keys.Should()
+            .OnlyContain(key => Regex.IsMatch(key, @"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)?$"));
     }
 
     [VerifyTest]
@@ -131,11 +129,12 @@ public partial class ShapeVocabularyContractTests
             .OrderBy(prefix => prefix, StringComparer.Ordinal)
             .ToList();
 
-        Assert.True(
-            orphans.Count == 0,
-            "Shape keys whose first segment is not a ValidationCodes value: "
-                + string.Join(", ", orphans)
-        );
+        orphans
+            .Should()
+            .BeEmpty(
+                "Shape keys whose first segment is not a ValidationCodes value: "
+                    + string.Join(", ", orphans)
+            );
     }
 
     private static string Checksum(IEnumerable<string> lines)
