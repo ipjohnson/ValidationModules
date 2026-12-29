@@ -1,6 +1,5 @@
 using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
-using Xunit;
 
 namespace ValidationModules.SourceGenerator.Tests;
 
@@ -67,11 +66,11 @@ public partial class RulesClassDescentTests
     {
         var result = GeneratorHarness.Run(OrderRules("rules.Nested(x.Lines);"));
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM3001");
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM3001");
 
-        Assert.Contains("rules.Each(x.Lines)", diagnostic.GetMessage());
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM5002");
-        Assert.Empty(result.CompilationErrors);
+        diagnostic.GetMessage().Should().Contain("rules.Each(x.Lines)");
+        result.Diagnostics.Where(d => d.Id == "VM5002").Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -80,11 +79,11 @@ public partial class RulesClassDescentTests
         // Each takes a list, so the advice for a dictionary is the attribute, which walks values.
         var result = GeneratorHarness.Run(OrderRules("rules.Nested(x.ByCode);"));
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM3001");
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM3001");
 
-        Assert.Contains("[ValidateNested]", diagnostic.GetMessage());
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM5002");
-        Assert.Empty(result.CompilationErrors);
+        diagnostic.GetMessage().Should().Contain("[ValidateNested]");
+        result.Diagnostics.Where(d => d.Id == "VM5002").Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -97,12 +96,9 @@ public partial class RulesClassDescentTests
         // chained after it would walk the elements twice, or walk the list as one object.
         var result = GeneratorHarness.Run(OrderRules(statement));
 
-        Assert.Contains(
-            refusal,
-            Assert.Single(result.Diagnostics, d => d.Id == "VM3001").GetMessage()
-        );
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM5002");
-        Assert.Empty(result.CompilationErrors);
+        Single(result.Diagnostics, d => d.Id == "VM3001").GetMessage().Should().Contain(refusal);
+        result.Diagnostics.Where(d => d.Id == "VM5002").Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -114,9 +110,9 @@ public partial class RulesClassDescentTests
     {
         var result = GeneratorHarness.Run(OrderRules(statement));
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Severity >= DiagnosticSeverity.Warning);
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains("LineValidator", AllSources(result));
+        result.Diagnostics.Where(d => d.Severity >= DiagnosticSeverity.Warning).Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
+        AllSources(result).Should().Contain("LineValidator");
     }
 
     [VerifyTest]
@@ -142,12 +138,12 @@ public partial class RulesClassDescentTests
             )
         );
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM1502");
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM1502");
 
-        Assert.Contains("rules.Each on 'Rows'", diagnostic.GetMessage());
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id is "VM5002" or "VM1503");
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains("Sample.GridValidator.g.cs", result.Sources.Keys);
+        diagnostic.GetMessage().Should().Contain("rules.Each on 'Rows'");
+        result.Diagnostics.Where(d => d.Id is "VM5002" or "VM1503").Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
+        result.Sources.Keys.Should().Contain("Sample.GridValidator.g.cs");
     }
 
     [VerifyTest]
@@ -183,14 +179,14 @@ public partial class RulesClassDescentTests
             )
         );
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM1501");
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM1501");
 
-        Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
-        Assert.Contains($"{construct} on '", diagnostic.GetMessage());
-        Assert.DoesNotContain("[ValidateNested]", diagnostic.GetMessage());
-        Assert.Empty(result.CompilationErrors);
-        Assert.DoesNotContain("NoRulesValidator", AllSources(result));
-        Assert.Contains("Sample.QValidator.g.cs", result.Sources.Keys);
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Warning);
+        diagnostic.GetMessage().Should().Contain($"{construct} on '");
+        diagnostic.GetMessage().Should().NotContain("[ValidateNested]");
+        result.CompilationErrors.Should().BeEmpty();
+        AllSources(result).Should().NotContain("NoRulesValidator");
+        result.Sources.Keys.Should().Contain("Sample.QValidator.g.cs");
     }
 
     [VerifyTest]
@@ -211,11 +207,11 @@ public partial class RulesClassDescentTests
             )
         );
 
-        Assert.Contains(
-            "rules.Nested on 'Body'",
-            Assert.Single(result.Diagnostics, d => d.Id == "VM1505").GetMessage()
-        );
-        Assert.Empty(result.CompilationErrors);
+        Single(result.Diagnostics, d => d.Id == "VM1505")
+            .GetMessage()
+            .Should()
+            .Contain("rules.Nested on 'Body'");
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -250,9 +246,9 @@ public partial class RulesClassDescentTests
             )
         );
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM1501");
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains("RightValidator", result.Sources["Sample.HolderValidator.g.cs"]);
+        result.Diagnostics.Where(d => d.Id == "VM1501").Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
+        result.Sources["Sample.HolderValidator.g.cs"].Should().Contain("RightValidator");
     }
 
     [VerifyTest]
@@ -294,11 +290,11 @@ public partial class RulesClassDescentTests
             )
         );
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM3106");
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM3106");
 
-        Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
-        Assert.Empty(result.CompilationErrors);
-        Assert.Equal(1, Count(AllSources(result), push));
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Warning);
+        result.CompilationErrors.Should().BeEmpty();
+        Count(AllSources(result), push).Should().Be(1);
     }
 
     private static string OrderWithAddresses(string call) =>
@@ -373,32 +369,33 @@ public partial class RulesClassDescentTests
     {
         var result = GeneratorHarness.Run(OrderWithAddresses(call));
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM3111");
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM3111");
 
-        Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
-        Assert.Equal(
-            $"'Address' is not sealed, so a value of a more derived type may reach '{property}'. "
-                + $"{construct} checks it against the rules for 'Address' only. Seal 'Address', "
-                + "or pass Polymorphism.CompileTime to run the rules for its actual type, as in "
-                + $"{replacement}. To keep checking 'Address' only, pass Polymorphism.DeclaredOnly",
-            diagnostic.GetMessage()
-        );
-        Assert.Equal(
-            call,
-            diagnostic
-                .Location.SourceTree!.GetText(cancellationToken)
-                .ToString(diagnostic.Location.SourceSpan)
-        );
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM1503");
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains("AddressValidator", AllSources(result));
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Warning);
+        diagnostic
+            .GetMessage()
+            .Should()
+            .Be(
+                $"'Address' is not sealed, so a value of a more derived type may reach '{property}'. "
+                    + $"{construct} checks it against the rules for 'Address' only. Seal 'Address', "
+                    + "or pass Polymorphism.CompileTime to run the rules for its actual type, as in "
+                    + $"{replacement}. To keep checking 'Address' only, pass Polymorphism.DeclaredOnly"
+            );
+        diagnostic
+            .Location.SourceTree!.GetText(cancellationToken)
+            .ToString(diagnostic.Location.SourceSpan)
+            .Should()
+            .Be(call);
+        result.Diagnostics.Where(d => d.Id == "VM1503").Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
+        AllSources(result).Should().Contain("AddressValidator");
 
         // The printed call is the fix: written in place of the original, it compiles and answers
         // the warning.
         var fixedResult = GeneratorHarness.Run(OrderWithAddresses(replacement));
 
-        Assert.DoesNotContain(fixedResult.Diagnostics, d => d.Id == "VM3111");
-        Assert.Empty(fixedResult.CompilationErrors);
+        fixedResult.Diagnostics.Where(d => d.Id == "VM3111").Should().BeEmpty();
+        fixedResult.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -424,15 +421,17 @@ public partial class RulesClassDescentTests
         );
 
         // An interface cannot be sealed, so that advice is left out.
-        Assert.Equal(
-            "'IStop' is not sealed, so a value of a more derived type may reach 'Stops'. rules.Each "
-                + "checks it against the rules for 'IStop' only. Pass Polymorphism.CompileTime to "
-                + "run the rules for its actual type, as in rules.Each(x.Stops, "
-                + "Polymorphism.CompileTime). To keep checking 'IStop' only, pass "
-                + "Polymorphism.DeclaredOnly",
-            Assert.Single(result.Diagnostics, d => d.Id == "VM3111").GetMessage()
-        );
-        Assert.Empty(result.CompilationErrors);
+        Single(result.Diagnostics, d => d.Id == "VM3111")
+            .GetMessage()
+            .Should()
+            .Be(
+                "'IStop' is not sealed, so a value of a more derived type may reach 'Stops'. rules.Each "
+                    + "checks it against the rules for 'IStop' only. Pass Polymorphism.CompileTime to "
+                    + "run the rules for its actual type, as in rules.Each(x.Stops, "
+                    + "Polymorphism.CompileTime). To keep checking 'IStop' only, pass "
+                    + "Polymorphism.DeclaredOnly"
+            );
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     /// <summary>
@@ -452,7 +451,7 @@ public partial class RulesClassDescentTests
     {
         var result = GeneratorHarness.Run(OrderWithAddresses(call));
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Severity >= DiagnosticSeverity.Warning);
-        Assert.Empty(result.CompilationErrors);
+        result.Diagnostics.Where(d => d.Severity >= DiagnosticSeverity.Warning).Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
     }
 }

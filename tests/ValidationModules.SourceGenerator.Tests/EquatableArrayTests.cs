@@ -2,7 +2,6 @@ using System.Collections;
 using System.Collections.Immutable;
 using System.Linq;
 using ValidationModules.SourceGenerator.Impl;
-using Xunit;
 
 namespace ValidationModules.SourceGenerator.Tests;
 
@@ -24,36 +23,38 @@ public partial class EquatableArrayTests
     public void StructurallyEqualArrays_AreEqual()
     {
         // The whole reason the type exists: two separately-built arrays with the same contents.
-        Assert.Equal(Of("a", "b"), Of("a", "b"));
-        Assert.True(Of("a", "b").Equals(Of("a", "b")));
-        Assert.Equal(Of("a", "b").GetHashCode(), Of("a", "b").GetHashCode());
+        ((object)Of("a", "b"))
+            .Should()
+            .Be(Of("a", "b"));
+        Of("a", "b").Equals(Of("a", "b")).Should().BeTrue();
+        Of("a", "b").GetHashCode().Should().Be(Of("a", "b").GetHashCode());
     }
 
     [VerifyTest]
     public void DifferentContents_AreNotEqual()
     {
-        Assert.NotEqual(Of("a", "b"), Of("a", "c"));
+        ((object)Of("a", "c")).Should().NotBe(Of("a", "b"));
     }
 
     [VerifyTest]
     public void DifferentLengths_AreNotEqual()
     {
-        Assert.NotEqual(Of("a"), Of("a", "b"));
-        Assert.NotEqual(Of("a", "b"), Of("a"));
+        ((object)Of("a", "b")).Should().NotBe(Of("a"));
+        ((object)Of("a")).Should().NotBe(Of("a", "b"));
     }
 
     [VerifyTest]
     public void AnEmptyArray_EqualsAnotherEmptyOne()
     {
-        Assert.Equal(EquatableArray<string>.Empty, Of());
-        Assert.Equal(EquatableArray<string>.Empty.GetHashCode(), Of().GetHashCode());
+        ((object)Of()).Should().Be(EquatableArray<string>.Empty);
+        Of().GetHashCode().Should().Be(EquatableArray<string>.Empty.GetHashCode());
     }
 
     [VerifyTest]
     public void TwoDefaults_AreEqual()
     {
-        Assert.Equal(default(EquatableArray<string>), default(EquatableArray<string>));
-        Assert.Equal(0, default(EquatableArray<string>).GetHashCode());
+        ((object)default(EquatableArray<string>)).Should().Be(default(EquatableArray<string>));
+        default(EquatableArray<string>).GetHashCode().Should().Be(0);
     }
 
     [VerifyTest]
@@ -63,7 +64,9 @@ public partial class EquatableArrayTests
         // observationally the same array, and a model reaching one stage as default and another as
         // Empty compares unequal for no reason a caller could see - the cache miss this type
         // exists to prevent. Changing it is a behaviour change, not a test change.
-        Assert.NotEqual(default(EquatableArray<string>), EquatableArray<string>.Empty);
+        ((object)EquatableArray<string>.Empty)
+            .Should()
+            .NotBe(default(EquatableArray<string>));
     }
 
     [VerifyTest]
@@ -71,8 +74,8 @@ public partial class EquatableArrayTests
     {
         var array = default(EquatableArray<string>);
 
-        Assert.Equal(0, array.Count);
-        Assert.Empty(array);
+        array.Count.Should().Be(0);
+        array.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -80,14 +83,14 @@ public partial class EquatableArrayTests
     {
         var array = Of("a", "b", "c");
 
-        Assert.Equal(3, array.Count);
-        Assert.Equal("b", array[1]);
+        array.Count.Should().Be(3);
+        array[1].Should().Be("b");
     }
 
     [VerifyTest]
     public void ItEnumeratesInOrder()
     {
-        Assert.Equal(["a", "b", "c"], Of("a", "b", "c").ToArray());
+        Of("a", "b", "c").ToArray().Should().Equal(["a", "b", "c"]);
     }
 
     [VerifyTest]
@@ -100,20 +103,20 @@ public partial class EquatableArrayTests
             walked.Add(value);
         }
 
-        Assert.Equal(["a", "b"], walked);
+        walked.Should().Equal(["a", "b"]);
     }
 
     [VerifyTest]
     public void EqualsAgainstAnObject_ComparesByValueAndRejectsOtherTypes()
     {
-        Assert.True(Of("a").Equals((object)Of("a")));
-        Assert.False(Of("a").Equals((object)"a"));
-        Assert.False(Of("a").Equals(null));
+        Of("a").Equals((object)Of("a")).Should().BeTrue();
+        Of("a").Equals((object)"a").Should().BeFalse();
+        Of("a").Equals(null).Should().BeFalse();
     }
 
     [VerifyTest]
     public void ToEquatableArray_CarriesTheSequence()
     {
-        Assert.Equal(Of("a", "b"), new[] { "a", "b" }.AsEnumerable().ToEquatableArray());
+        ((object)new[] { "a", "b" }.AsEnumerable().ToEquatableArray()).Should().Be(Of("a", "b"));
     }
 }

@@ -1,5 +1,4 @@
 using ValidationModules.SourceGenerator.Tests.Infrastructure;
-using Xunit;
 
 namespace ValidationModules.SourceGenerator.Tests;
 
@@ -33,11 +32,12 @@ public partial class FailFastGateTests
         }
         """;
 
+    [VerifyHelper]
     private static string Emit(params (string Key, string Value)[] properties)
     {
         var result = GeneratorHarness.Run(Source, properties);
 
-        Assert.Empty(result.CompilationErrors);
+        result.CompilationErrors.Should().BeEmpty();
 
         return result.Sources.Single(source => source.Key.Contains("PetValidator")).Value;
     }
@@ -47,11 +47,11 @@ public partial class FailFastGateTests
     {
         var body = Emit();
 
-        Assert.Contains(
-            "if (string.IsNullOrWhiteSpace(value.Name) && global::ValidationModules.ValidationContextExtensions.ReportRequired(ctx, \"name\", value: value.Name).ShouldStop)",
-            body
-        );
-        Assert.Contains("return global::ValidationModules.ValidationFlow.Stop;", body);
+        body.Should()
+            .Contain(
+                "if (string.IsNullOrWhiteSpace(value.Name) && global::ValidationModules.ValidationContextExtensions.ReportRequired(ctx, \"name\", value: value.Name).ShouldStop)"
+            );
+        body.Should().Contain("return global::ValidationModules.ValidationFlow.Stop;");
     }
 
     [VerifyTest]
@@ -63,13 +63,13 @@ public partial class FailFastGateTests
     {
         var body = Emit(("ValidationModules_FailFast", setting));
 
-        Assert.Contains("if (string.IsNullOrWhiteSpace(value.Name))", body);
-        Assert.Contains(
-            "global::ValidationModules.ValidationContextExtensions.ReportRequired(ctx, \"name\", value: value.Name);",
-            body
-        );
-        Assert.DoesNotContain("ShouldStop", body);
-        Assert.DoesNotContain("return global::ValidationModules.ValidationFlow.Stop;", body);
+        body.Should().Contain("if (string.IsNullOrWhiteSpace(value.Name))");
+        body.Should()
+            .Contain(
+                "global::ValidationModules.ValidationContextExtensions.ReportRequired(ctx, \"name\", value: value.Name);"
+            );
+        body.Should().NotContain("ShouldStop");
+        body.Should().NotContain("return global::ValidationModules.ValidationFlow.Stop;");
     }
 
     /// <summary>
@@ -84,7 +84,7 @@ public partial class FailFastGateTests
     {
         var body = Emit(("ValidationModules_FailFast", setting));
 
-        Assert.Contains("ShouldStop", body);
+        body.Should().Contain("ShouldStop");
     }
 
     /// <summary>
@@ -98,11 +98,11 @@ public partial class FailFastGateTests
     {
         var body = setting is null ? Emit() : Emit(("ValidationModules_FailFast", setting));
 
-        Assert.Contains(
-            "public global::ValidationModules.ValidationFlow Validate(ref global::ValidationModules.ValidationContext context",
-            body
-        );
-        Assert.Contains("return global::ValidationModules.ValidationFlow.Continue;", body);
+        body.Should()
+            .Contain(
+                "public global::ValidationModules.ValidationFlow Validate(ref global::ValidationModules.ValidationContext context"
+            );
+        body.Should().Contain("return global::ValidationModules.ValidationFlow.Continue;");
     }
 
     [VerifyTest]
@@ -110,7 +110,7 @@ public partial class FailFastGateTests
     {
         var body = Emit(("ValidationModules_FailFast", "Disabled"));
 
-        Assert.Contains("validatorsHome[vi].Validate(ref ctxHome, nestedHome);", body);
+        body.Should().Contain("validatorsHome[vi].Validate(ref ctxHome, nestedHome);");
     }
 
     /// <summary>The boolean path never had returns to gate; it is unchanged either way.</summary>
@@ -122,6 +122,6 @@ public partial class FailFastGateTests
         var body = setting is null ? Emit() : Emit(("ValidationModules_FailFast", setting));
         var isValid = body[body.IndexOf("public bool IsValid", System.StringComparison.Ordinal)..];
 
-        Assert.Contains("return false;", isValid);
+        isValid.Should().Contain("return false;");
     }
 }

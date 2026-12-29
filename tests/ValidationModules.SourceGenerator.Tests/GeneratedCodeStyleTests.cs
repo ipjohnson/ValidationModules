@@ -1,5 +1,4 @@
 using ValidationModules.SourceGenerator.Tests.Infrastructure;
-using Xunit;
 
 namespace ValidationModules.SourceGenerator.Tests;
 
@@ -26,11 +25,12 @@ public partial class GeneratedCodeStyleTests
     private const string Declaration =
         "public sealed partial class PetValidator : global::ValidationModules.IValidatorFor<global::Sample.Pet>";
 
+    [VerifyHelper]
     private static string Validator(params (string Key, string Value)[] properties)
     {
         var result = GeneratorHarness.Run(Source, properties);
 
-        Assert.Empty(result.CompilationErrors);
+        result.CompilationErrors.Should().BeEmpty();
 
         return result.Sources["Sample.PetValidator.g.cs"];
     }
@@ -38,7 +38,7 @@ public partial class GeneratedCodeStyleTests
     [VerifyTest]
     public void Default_IsAllman()
     {
-        Assert.Contains($"{Declaration}\n{{", Validator());
+        Validator().Should().Contain($"{Declaration}\n{{");
     }
 
     [VerifyTest]
@@ -48,7 +48,7 @@ public partial class GeneratedCodeStyleTests
     [Row(" k&r ")]
     public void KAndR_PutsTheBraceOnTheDeclarationLine(string value)
     {
-        Assert.Contains($"{Declaration} {{", Validator(("GeneratedCodeStyle", value)));
+        Validator(("GeneratedCodeStyle", value)).Should().Contain($"{Declaration} {{");
     }
 
     /// <summary>
@@ -58,7 +58,7 @@ public partial class GeneratedCodeStyleTests
     [VerifyTest]
     public void UnknownValue_FallsBackToAllman()
     {
-        Assert.Contains($"{Declaration}\n{{", Validator(("GeneratedCodeStyle", "Whitesmiths")));
+        Validator(("GeneratedCodeStyle", "Whitesmiths")).Should().Contain($"{Declaration}\n{{");
     }
 
     /// <summary>
@@ -69,11 +69,11 @@ public partial class GeneratedCodeStyleTests
     {
         var result = GeneratorHarness.Run(Source, ("GeneratedCodeStyle", "KAndR"));
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains(
-            "namespace Microsoft.Extensions.DependencyInjection {",
-            result.Sources["GeneratedValidatorRegistration.g.cs"]
-        );
+        result.CompilationErrors.Should().BeEmpty();
+        result
+            .Sources["GeneratedValidatorRegistration.g.cs"]
+            .Should()
+            .Contain("namespace Microsoft.Extensions.DependencyInjection {");
     }
 
     private const string FrenchPack = """
@@ -105,8 +105,8 @@ public partial class GeneratedCodeStyleTests
             ("GeneratedCodeStyle", style)
         );
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains(EntriesDeclaration + layout, result.Sources["LanguagePack.fr.0.g.cs"]);
+        result.CompilationErrors.Should().BeEmpty();
+        result.Sources["LanguagePack.fr.0.g.cs"].Should().Contain(EntriesDeclaration + layout);
     }
 
     private const string Rules = """
@@ -158,8 +158,8 @@ public partial class GeneratedCodeStyleTests
             ? GeneratorHarness.Run(Rules)
             : GeneratorHarness.Run(Rules, ("GeneratedCodeStyle", style));
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains(layout, result.Sources["Sample.PetRules_Rules.g.cs"]);
+        result.CompilationErrors.Should().BeEmpty();
+        result.Sources["Sample.PetRules_Rules.g.cs"].Should().Contain(layout);
     }
 
     /// <summary>
@@ -229,15 +229,16 @@ public partial class GeneratedCodeStyleTests
         }
         """;
 
+    [VerifyHelper]
     private static string EveryFormRegion(params (string Key, string Value)[] properties)
     {
         var result = GeneratorHarness.Run(EveryForm, properties);
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.DoesNotContain(
-            result.Diagnostics,
-            d => d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error
-        );
+        result.CompilationErrors.Should().BeEmpty();
+        result
+            .Diagnostics.Where(d => d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error)
+            .Should()
+            .BeEmpty();
 
         return result.Sources["Sample.PetRules_Rules.g.cs"];
     }
@@ -268,11 +269,11 @@ public partial class GeneratedCodeStyleTests
             )
         );
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains(
-            "        var note = @\"first\nsecond\";\n",
-            result.Sources["Sample.PetRules_Rules.g.cs"]
-        );
+        result.CompilationErrors.Should().BeEmpty();
+        result
+            .Sources["Sample.PetRules_Rules.g.cs"]
+            .Should()
+            .Contain("        var note = @\"first\nsecond\";\n");
     }
 
     /// <summary>
@@ -300,7 +301,7 @@ public partial class GeneratedCodeStyleTests
             ("GeneratedCodeStyle", "KAndR")
         );
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains("#endif", result.Sources["Sample.PetRules_Rules.g.cs"]);
+        result.CompilationErrors.Should().BeEmpty();
+        result.Sources["Sample.PetRules_Rules.g.cs"].Should().Contain("#endif");
     }
 }

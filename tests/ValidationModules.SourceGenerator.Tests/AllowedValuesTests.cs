@@ -1,5 +1,4 @@
 using Microsoft.CodeAnalysis;
-using Xunit;
 
 namespace ValidationModules.SourceGenerator.Tests;
 
@@ -64,11 +63,12 @@ public partial class AllowedValuesTests
             """
         );
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains(
-            "!string.Equals(value.Status, \"active\", global::System.StringComparison.OrdinalIgnoreCase)",
-            Validator(result)
-        );
+        result.CompilationErrors.Should().BeEmpty();
+        Validator(result)
+            .Should()
+            .Contain(
+                "!string.Equals(value.Status, \"active\", global::System.StringComparison.OrdinalIgnoreCase)"
+            );
     }
 
     /// <summary>
@@ -96,9 +96,9 @@ public partial class AllowedValuesTests
 
         var emitted = Validator(result);
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains("value.Status != \"active\"", emitted);
-        Assert.DoesNotContain("string.Equals", emitted);
+        result.CompilationErrors.Should().BeEmpty();
+        emitted.Should().Contain("value.Status != \"active\"");
+        emitted.Should().NotContain("string.Equals");
     }
 
     [VerifyTest]
@@ -120,12 +120,12 @@ public partial class AllowedValuesTests
             """
         );
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM1203");
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM1203");
 
-        Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
-        Assert.Contains("'Tier'", diagnostic.GetMessage());
-        Assert.Empty(result.CompilationErrors);
-        Assert.DoesNotContain("string.Equals", Validator(result));
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Warning);
+        diagnostic.GetMessage().Should().Contain("'Tier'");
+        result.CompilationErrors.Should().BeEmpty();
+        Validator(result).Should().NotContain("string.Equals");
     }
 
     [VerifyTest]
@@ -148,9 +148,9 @@ public partial class AllowedValuesTests
 
         var emitted = Validator(result);
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains($"{Templates}.{template}, \"Pro, Enterprise\"", emitted);
-        Assert.DoesNotContain("\"global::", emitted);
+        result.CompilationErrors.Should().BeEmpty();
+        emitted.Should().Contain($"{Templates}.{template}, \"Pro, Enterprise\"");
+        emitted.Should().NotContain("\"global::");
     }
 
     [VerifyTest]
@@ -166,10 +166,10 @@ public partial class AllowedValuesTests
 
         var region = Region(result);
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.DoesNotContain(result.Diagnostics, d => d.Severity >= DiagnosticSeverity.Warning);
-        Assert.Contains("x.Kind != \"parcel\" && x.Kind != \"pallet\"", region);
-        Assert.Contains("\"parcel, pallet\"", region);
+        result.CompilationErrors.Should().BeEmpty();
+        result.Diagnostics.Where(d => d.Severity >= DiagnosticSeverity.Warning).Should().BeEmpty();
+        region.Should().Contain("x.Kind != \"parcel\" && x.Kind != \"pallet\"");
+        region.Should().Contain("\"parcel, pallet\"");
     }
 
     /// <summary>
@@ -189,9 +189,9 @@ public partial class AllowedValuesTests
 
         var region = Region(result);
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains("\"road, rail\"", region);
-        Assert.Contains("\"Pro, Enterprise\"", region);
+        result.CompilationErrors.Should().BeEmpty();
+        region.Should().Contain("\"road, rail\"");
+        region.Should().Contain("\"Pro, Enterprise\"");
     }
 
     [VerifyTest]
@@ -202,12 +202,12 @@ public partial class AllowedValuesTests
     {
         var result = GeneratorHarness.Run(Rules($"        {statement}"));
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM3108");
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM3108");
 
-        Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
-        Assert.Contains($"'{value}'", diagnostic.GetMessage());
-        Assert.Contains("Declare it const", diagnostic.GetMessage());
-        Assert.Empty(result.CompilationErrors);
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
+        diagnostic.GetMessage().Should().Contain($"'{value}'");
+        diagnostic.GetMessage().Should().Contain("Declare it const");
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -215,11 +215,11 @@ public partial class AllowedValuesTests
     {
         var result = GeneratorHarness.Run(Rules("        rules.AllowedValues(x.Mode, Modes.All);"));
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM3108");
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM3108");
 
-        Assert.Contains("'Modes.All'", diagnostic.GetMessage());
-        Assert.Contains("Write the values out as constants", diagnostic.GetMessage());
-        Assert.Empty(result.CompilationErrors);
+        diagnostic.GetMessage().Should().Contain("'Modes.All'");
+        diagnostic.GetMessage().Should().Contain("Write the values out as constants");
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -229,11 +229,11 @@ public partial class AllowedValuesTests
     {
         var result = GeneratorHarness.Run(Rules($"        {statement}"));
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM3109");
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM3109");
 
-        Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
-        Assert.StartsWith("AllowedValues on 'Mode' lists no values", diagnostic.GetMessage());
-        Assert.Empty(result.CompilationErrors);
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Warning);
+        diagnostic.GetMessage().Should().StartWith("AllowedValues on 'Mode' lists no values");
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -255,10 +255,10 @@ public partial class AllowedValuesTests
             """
         );
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM3109");
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM3109");
 
-        Assert.StartsWith("[AllowedValues] on 'Mode' lists no values", diagnostic.GetMessage());
-        Assert.Empty(result.CompilationErrors);
+        diagnostic.GetMessage().Should().StartWith("[AllowedValues] on 'Mode' lists no values");
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     /// <summary>
@@ -283,8 +283,8 @@ public partial class AllowedValuesTests
             """
         );
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM3109");
-        Assert.Empty(result.CompilationErrors);
+        result.Diagnostics.Where(d => d.Id == "VM3109").Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -296,8 +296,8 @@ public partial class AllowedValuesTests
 
         var region = Region(result);
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains("!= \"a\" &&", region);
-        Assert.Contains("[{", region);
+        result.CompilationErrors.Should().BeEmpty();
+        region.Should().Contain("!= \"a\" &&");
+        region.Should().Contain("[{");
     }
 }

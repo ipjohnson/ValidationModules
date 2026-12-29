@@ -1,5 +1,4 @@
 using Microsoft.CodeAnalysis;
-using Xunit;
 
 namespace ValidationModules.SourceGenerator.Tests;
 
@@ -55,8 +54,8 @@ public partial class RulesMultipleOfTests
     {
         var result = GeneratorHarness.Run(Rules($"        {statement}"));
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.DoesNotContain(result.Diagnostics, d => d.Severity >= DiagnosticSeverity.Warning);
+        result.CompilationErrors.Should().BeEmpty();
+        result.Diagnostics.Where(d => d.Severity >= DiagnosticSeverity.Warning).Should().BeEmpty();
     }
 
     /// <summary>
@@ -77,9 +76,9 @@ public partial class RulesMultipleOfTests
     {
         var result = GeneratorHarness.Run(Rules($"        {statement}"));
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.DoesNotContain(result.Diagnostics, d => d.Severity >= DiagnosticSeverity.Warning);
-        Assert.Contains(expected, result.Sources["Sample.MixRules_Rules.g.cs"]);
+        result.CompilationErrors.Should().BeEmpty();
+        result.Diagnostics.Where(d => d.Severity >= DiagnosticSeverity.Warning).Should().BeEmpty();
+        result.Sources["Sample.MixRules_Rules.g.cs"].Should().Contain(expected);
     }
 
     /// <summary>
@@ -91,11 +90,11 @@ public partial class RulesMultipleOfTests
     {
         var result = GeneratorHarness.Run(Rules("        rules.For(x.Handle).MultipleOf(4);"));
 
-        Assert.Contains(
-            "'Handle' is 'nint'",
-            Assert.Single(result.Diagnostics, d => d.Id == "VM1004").GetMessage()
-        );
-        Assert.Empty(result.CompilationErrors);
+        Single(result.Diagnostics, d => d.Id == "VM1004")
+            .GetMessage()
+            .Should()
+            .Contain("'Handle' is 'nint'");
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -105,7 +104,7 @@ public partial class RulesMultipleOfTests
 
         var region = result.Sources["Sample.MixRules_Rules.g.cs"];
 
-        Assert.Contains("IsMultipleOf(x.Ratio, 0.1m)", region);
+        region.Should().Contain("IsMultipleOf(x.Ratio, 0.1m)");
     }
 
     [VerifyTest]
@@ -117,7 +116,7 @@ public partial class RulesMultipleOfTests
 
         var region = result.Sources["Sample.MixRules_Rules.g.cs"];
 
-        Assert.Contains("IsMultipleOf(x.Ratio, (decimal)(Steps.Quarter))", region);
+        region.Should().Contain("IsMultipleOf(x.Ratio, (decimal)(Steps.Quarter))");
     }
 
     [VerifyTest]
@@ -127,7 +126,7 @@ public partial class RulesMultipleOfTests
 
         var region = result.Sources["Sample.MixRules_Rules.g.cs"];
 
-        Assert.Contains("x.Quantity % 5L != 0", region);
+        region.Should().Contain("x.Quantity % 5L != 0");
     }
 
     /// <summary>
@@ -142,7 +141,7 @@ public partial class RulesMultipleOfTests
     {
         var result = GeneratorHarness.Run(Rules($"        {statement}"));
 
-        Assert.Contains(result.Diagnostics, d => d.Id == "VM1104");
-        Assert.Empty(result.CompilationErrors);
+        result.Diagnostics.Should().Contain(d => d.Id == "VM1104");
+        result.CompilationErrors.Should().BeEmpty();
     }
 }

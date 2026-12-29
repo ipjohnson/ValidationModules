@@ -1,5 +1,4 @@
 using Microsoft.CodeAnalysis;
-using Xunit;
 
 namespace ValidationModules.SourceGenerator.Tests;
 
@@ -35,18 +34,17 @@ public partial class CustomConstraintTests
                 """
         );
 
-        Assert.Empty(result.Diagnostics);
+        result.Diagnostics.Should().BeEmpty();
 
         var emitted = result.Sources["Sample.ProductValidator.g.cs"];
 
         // Null passes, like every structural constraint; the check is the author's static, called
         // directly with nothing constructed and nothing boxed.
-        Assert.Contains(
-            "value.Code is not null && !global::Sample.SkuAttribute.IsValid(value.Code)",
-            emitted
-        );
-        Assert.Contains("ReportCustom", emitted);
-        Assert.Empty(result.CompilationErrors);
+        emitted
+            .Should()
+            .Contain("value.Code is not null && !global::Sample.SkuAttribute.IsValid(value.Code)");
+        emitted.Should().Contain("ReportCustom");
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -71,12 +69,12 @@ public partial class CustomConstraintTests
             """
         );
 
-        Assert.Empty(result.Diagnostics);
-        Assert.Contains(
-            "!global::Sample.DivisibleAttribute.IsValid(value.Count, 3)",
-            result.Sources["Sample.ProductValidator.g.cs"]
-        );
-        Assert.Empty(result.CompilationErrors);
+        result.Diagnostics.Should().BeEmpty();
+        result
+            .Sources["Sample.ProductValidator.g.cs"]
+            .Should()
+            .Contain("!global::Sample.DivisibleAttribute.IsValid(value.Count, 3)");
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -95,15 +93,15 @@ public partial class CustomConstraintTests
                 """
         );
 
-        Assert.Empty(result.Diagnostics);
+        result.Diagnostics.Should().BeEmpty();
 
         var emitted = result.Sources["Sample.ProductValidator.g.cs"];
 
         // A Message takes the literal path with the custom code; the condition hoists into a
         // local exactly as it does for a built-in constraint.
-        Assert.Contains("\"sku_shape\", \"sku must start with SKU-\"", emitted);
-        Assert.Contains("var c0 = value.IsCatalogued;", emitted);
-        Assert.Empty(result.CompilationErrors);
+        emitted.Should().Contain("\"sku_shape\", \"sku must start with SKU-\"");
+        emitted.Should().Contain("var c0 = value.IsCatalogued;");
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -126,12 +124,14 @@ public partial class CustomConstraintTests
             """
         );
 
-        Assert.Empty(result.Diagnostics);
-        Assert.Contains(
-            "value.Count is not null && !global::Sample.EvenAttribute.IsValid(value.Count.Value)",
-            result.Sources["Sample.ProductValidator.g.cs"]
-        );
-        Assert.Empty(result.CompilationErrors);
+        result.Diagnostics.Should().BeEmpty();
+        result
+            .Sources["Sample.ProductValidator.g.cs"]
+            .Should()
+            .Contain(
+                "value.Count is not null && !global::Sample.EvenAttribute.IsValid(value.Count.Value)"
+            );
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -151,7 +151,7 @@ public partial class CustomConstraintTests
         var emitted = result.Sources["Sample.ProductValidator.g.cs"];
         var fastPath = emitted.Substring(emitted.IndexOf("public bool IsValid"));
 
-        Assert.Contains("!global::Sample.SkuAttribute.IsValid(value.Code)", fastPath);
+        fastPath.Should().Contain("!global::Sample.SkuAttribute.IsValid(value.Code)");
     }
 
     // VM1601 — every wrong shape is a build error naming the fix.
@@ -187,10 +187,10 @@ public partial class CustomConstraintTests
             """
         );
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM1601");
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM1601");
 
-        Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
-        Assert.Contains(reason, diagnostic.GetMessage());
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
+        diagnostic.GetMessage().Should().Contain(reason);
     }
 
     [VerifyTest]
@@ -215,10 +215,10 @@ public partial class CustomConstraintTests
             """
         );
 
-        Assert.Contains(
-            "constructor's matching parameter is 'string'",
-            Assert.Single(result.Diagnostics, d => d.Id == "VM1601").GetMessage()
-        );
+        Single(result.Diagnostics, d => d.Id == "VM1601")
+            .GetMessage()
+            .Should()
+            .Contain("constructor's matching parameter is 'string'");
     }
 
     [VerifyTest]
@@ -245,10 +245,10 @@ public partial class CustomConstraintTests
             """
         );
 
-        Assert.Contains(
-            "pass it through the constructor",
-            Assert.Single(result.Diagnostics, d => d.Id == "VM1601").GetMessage()
-        );
+        Single(result.Diagnostics, d => d.Id == "VM1601")
+            .GetMessage()
+            .Should()
+            .Contain("pass it through the constructor");
     }
 
     [VerifyTest]
@@ -264,7 +264,7 @@ public partial class CustomConstraintTests
                 """
         );
 
-        Assert.Single(result.Diagnostics, d => d.Id == "VM1008");
+        Single(result.Diagnostics, d => d.Id == "VM1008");
     }
 
     // -- author defaults ------------------------------------------------------------------------
@@ -301,12 +301,12 @@ public partial class CustomConstraintTests
                 """
         );
 
-        Assert.Empty(result.CompilationErrors);
+        result.CompilationErrors.Should().BeEmpty();
 
         var emitted = result.Sources["Sample.ProductValidator.g.cs"];
 
-        Assert.Contains("\"sku must look like SKU-XXXXXXXX\"", emitted);
-        Assert.Contains("\"sku_format\"", emitted);
+        emitted.Should().Contain("\"sku must look like SKU-XXXXXXXX\"");
+        emitted.Should().Contain("\"sku_format\"");
     }
 
     /// <summary>The use site still wins, same as overriding a built-in's composed text.</summary>
@@ -326,9 +326,9 @@ public partial class CustomConstraintTests
 
         var emitted = result.Sources["Sample.ProductValidator.g.cs"];
 
-        Assert.Contains("\"warehouse skus start with SKU-\"", emitted);
-        Assert.Contains("\"warehouse_sku\"", emitted);
-        Assert.DoesNotContain("SKU-XXXXXXXX", emitted);
+        emitted.Should().Contain("\"warehouse skus start with SKU-\"");
+        emitted.Should().Contain("\"warehouse_sku\"");
+        emitted.Should().NotContain("SKU-XXXXXXXX");
     }
 
     /// <summary>A default declared on a shared base attribute serves every derived check.</summary>
@@ -356,10 +356,10 @@ public partial class CustomConstraintTests
             """
         );
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains(
-            "\"value is not in the required format\"",
-            result.Sources["Sample.ProductValidator.g.cs"]
-        );
+        result.CompilationErrors.Should().BeEmpty();
+        result
+            .Sources["Sample.ProductValidator.g.cs"]
+            .Should()
+            .Contain("\"value is not in the required format\"");
     }
 }

@@ -1,5 +1,3 @@
-using Xunit;
-
 namespace ValidationModules.SourceGenerator.Tests;
 
 /// <summary>
@@ -49,8 +47,8 @@ public partial class EnsureFieldRenameTests
 
         var emitted = result.Sources["Sample.OrderValidator.g.cs"];
 
-        Assert.Contains("ctx.Push(\"ship\")", emitted);
-        Assert.DoesNotContain("ctx.Push(\"shipping_address\")", emitted);
+        emitted.Should().Contain("ctx.Push(\"ship\")");
+        emitted.Should().NotContain("ctx.Push(\"shipping_address\")");
     }
 
     [VerifyTest]
@@ -60,7 +58,7 @@ public partial class EnsureFieldRenameTests
         // in the region companion.
         var result = GeneratorHarness.Run(Source);
 
-        Assert.Contains("\"shipping_address\"", result.Sources["Sample.OrderRules_Rules.g.cs"]);
+        result.Sources["Sample.OrderRules_Rules.g.cs"].Should().Contain("\"shipping_address\"");
     }
 
     [VerifyTest]
@@ -86,11 +84,11 @@ public partial class EnsureFieldRenameTests
         var result = GeneratorHarness.Run(source);
 
         // The [Required] on the same property keeps its own name in the attribute region.
-        Assert.Contains(
-            "ReportRequired(ctx, \"reference\"",
-            result.Sources["Sample.OrderValidator.g.cs"]
-        );
-        Assert.Contains("\"reference_state\"", result.Sources["Sample.OrderRules_Rules.g.cs"]);
+        result
+            .Sources["Sample.OrderValidator.g.cs"]
+            .Should()
+            .Contain("ReportRequired(ctx, \"reference\"");
+        result.Sources["Sample.OrderRules_Rules.g.cs"].Should().Contain("\"reference_state\"");
     }
 
     [VerifyTest]
@@ -101,7 +99,7 @@ public partial class EnsureFieldRenameTests
         // output is what every other site expects.
         var result = GeneratorHarness.Run(Source, ("ValidationModules_FieldNaming", "SnakeCase"));
 
-        Assert.Contains("\"shipping_address\"", result.Sources["Sample.OrderRules_Rules.g.cs"]);
+        result.Sources["Sample.OrderRules_Rules.g.cs"].Should().Contain("\"shipping_address\"");
     }
 
     [VerifyTest]
@@ -132,7 +130,7 @@ public partial class EnsureFieldRenameTests
 
         var region = result.Sources["Sample.OrderRules_Rules.g.cs"];
 
-        Assert.Contains("\"accountNumber\"", region);
-        Assert.DoesNotContain("\"AccountNumber\"", region);
+        region.Should().Contain("\"accountNumber\"");
+        region.Should().NotContain("\"AccountNumber\"");
     }
 }

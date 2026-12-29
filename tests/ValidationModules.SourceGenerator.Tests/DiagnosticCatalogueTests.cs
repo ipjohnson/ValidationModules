@@ -1,6 +1,5 @@
 using System.Reflection;
 using Microsoft.CodeAnalysis;
-using Xunit;
 
 namespace ValidationModules.SourceGenerator.Tests;
 
@@ -48,7 +47,7 @@ public partial class DiagnosticCatalogueTests
             .OrderBy(id => id, StringComparer.Ordinal)
             .ToList();
 
-        Assert.Empty(uncovered);
+        uncovered.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -65,10 +64,9 @@ public partial class DiagnosticCatalogueTests
             .OrderBy(id => id, StringComparer.Ordinal)
             .ToList();
 
-        Assert.Equal(
-            NeverReported.OrderBy(id => id, StringComparer.Ordinal).ToList(),
-            actuallyDead
-        );
+        actuallyDead
+            .Should()
+            .Equal(NeverReported.OrderBy(id => id, StringComparer.Ordinal).ToList());
     }
 
     [VerifyTest]
@@ -81,7 +79,7 @@ public partial class DiagnosticCatalogueTests
         // shipped, and a descriptor is released either way.
         var released = ReleasedIds();
 
-        Assert.All(Declared, descriptor => Assert.Contains(descriptor.Id, released));
+        Declared.Select(descriptor => descriptor.Id).Except(released).Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -96,7 +94,7 @@ public partial class DiagnosticCatalogueTests
             .OrderBy(id => id, StringComparer.Ordinal)
             .ToList();
 
-        Assert.Empty(orphans);
+        orphans.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -121,15 +119,13 @@ public partial class DiagnosticCatalogueTests
             .OrderBy(id => id, StringComparer.Ordinal)
             .ToList();
 
-        Assert.True(
-            retired.Count == 0,
-            "These ids were shipped in a stable release and no longer exist in the catalogue. "
-                + "An id is a published promise: retiring one breaks a consumer's suppression and reusing "
-                + "one silently repoints it. Restore them, or accept a major version."
-                + Environment.NewLine
-                + "  "
-                + string.Join(Environment.NewLine + "  ", retired)
-        );
+        retired
+            .Should()
+            .BeEmpty(
+                "These ids were shipped in a stable release and no longer exist in the catalogue. "
+                    + "An id is a published promise: retiring one breaks a consumer's suppression and reusing "
+                    + "one silently repoints it. Restore them, or accept a major version."
+            );
     }
 
     [VerifyTest]
@@ -173,7 +169,7 @@ public partial class DiagnosticCatalogueTests
             }
         }
 
-        Assert.Empty(offending);
+        offending.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -187,30 +183,33 @@ public partial class DiagnosticCatalogueTests
         // descriptor except ValidateTargetHasNoValidator is reported by the generator rather than by
         // an analyzer, so the blanket rule reaches exactly one of them. verify-packages.sh pins that,
         // and reference/diagnostics.md documents silencing by id instead.
-        Assert.All(
-            Declared,
-            descriptor => Assert.Equal("ValidationModules.Usage", descriptor.Category)
-        );
+        foreach (var descriptor in Declared)
+        {
+            descriptor.Category.Should().Be("ValidationModules.Usage", descriptor.Id);
+        }
     }
 
     [VerifyTest]
     public void EveryDescriptor_IsEnabledByDefault()
     {
-        Assert.All(Declared, descriptor => Assert.True(descriptor.IsEnabledByDefault));
+        foreach (var descriptor in Declared)
+        {
+            descriptor.IsEnabledByDefault.Should().BeTrue(descriptor.Id);
+        }
     }
 
     [VerifyTest]
     public void EveryDescriptor_HasATitleAndAMessageThatSaysMoreThanTheTitle()
     {
-        Assert.All(
-            Declared,
-            descriptor =>
-            {
-                Assert.False(string.IsNullOrWhiteSpace(descriptor.Title.ToString()));
-                Assert.False(string.IsNullOrWhiteSpace(descriptor.MessageFormat.ToString()));
-                Assert.NotEqual(descriptor.Title.ToString(), descriptor.MessageFormat.ToString());
-            }
-        );
+        foreach (var descriptor in Declared)
+        {
+            var title = descriptor.Title.ToString();
+            var message = descriptor.MessageFormat.ToString();
+
+            title.Should().NotBeNullOrWhiteSpace(descriptor.Id);
+            message.Should().NotBeNullOrWhiteSpace(descriptor.Id);
+            message.Should().NotBe(title, descriptor.Id);
+        }
     }
 
     [VerifyTest]
@@ -222,7 +221,7 @@ public partial class DiagnosticCatalogueTests
             .Select(group => group.Key)
             .ToList();
 
-        Assert.Empty(duplicates);
+        duplicates.Should().BeEmpty();
     }
 
     private static HashSet<string> TestSourceIds() => IdsUnder(RepositoryRoot(), "tests");

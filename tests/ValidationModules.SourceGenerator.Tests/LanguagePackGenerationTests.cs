@@ -1,6 +1,5 @@
 using ValidationModules.SourceGenerator.Impl.FrontEnds;
 using ValidationModules.SourceGenerator.Tests.Infrastructure;
-using Xunit;
 
 namespace ValidationModules.SourceGenerator.Tests;
 
@@ -42,31 +41,31 @@ public partial class LanguagePackGenerationTests
             [("packs/fr.validation-messages.json", FullFrench)]
         );
 
-        Assert.Empty(result.CompilationErrors);
+        result.CompilationErrors.Should().BeEmpty();
 
         var pack = result.Sources["LanguagePack.fr.0.g.cs"];
 
-        Assert.Contains(
-            "internal sealed class FrLanguagePack0 : global::ValidationModules.IValidationLanguagePack",
-            pack
-        );
-        Assert.Contains(
-            "new(\"string_length.between\", \"{field} doit contenir entre {0} et {1} caractères.\")",
-            pack
-        );
-        Assert.Contains("Templates => Entries;", pack);
+        pack.Should()
+            .Contain(
+                "internal sealed class FrLanguagePack0 : global::ValidationModules.IValidationLanguagePack"
+            );
+        pack.Should()
+            .Contain(
+                "new(\"string_length.between\", \"{field} doit contenir entre {0} et {1} caractères.\")"
+            );
+        pack.Should().Contain("Templates => Entries;");
 
         var registration = result.Sources["GeneratedValidatorRegistration.g.cs"];
 
-        Assert.Contains(
-            "AddSingleton<global::ValidationModules.IValidationLanguagePack, global::GeneratorTests.FrLanguagePack0>",
-            registration
-        );
-        Assert.Contains(
-            "TryAddSingleton<global::ValidationModules.ValidationMessageFormatter>",
-            registration
-        );
-        Assert.Contains("new global::ValidationModules.LanguagePackFormatter", registration);
+        registration
+            .Should()
+            .Contain(
+                "AddSingleton<global::ValidationModules.IValidationLanguagePack, global::GeneratorTests.FrLanguagePack0>"
+            );
+        registration
+            .Should()
+            .Contain("TryAddSingleton<global::ValidationModules.ValidationMessageFormatter>");
+        registration.Should().Contain("new global::ValidationModules.LanguagePackFormatter");
     }
 
     [VerifyTest]
@@ -77,11 +76,11 @@ public partial class LanguagePackGenerationTests
             [("fr.validation-messages.json", FullFrench)]
         );
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains(
-            "AddGeneratorTestsValidators",
-            result.Sources["GeneratedValidatorRegistration.g.cs"]
-        );
+        result.CompilationErrors.Should().BeEmpty();
+        result
+            .Sources["GeneratedValidatorRegistration.g.cs"]
+            .Should()
+            .Contain("AddGeneratorTestsValidators");
     }
 
     [VerifyTest]
@@ -92,10 +91,10 @@ public partial class LanguagePackGenerationTests
             [("fr.validation-messages.json", "{ not json")]
         );
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM4001");
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM4001");
 
-        Assert.Contains("fr.validation-messages.json", diagnostic.GetMessage());
-        Assert.DoesNotContain(result.Sources.Keys, name => name.StartsWith("LanguagePack."));
+        diagnostic.GetMessage().Should().Contain("fr.validation-messages.json");
+        result.Sources.Keys.Where(name => name.StartsWith("LanguagePack.")).Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -106,10 +105,9 @@ public partial class LanguagePackGenerationTests
             [("fr.validation-messages.json", """{ "templates": { "required": "x" } }""")]
         );
 
-        Assert.Contains(
-            result.Diagnostics,
-            d => d.Id == "VM4001" && d.GetMessage().Contains("culture")
-        );
+        result
+            .Diagnostics.Should()
+            .Contain(d => d.Id == "VM4001" && d.GetMessage().Contains("culture"));
     }
 
     /// <summary>
@@ -137,16 +135,16 @@ public partial class LanguagePackGenerationTests
             ]
         );
 
-        var diagnostic = Assert.Single(
+        var diagnostic = Single(
             result.Diagnostics,
             d => d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error
         );
 
-        Assert.Equal("VM4001", diagnostic.Id);
-        Assert.Contains($"\"{culture}\"", diagnostic.GetMessage());
-        Assert.Contains("\"fr-CA\"", diagnostic.GetMessage());
-        Assert.Empty(result.CompilationErrors);
-        Assert.DoesNotContain(result.Sources.Keys, name => name.StartsWith("LanguagePack."));
+        diagnostic.Id.Should().Be("VM4001");
+        diagnostic.GetMessage().Should().Contain($"\"{culture}\"");
+        diagnostic.GetMessage().Should().Contain("\"fr-CA\"");
+        result.CompilationErrors.Should().BeEmpty();
+        result.Sources.Keys.Where(name => name.StartsWith("LanguagePack.")).Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -165,9 +163,9 @@ public partial class LanguagePackGenerationTests
             ]
         );
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id is "VM4001" or "VM5002");
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains(className, result.Sources["GeneratedValidatorRegistration.g.cs"]);
+        result.Diagnostics.Where(d => d.Id is "VM4001" or "VM5002").Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
+        result.Sources["GeneratedValidatorRegistration.g.cs"].Should().Contain(className);
     }
 
     [VerifyTest]
@@ -185,10 +183,10 @@ public partial class LanguagePackGenerationTests
             ]
         );
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM4002");
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM4002");
 
-        Assert.Contains("string_length.at_most", diagnostic.GetMessage());
-        Assert.DoesNotContain("atmost", result.Sources["LanguagePack.fr.0.g.cs"]);
+        diagnostic.GetMessage().Should().Contain("string_length.at_most");
+        result.Sources["LanguagePack.fr.0.g.cs"].Should().NotContain("atmost");
     }
 
     [VerifyTest]
@@ -206,10 +204,10 @@ public partial class LanguagePackGenerationTests
             ]
         );
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM4003");
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM4003");
 
-        Assert.Contains("{1}", diagnostic.GetMessage());
-        Assert.Contains("1 argument", diagnostic.GetMessage());
+        diagnostic.GetMessage().Should().Contain("{1}");
+        diagnostic.GetMessage().Should().Contain("1 argument");
     }
 
     [VerifyTest]
@@ -227,9 +225,9 @@ public partial class LanguagePackGenerationTests
             ]
         );
 
-        Assert.Single(result.Diagnostics, d => d.Id == "VM4004");
-        Assert.Contains("new(\"required\", \"a\")", result.Sources["LanguagePack.fr.0.g.cs"]);
-        Assert.DoesNotContain(", \"b\")", result.Sources["LanguagePack.fr.0.g.cs"]);
+        Single(result.Diagnostics, d => d.Id == "VM4004");
+        result.Sources["LanguagePack.fr.0.g.cs"].Should().Contain("new(\"required\", \"a\")");
+        result.Sources["LanguagePack.fr.0.g.cs"].Should().NotContain(", \"b\")");
     }
 
     [VerifyTest]
@@ -240,8 +238,8 @@ public partial class LanguagePackGenerationTests
             [("packs/de.validation-messages.json", FullFrench)]
         );
 
-        Assert.Single(result.Diagnostics, d => d.Id == "VM4005");
-        Assert.Contains("Culture => \"fr\";", result.Sources["LanguagePack.fr.0.g.cs"]);
+        Single(result.Diagnostics, d => d.Id == "VM4005");
+        result.Sources["LanguagePack.fr.0.g.cs"].Should().Contain("Culture => \"fr\";");
     }
 
     [VerifyTest]
@@ -252,10 +250,10 @@ public partial class LanguagePackGenerationTests
             [("fr.validation-messages.json", FullFrench)]
         );
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM4006");
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM4006");
 
-        Assert.Contains("2 of 34", diagnostic.GetMessage());
-        Assert.Contains("array_bounds.at_least", diagnostic.GetMessage());
+        diagnostic.GetMessage().Should().Contain("2 of 34");
+        diagnostic.GetMessage().Should().Contain("array_bounds.at_least");
     }
 
     [VerifyTest]
@@ -273,8 +271,8 @@ public partial class LanguagePackGenerationTests
             ]
         );
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM4002");
-        Assert.Contains("date_order", result.Sources["LanguagePack.fr.0.g.cs"]);
+        result.Diagnostics.Where(d => d.Id == "VM4002").Should().BeEmpty();
+        result.Sources["LanguagePack.fr.0.g.cs"].Should().Contain("date_order");
     }
 
     [VerifyTest]
@@ -285,10 +283,10 @@ public partial class LanguagePackGenerationTests
         // the highest hole each one carries.
         var runtime = global::ValidationModules.ValidationMessageTemplates.TemplatesByKey;
 
-        Assert.Equal(
-            runtime.Keys.OrderBy(k => k, StringComparer.Ordinal),
-            LanguagePackReader.ShapeInventory.Keys.OrderBy(k => k, StringComparer.Ordinal)
-        );
+        LanguagePackReader
+            .ShapeInventory.Keys.OrderBy(k => k, StringComparer.Ordinal)
+            .Should()
+            .Equal(runtime.Keys.OrderBy(k => k, StringComparer.Ordinal));
 
         foreach (var pair in runtime)
         {
@@ -302,7 +300,7 @@ public partial class LanguagePackGenerationTests
                 }
             }
 
-            Assert.Equal(arity, LanguagePackReader.ShapeInventory[pair.Key]);
+            LanguagePackReader.ShapeInventory[pair.Key].Should().Be(arity);
         }
     }
 }

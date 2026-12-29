@@ -1,6 +1,5 @@
 using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
-using Xunit;
 
 namespace ValidationModules.SourceGenerator.Tests;
 
@@ -55,12 +54,13 @@ public partial class FragmentTests
                 """
         );
 
+    [VerifyHelper]
     private static GeneratorHarness.Result Clean(string describeBody, string extra = "")
     {
         var result = Run(describeBody, extra);
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.DoesNotContain(result.Diagnostics, d => d.Severity == DiagnosticSeverity.Error);
+        result.CompilationErrors.Should().BeEmpty();
+        result.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error).Should().BeEmpty();
 
         return result;
     }
@@ -73,8 +73,8 @@ public partial class FragmentTests
         var container = result.Sources["Sample.AuditRules_Fragments.g.cs"];
         var region = result.Sources["Sample.OrderRules_Rules.g.cs"];
 
-        Assert.Contains("Standard_Order", container);
-        Assert.Contains("global::Sample.AuditRules_Fragments.Standard_Order(ref ctx, x)", region);
+        container.Should().Contain("Standard_Order");
+        region.Should().Contain("global::Sample.AuditRules_Fragments.Standard_Order(ref ctx, x)");
     }
 
     [VerifyTest]
@@ -84,7 +84,7 @@ public partial class FragmentTests
         // implementing property is what the wire sees - the point of stamping per concrete type.
         var result = Clean("        AuditRules.Standard(rules, x);");
 
-        Assert.Contains("\"created_by\"", result.Sources["Sample.AuditRules_Fragments.g.cs"]);
+        result.Sources["Sample.AuditRules_Fragments.g.cs"].Should().Contain("\"created_by\"");
     }
 
     [VerifyTest]
@@ -94,7 +94,7 @@ public partial class FragmentTests
         // fragment's names so its body needs no identifier rewriting.
         var result = Clean("        AuditRules.Standard(rules, x);");
 
-        Assert.Contains("audited.CreatedBy", result.Sources["Sample.AuditRules_Fragments.g.cs"]);
+        result.Sources["Sample.AuditRules_Fragments.g.cs"].Should().Contain("audited.CreatedBy");
     }
 
     [VerifyTest]
@@ -114,12 +114,13 @@ public partial class FragmentTests
 
         var container = result.Sources["Sample.AuditRules_Fragments.g.cs"];
 
-        Assert.Equal(
-            1,
+        (
             container
                 .Split("public static global::ValidationModules.ValidationFlow Standard_Order")
                 .Length - 1
-        );
+        )
+            .Should()
+            .Be(1);
     }
 
     [VerifyTest]
@@ -142,11 +143,10 @@ public partial class FragmentTests
         var region = result.Sources["Sample.OrderRules_Rules.g.cs"];
         var container = result.Sources["Sample.CustomsRules_Fragments.g.cs"];
 
-        Assert.Contains(
-            "global::Sample.CustomsRules_Fragments.Declare(ref ctx, x, x.Tier > 2)",
-            region
-        );
-        Assert.Contains("if (strict)\n        {", container);
+        region
+            .Should()
+            .Contain("global::Sample.CustomsRules_Fragments.Declare(ref ctx, x, x.Tier > 2)");
+        container.Should().Contain("if (strict)\n        {");
     }
 
     [VerifyTest]
@@ -165,10 +165,10 @@ public partial class FragmentTests
             """
         );
 
-        Assert.Contains(
-            "global::Sample.AuditRules_Fragments.Standard_Order(ref ctx, order)",
-            result.Sources["Sample.Outer_Fragments.g.cs"]
-        );
+        result
+            .Sources["Sample.Outer_Fragments.g.cs"]
+            .Should()
+            .Contain("global::Sample.AuditRules_Fragments.Standard_Order(ref ctx, order)");
     }
 
     /// <summary>
@@ -212,15 +212,13 @@ public partial class FragmentTests
 
         var container = result.Sources["Sample.ChainRules_Fragments.g.cs"];
 
-        Assert.Contains(
-            "global::Sample.ChainRules_Fragments.Extra_Order(ref ctx, audited)",
-            container
-        );
-        Assert.Contains(
-            "global::Sample.ChainRules_Fragments.Last_Order(ref ctx, audited)",
-            container
-        );
-        Assert.DoesNotContain(" T audited", container);
+        container
+            .Should()
+            .Contain("global::Sample.ChainRules_Fragments.Extra_Order(ref ctx, audited)");
+        container
+            .Should()
+            .Contain("global::Sample.ChainRules_Fragments.Last_Order(ref ctx, audited)");
+        container.Should().NotContain(" T audited");
     }
 
     [VerifyTest]
@@ -230,8 +228,8 @@ public partial class FragmentTests
 
         var container = result.Sources["Sample.ChainRules_Fragments.g.cs"];
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM3007");
-        Assert.Contains("\"version\"", container);
+        result.Diagnostics.Where(d => d.Id == "VM3007").Should().BeEmpty();
+        container.Should().Contain("\"version\"");
     }
 
     [VerifyTest]
@@ -251,7 +249,7 @@ public partial class FragmentTests
                 """
         );
 
-        Assert.Contains("Extra_Order", result.Sources["Sample.ChainRules_Fragments.g.cs"]);
+        result.Sources["Sample.ChainRules_Fragments.g.cs"].Should().Contain("Extra_Order");
     }
 
     /// <summary>
@@ -284,8 +282,8 @@ public partial class FragmentTests
 
         var container = result.Sources["Sample.TaggedRules_Fragments.g.cs"];
 
-        Assert.Contains("string tag", container);
-        Assert.Contains("int tag", container);
+        container.Should().Contain("string tag");
+        container.Should().Contain("int tag");
     }
 
     /// <summary>
@@ -352,8 +350,10 @@ public partial class FragmentTests
 
         var container = result.Sources["Sample.TypedRules_Fragments.g.cs"];
 
-        Assert.Contains(expected, container);
-        Assert.DoesNotMatch(@"\bT\b", Regex.Replace(container, @"""(?:[^""\\]|\\.)*""", "\"\""));
+        container.Should().Contain(expected);
+
+        var withoutLiterals = Regex.Replace(container, @"""(?:[^""\\]|\\.)*""", "\"\"");
+        Regex.Matches(withoutLiterals, @"\bT\b").Should().BeEmpty(withoutLiterals);
     }
 
     /// <summary>
@@ -377,7 +377,7 @@ public partial class FragmentTests
             """
         );
 
-        Assert.Contains("int copy = tag;", result.Sources["Sample.Tagged_Fragments.g.cs"]);
+        result.Sources["Sample.Tagged_Fragments.g.cs"].Should().Contain("int copy = tag;");
     }
 
     /// <summary>
@@ -415,8 +415,8 @@ public partial class FragmentTests
 
         var container = result.Sources["Sample.Tagged_Fragments.g.cs"];
 
-        Assert.Contains(declared, container);
-        Assert.Contains(tested, container);
+        container.Should().Contain(declared);
+        container.Should().Contain(tested);
     }
 
     /// <summary>
@@ -452,9 +452,9 @@ public partial class FragmentTests
 
         var container = result.Sources["Sample.NamedRules_Fragments.g.cs"];
 
-        Assert.Contains("typeof(global::Sample.Order).Name", container);
-        Assert.Contains("typeof(global::Sample.Invoice).Name", container);
-        Assert.Equal(2, Regex.Matches(container, "\"created_by_not_equal_typeof_t_name\"").Count);
+        container.Should().Contain("typeof(global::Sample.Order).Name");
+        container.Should().Contain("typeof(global::Sample.Invoice).Name");
+        Regex.Matches(container, "\"created_by_not_equal_typeof_t_name\"").Count.Should().Be(2);
     }
 
     /// <summary>
@@ -477,22 +477,23 @@ public partial class FragmentTests
             """
         );
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM3009");
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM3009");
 
-        Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
-        Assert.Equal(
-            "'Tagged.Declare' is called with TTag = '<anonymous type: bool Strict>', which its "
-                + "generated expansion cannot name. An anonymous type has no name. Pass a value "
-                + "of a named type, such as a record, instead",
-            diagnostic.GetMessage()
-        );
-        Assert.Equal(
-            "Tagged.Declare(rules, x, new { Strict = true })",
-            diagnostic
-                .Location.SourceTree!.GetText(cancellationToken)
-                .ToString(diagnostic.Location.SourceSpan)
-        );
-        Assert.Empty(result.CompilationErrors);
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
+        diagnostic
+            .GetMessage()
+            .Should()
+            .Be(
+                "'Tagged.Declare' is called with TTag = '<anonymous type: bool Strict>', which its "
+                    + "generated expansion cannot name. An anonymous type has no name. Pass a value "
+                    + "of a named type, such as a record, instead"
+            );
+        diagnostic
+            .Location.SourceTree!.GetText(cancellationToken)
+            .ToString(diagnostic.Location.SourceSpan)
+            .Should()
+            .Be("Tagged.Declare(rules, x, new { Strict = true })");
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -519,14 +520,16 @@ public partial class FragmentTests
                 """
         );
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM3009");
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM3009");
 
-        Assert.EndsWith(
-            "'Sample.OrderRules.Secret' is not accessible outside the type that declares it. "
-                + "Make it internal",
-            diagnostic.GetMessage()
-        );
-        Assert.Empty(result.CompilationErrors);
+        diagnostic
+            .GetMessage()
+            .Should()
+            .EndWith(
+                "'Sample.OrderRules.Secret' is not accessible outside the type that declares it. "
+                    + "Make it internal"
+            );
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -546,7 +549,7 @@ public partial class FragmentTests
             """
         );
 
-        Assert.Contains(result.Diagnostics, d => d.Id == "VM3006");
+        result.Diagnostics.Should().Contain(d => d.Id == "VM3006");
     }
 
     [VerifyTest]
@@ -568,7 +571,7 @@ public partial class FragmentTests
             """
         );
 
-        Assert.Contains(result.Diagnostics, d => d.Id == "VM3006");
+        result.Diagnostics.Should().Contain(d => d.Id == "VM3006");
     }
 
     [VerifyTest]
@@ -611,10 +614,10 @@ public partial class FragmentTests
             new[] { shared }
         );
 
-        var reported = Assert.Single(result.Diagnostics, d => d.Id == "VM3005");
+        var reported = Single(result.Diagnostics, d => d.Id == "VM3005");
 
-        Assert.Contains("SharedRules.Standard", reported.GetMessage());
-        Assert.Contains("source", reported.GetMessage());
+        reported.GetMessage().Should().Contain("SharedRules.Standard");
+        reported.GetMessage().Should().Contain("source");
     }
 
     [VerifyTest]
@@ -649,10 +652,9 @@ public partial class FragmentTests
             """
         );
 
-        Assert.Contains(
-            result.Diagnostics,
-            d => d.Id == "VM3004" && d.GetMessage().Contains("explicitly")
-        );
+        result
+            .Diagnostics.Should()
+            .Contain(d => d.Id == "VM3004" && d.GetMessage().Contains("explicitly"));
     }
 
     [VerifyTest]
@@ -666,7 +668,7 @@ public partial class FragmentTests
             """
         );
 
-        Assert.Contains(result.Diagnostics, d => d.Id == "VM3002");
+        result.Diagnostics.Should().Contain(d => d.Id == "VM3002");
     }
 
     [VerifyTest]
@@ -688,7 +690,7 @@ public partial class FragmentTests
             """
         );
 
-        Assert.Contains(result.Diagnostics, d => d.Severity == DiagnosticSeverity.Error);
+        result.Diagnostics.Should().Contain(d => d.Severity == DiagnosticSeverity.Error);
     }
 
     [VerifyTest]
@@ -717,7 +719,7 @@ public partial class FragmentTests
         var region = result.Sources["Sample.OrderRules_Rules.g.cs"];
 
         // The fragment's return is Continue - the caller's next statement still runs.
-        Assert.Contains("return global::ValidationModules.ValidationFlow.Continue;", container);
-        Assert.Contains("ReportRequired(ctx, \"number\")", region);
+        container.Should().Contain("return global::ValidationModules.ValidationFlow.Continue;");
+        region.Should().Contain("ReportRequired(ctx, \"number\")");
     }
 }

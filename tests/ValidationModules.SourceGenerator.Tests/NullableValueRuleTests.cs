@@ -1,5 +1,4 @@
 using Microsoft.CodeAnalysis;
-using Xunit;
 
 namespace ValidationModules.SourceGenerator.Tests;
 
@@ -35,10 +34,10 @@ public partial class NullableValueRuleTests
             Rules("        rules.Range(x.BatteryKwh.Value, 10m, 300m);")
         );
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM3104");
-        Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
-        Assert.Contains("x.BatteryKwh.Value", diagnostic.GetMessage());
-        Assert.Contains("write 'x.BatteryKwh'", diagnostic.GetMessage());
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM3104");
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Warning);
+        diagnostic.GetMessage().Should().Contain("x.BatteryKwh.Value");
+        diagnostic.GetMessage().Should().Contain("write 'x.BatteryKwh'");
     }
 
     /// <summary>
@@ -52,12 +51,12 @@ public partial class NullableValueRuleTests
             Rules("        rules.Range(x.BatteryKwh.Value, 10m, 300m);")
         );
 
-        Assert.Empty(result.CompilationErrors);
+        result.CompilationErrors.Should().BeEmpty();
 
-        var region = Assert.Single(result.Sources, pair => pair.Key.Contains("Rules")).Value;
+        var region = Single(result.Sources, pair => pair.Key.Contains("Rules")).Value;
 
-        Assert.Contains("\"batteryKwh\"", region);
-        Assert.DoesNotContain("batteryKwh.value", region);
+        region.Should().Contain("\"batteryKwh\"");
+        region.Should().NotContain("batteryKwh.value");
     }
 
     /// <summary>
@@ -72,9 +71,9 @@ public partial class NullableValueRuleTests
             Rules("""        rules.Range(x.BatteryKwh.Value, "10", "300");""")
         );
 
-        Assert.Contains(result.Diagnostics, d => d.Id == "VM3001");
-        var unwrap = Assert.Single(result.Diagnostics, d => d.Id == "VM3104");
-        Assert.Contains("x.BatteryKwh", unwrap.GetMessage());
+        result.Diagnostics.Should().Contain(d => d.Id == "VM3001");
+        var unwrap = Single(result.Diagnostics, d => d.Id == "VM3104");
+        unwrap.GetMessage().Should().Contain("x.BatteryKwh");
     }
 
     [VerifyTest]
@@ -82,8 +81,8 @@ public partial class NullableValueRuleTests
     {
         var result = GeneratorHarness.Run(Rules("        rules.Range(x.BatteryKwh, 10m, 300m);"));
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM3104");
+        result.CompilationErrors.Should().BeEmpty();
+        result.Diagnostics.Where(d => d.Id == "VM3104").Should().BeEmpty();
     }
 
     /// <summary>
@@ -102,6 +101,6 @@ public partial class NullableValueRuleTests
             )
         );
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM3104");
+        result.Diagnostics.Where(d => d.Id == "VM3104").Should().BeEmpty();
     }
 }

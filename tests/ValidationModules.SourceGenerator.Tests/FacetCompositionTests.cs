@@ -1,5 +1,4 @@
 using Microsoft.CodeAnalysis;
-using Xunit;
 
 namespace ValidationModules.SourceGenerator.Tests;
 
@@ -42,20 +41,19 @@ public partial class FacetCompositionTests
     {
         var result = GeneratorHarness.Run(SameCompilation);
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.DoesNotContain(result.Diagnostics, d => d.Severity == DiagnosticSeverity.Error);
+        result.CompilationErrors.Should().BeEmpty();
+        result.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error).Should().BeEmpty();
 
         var region = result.Sources["Sample.OrderRules_Rules.g.cs"];
 
         // Lazily built, cached on the companion, no DI involved - and the path does not push:
         // the facet validates the subject through the same ctx, so its fields report at the
         // current level.
-        Assert.Contains(
-            "(_facet0 ??= new global::Sample.IAuditedValidator()).Validate(ref ctx, x)",
-            region
-        );
-        Assert.DoesNotContain("ctx.Push", region);
-        Assert.DoesNotContain("GetService", region);
+        region
+            .Should()
+            .Contain("(_facet0 ??= new global::Sample.IAuditedValidator()).Validate(ref ctx, x)");
+        region.Should().NotContain("ctx.Push");
+        region.Should().NotContain("GetService");
     }
 
     [VerifyTest]
@@ -65,7 +63,7 @@ public partial class FacetCompositionTests
         // is what the As binds to.
         var result = GeneratorHarness.Run(SameCompilation);
 
-        Assert.Contains(result.Sources.Keys, key => key.Contains("IAuditedValidator"));
+        result.Sources.Keys.Should().Contain(key => key.Contains("IAuditedValidator"));
     }
 
     [VerifyTest]
@@ -104,23 +102,25 @@ public partial class FacetCompositionTests
             new[] { shared }
         );
 
-        Assert.Empty(result.CompilationErrors);
+        result.CompilationErrors.Should().BeEmpty();
 
         var region = result.Sources["App.OrderRules_Rules.g.cs"];
 
         // Statically closed: the facet type is written in source, so the service type is closed at
         // build time - no scanning, no MakeGenericType - and failure is loud, naming the module.
         // Every registration runs, as ValidationRunner<T> runs them, so the set is resolved.
-        Assert.Contains(
-            "ctx.Services?.GetService(typeof(global::System.Collections.Generic.IEnumerable<global::ValidationModules.IValidatorFor<global::Shared.IAudited>>))",
-            region
-        );
-        Assert.DoesNotContain(
-            "GetService(typeof(global::ValidationModules.IValidatorFor<global::Shared.IAudited>))",
-            region
-        );
-        Assert.Contains("AddSharedContractsValidators()", region);
-        Assert.Contains("InvalidOperationException", region);
+        region
+            .Should()
+            .Contain(
+                "ctx.Services?.GetService(typeof(global::System.Collections.Generic.IEnumerable<global::ValidationModules.IValidatorFor<global::Shared.IAudited>>))"
+            );
+        region
+            .Should()
+            .NotContain(
+                "GetService(typeof(global::ValidationModules.IValidatorFor<global::Shared.IAudited>))"
+            );
+        region.Should().Contain("AddSharedContractsValidators()");
+        region.Should().Contain("InvalidOperationException");
     }
 
     [VerifyTest]
@@ -150,7 +150,7 @@ public partial class FacetCompositionTests
             """
         );
 
-        Assert.Contains(result.Diagnostics, d => d.Id == "VM3105");
+        result.Diagnostics.Should().Contain(d => d.Id == "VM3105");
     }
 
     [VerifyTest]
@@ -186,8 +186,8 @@ public partial class FacetCompositionTests
             """
         );
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM3105");
-        Assert.Empty(result.CompilationErrors);
+        result.Diagnostics.Where(d => d.Id == "VM3105").Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     /// <summary>
@@ -225,8 +225,8 @@ public partial class FacetCompositionTests
             """
         );
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM3105");
-        Assert.Empty(result.CompilationErrors);
+        result.Diagnostics.Where(d => d.Id == "VM3105").Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -237,7 +237,7 @@ public partial class FacetCompositionTests
             SameCompilation.Replace("rules.As<IAudited>(x);", "rules.As<IAudited>(new Order());")
         );
 
-        Assert.Contains(result.Diagnostics, d => d.Id == "VM3002");
+        result.Diagnostics.Should().Contain(d => d.Id == "VM3002");
     }
 
     /// <summary>
@@ -264,25 +264,26 @@ public partial class FacetCompositionTests
             """
         );
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM3110");
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM3110");
 
-        Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
-        Assert.Equal(
-            "As<Pet> names the subject's own type, so the validator for 'Pet' would call itself "
-                + "and never return. Remove the call, because the rules for 'Pet' already run "
-                + "here, or name an interface or base type of 'Pet' instead",
-            diagnostic.GetMessage()
-        );
-        Assert.Equal(
-            "rules.As<Pet>(x)",
-            diagnostic
-                .Location.SourceTree!.GetText(cancellationToken)
-                .ToString(diagnostic.Location.SourceSpan)
-        );
-        Assert.DoesNotContain(
-            result.Sources.Values,
-            source => source.Contains("PetValidator()).Validate")
-        );
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
+        diagnostic
+            .GetMessage()
+            .Should()
+            .Be(
+                "As<Pet> names the subject's own type, so the validator for 'Pet' would call itself "
+                    + "and never return. Remove the call, because the rules for 'Pet' already run "
+                    + "here, or name an interface or base type of 'Pet' instead"
+            );
+        diagnostic
+            .Location.SourceTree!.GetText(cancellationToken)
+            .ToString(diagnostic.Location.SourceSpan)
+            .Should()
+            .Be("rules.As<Pet>(x)");
+        result
+            .Sources.Values.Where(source => source.Contains("PetValidator()).Validate"))
+            .Should()
+            .BeEmpty();
     }
 
     /// <summary>
@@ -312,15 +313,14 @@ public partial class FacetCompositionTests
                 )
         );
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM3110");
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM3110");
 
-        Assert.StartsWith("As<Invoice> names the subject's own type", diagnostic.GetMessage());
-        Assert.Equal(
-            "rules.As<T>(audited)",
-            diagnostic
-                .Location.SourceTree!.GetText(cancellationToken)
-                .ToString(diagnostic.Location.SourceSpan)
-        );
+        diagnostic.GetMessage().Should().StartWith("As<Invoice> names the subject's own type");
+        diagnostic
+            .Location.SourceTree!.GetText(cancellationToken)
+            .ToString(diagnostic.Location.SourceSpan)
+            .Should()
+            .Be("rules.As<T>(audited)");
     }
 
     /// <summary>
@@ -348,12 +348,12 @@ public partial class FacetCompositionTests
                 )
         );
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.DoesNotContain(result.Diagnostics, d => d.Severity == DiagnosticSeverity.Error);
-        Assert.Contains(
-            "new global::Sample.IAuditedValidator()).Validate(ref ctx, audited)",
-            result.Sources["Sample.Auditing_Fragments.g.cs"]
-        );
+        result.CompilationErrors.Should().BeEmpty();
+        result.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error).Should().BeEmpty();
+        result
+            .Sources["Sample.Auditing_Fragments.g.cs"]
+            .Should()
+            .Contain("new global::Sample.IAuditedValidator()).Validate(ref ctx, audited)");
     }
 
     [VerifyTest]
@@ -366,11 +366,11 @@ public partial class FacetCompositionTests
             )
         );
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains(
-            "if (x.Version > 0)\n        {",
-            result.Sources["Sample.OrderRules_Rules.g.cs"]
-        );
+        result.CompilationErrors.Should().BeEmpty();
+        result
+            .Sources["Sample.OrderRules_Rules.g.cs"]
+            .Should()
+            .Contain("if (x.Version > 0)\n        {");
     }
 
     /// <summary>
@@ -413,14 +413,14 @@ public partial class FacetCompositionTests
     {
         var result = GeneratorHarness.Run(AttributedFacet);
 
-        Assert.Empty(result.CompilationErrors);
+        result.CompilationErrors.Should().BeEmpty();
 
         var invoice = result.Sources["Sample.InvoiceValidator.g.cs"];
 
-        Assert.DoesNotContain("value.CreatedBy", invoice);
-        Assert.Contains("value.Carrier", invoice);
-        Assert.Contains("value.CreatedBy", result.Sources["Sample.IAuditedValidator.g.cs"]);
-        Assert.Contains("value.CreatedBy", result.Sources["Sample.ReceiptValidator.g.cs"]);
+        invoice.Should().NotContain("value.CreatedBy");
+        invoice.Should().Contain("value.Carrier");
+        result.Sources["Sample.IAuditedValidator.g.cs"].Should().Contain("value.CreatedBy");
+        result.Sources["Sample.ReceiptValidator.g.cs"].Should().Contain("value.CreatedBy");
     }
 
     /// <summary>
@@ -453,12 +453,12 @@ public partial class FacetCompositionTests
             """
         );
 
-        Assert.Empty(result.CompilationErrors);
+        result.CompilationErrors.Should().BeEmpty();
 
         var invoice = result.Sources["Sample.InvoiceValidator.g.cs"];
 
-        Assert.Contains("value.CreatedBy.Length > 3", invoice);
-        Assert.DoesNotContain("string.IsNullOrWhiteSpace(value.CreatedBy)", invoice);
+        invoice.Should().Contain("value.CreatedBy.Length > 3");
+        invoice.Should().NotContain("string.IsNullOrWhiteSpace(value.CreatedBy)");
     }
 
     [VerifyTest]
@@ -487,12 +487,12 @@ public partial class FacetCompositionTests
             """
         );
 
-        Assert.Empty(result.CompilationErrors);
+        result.CompilationErrors.Should().BeEmpty();
 
         var invoice = result.Sources["Sample.InvoiceValidator.g.cs"];
 
-        Assert.DoesNotContain("value.CreatedBy", invoice);
-        Assert.Contains("value.Carrier", invoice);
+        invoice.Should().NotContain("value.CreatedBy");
+        invoice.Should().Contain("value.Carrier");
     }
 
     /// <summary>
@@ -540,8 +540,8 @@ public partial class FacetCompositionTests
             new[] { shared }
         );
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.DoesNotContain("value.CreatedBy", result.Sources["App.OrderValidator.g.cs"]);
+        result.CompilationErrors.Should().BeEmpty();
+        result.Sources["App.OrderValidator.g.cs"].Should().NotContain("value.CreatedBy");
     }
 
     /// <summary>An <c>As</c> inside a fragment hands the facet over for every caller.</summary>
@@ -565,7 +565,7 @@ public partial class FacetCompositionTests
                 )
         );
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.DoesNotContain("value.CreatedBy", result.Sources["Sample.InvoiceValidator.g.cs"]);
+        result.CompilationErrors.Should().BeEmpty();
+        result.Sources["Sample.InvoiceValidator.g.cs"].Should().NotContain("value.CreatedBy");
     }
 }

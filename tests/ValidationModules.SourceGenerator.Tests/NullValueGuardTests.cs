@@ -1,5 +1,3 @@
-using Xunit;
-
 namespace ValidationModules.SourceGenerator.Tests;
 
 /// <summary>
@@ -23,11 +21,11 @@ public partial class NullValueGuardTests
             """
         );
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains(
-            "global::System.ArgumentNullException.ThrowIfNull(value);",
-            result.Sources["Sample.SignupValidator.g.cs"]
-        );
+        result.CompilationErrors.Should().BeEmpty();
+        result
+            .Sources["Sample.SignupValidator.g.cs"]
+            .Should()
+            .Contain("global::System.ArgumentNullException.ThrowIfNull(value);");
     }
 
     /// <summary>
@@ -49,7 +47,7 @@ public partial class NullValueGuardTests
             """
         );
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.DoesNotContain("ThrowIfNull", result.Sources["Sample.PointValidator.g.cs"]);
+        result.CompilationErrors.Should().BeEmpty();
+        result.Sources["Sample.PointValidator.g.cs"].Should().NotContain("ThrowIfNull");
     }
 }

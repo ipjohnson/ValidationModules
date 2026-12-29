@@ -1,5 +1,3 @@
-using Xunit;
-
 namespace ValidationModules.SourceGenerator.Tests;
 
 /// <summary>
@@ -71,7 +69,7 @@ public partial class PolymorphicDescentTests
                 // in the wrong order is CS8120 - "the switch case has already been handled by a
                 // previous case" - inside a generated file, which is exactly the class of error
                 // the no-emit-after-diagnostic work exists to prevent.
-                Assert.Empty(Result.CompilationErrors);
+                Result.CompilationErrors.Should().BeEmpty();
 
                 return Result
                     .Sources.Single(source => source.Key.Contains("CheckoutValidator"))
@@ -87,10 +85,10 @@ public partial class PolymorphicDescentTests
     {
         var body = Run("[ValidateNested(Polymorphism.CompileTime)]").Checkout;
 
-        Assert.Contains("switch (nestedPayment)", body);
-        Assert.Contains("case global::Sample.Premium __typed:", body);
-        Assert.Contains("case global::Sample.Card __typed:", body);
-        Assert.Contains("case global::Sample.Bank __typed:", body);
+        body.Should().Contain("switch (nestedPayment)");
+        body.Should().Contain("case global::Sample.Premium __typed:");
+        body.Should().Contain("case global::Sample.Card __typed:");
+        body.Should().Contain("case global::Sample.Bank __typed:");
     }
 
     /// <summary>
@@ -103,11 +101,12 @@ public partial class PolymorphicDescentTests
     {
         var body = Run("[ValidateNested(Polymorphism.CompileTime)]").Checkout;
 
-        Assert.True(
-            body.IndexOf("case global::Sample.Premium", StringComparison.Ordinal)
-                < body.IndexOf("case global::Sample.Card", StringComparison.Ordinal),
-            "Premium derives from Card, so its arm has to come first or the Card arm swallows it"
-        );
+        body.IndexOf("case global::Sample.Premium", StringComparison.Ordinal)
+            .Should()
+            .BeLessThan(
+                body.IndexOf("case global::Sample.Card", StringComparison.Ordinal),
+                "Premium derives from Card, so its arm has to come first or the Card arm swallows it"
+            );
     }
 
     /// <summary>
@@ -125,9 +124,9 @@ public partial class PolymorphicDescentTests
         var defaultArm = body.IndexOf("default:", switchStart, StringComparison.Ordinal);
         var loop = body.IndexOf("validatorsPayment[vi].Validate", StringComparison.Ordinal);
 
-        Assert.True(defaultArm > switchStart, "the switch should have a default arm");
-        Assert.True(loop > defaultArm, "the declared-type descent belongs inside default");
-        Assert.Equal(1, Occurrences(body, "validatorsPayment[vi].Validate"));
+        defaultArm.Should().BeGreaterThan(switchStart, "the switch should have a default arm");
+        loop.Should().BeGreaterThan(defaultArm, "the declared-type descent belongs inside default");
+        Occurrences(body, "validatorsPayment[vi].Validate").Should().Be(1);
     }
 
     [VerifyTest]
@@ -135,8 +134,8 @@ public partial class PolymorphicDescentTests
     {
         var body = Run("[ValidateNested(Polymorphism.DeclaredOnly)]").Checkout;
 
-        Assert.DoesNotContain("switch (", body);
-        Assert.Contains("validatorsPayment[vi].Validate", body);
+        body.Should().NotContain("switch (");
+        body.Should().Contain("validatorsPayment[vi].Validate");
     }
 
     [VerifyTest]
@@ -144,7 +143,7 @@ public partial class PolymorphicDescentTests
     {
         var body = Run("[ValidateNested]").Checkout;
 
-        Assert.DoesNotContain("switch (", body);
+        body.Should().NotContain("switch (");
     }
 
     /// <summary>
@@ -156,8 +155,8 @@ public partial class PolymorphicDescentTests
     {
         var body = Run("[ValidateNested(Polymorphism.CompileTime)]").Checkout;
 
-        Assert.Contains("private global::Sample.PremiumValidator? _dispatch", body);
-        Assert.Contains("??= new()).Validate(ref ctxPayment, __typed)", body);
+        body.Should().Contain("private global::Sample.PremiumValidator? _dispatch");
+        body.Should().Contain("??= new()).Validate(ref ctxPayment, __typed)");
     }
 
     [VerifyTest]
@@ -166,9 +165,9 @@ public partial class PolymorphicDescentTests
         var body = Run("[ValidateNested(Polymorphism.CompileTime)]").Checkout;
         var isValid = body[body.IndexOf("public bool IsValid", StringComparison.Ordinal)..];
 
-        Assert.Contains("switch (nestedPayment)", isValid);
-        Assert.Contains("if (!(_dispatch0 ??= new()).IsValid(__typed))", isValid);
-        Assert.Contains("return false;", isValid);
+        isValid.Should().Contain("switch (nestedPayment)");
+        isValid.Should().Contain("if (!(_dispatch0 ??= new()).IsValid(__typed))");
+        isValid.Should().Contain("return false;");
     }
 
     // -- VM1503 --------------------------------------------------------------------------------
@@ -181,7 +180,7 @@ public partial class PolymorphicDescentTests
     [VerifyTest]
     public void UnsealedTargetWithNoMode_IsVM1503()
     {
-        Assert.Contains(Run("[ValidateNested]").Result.Diagnostics, d => d.Id == "VM1503");
+        Run("[ValidateNested]").Result.Diagnostics.Should().Contain(d => d.Id == "VM1503");
     }
 
     [VerifyTest]
@@ -205,7 +204,7 @@ public partial class PolymorphicDescentTests
             """
         );
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM1503");
+        result.Diagnostics.Where(d => d.Id == "VM1503").Should().BeEmpty();
     }
 
     /// <summary>
@@ -216,7 +215,7 @@ public partial class PolymorphicDescentTests
     [Row("[ValidateNested(Polymorphism.CompileTime)]")]
     public void AnExplicitMode_SilencesVM1503(string nested)
     {
-        Assert.DoesNotContain(Run(nested).Result.Diagnostics, d => d.Id == "VM1503");
+        Run(nested).Result.Diagnostics.Where(d => d.Id == "VM1503").Should().BeEmpty();
     }
 
     // -- the two features together --------------------------------------------------------------
@@ -246,13 +245,13 @@ public partial class PolymorphicDescentTests
             """
         );
 
-        Assert.Empty(result.CompilationErrors);
+        result.CompilationErrors.Should().BeEmpty();
 
         var body = result.Sources.Single(s => s.Key.Contains("CheckoutValidator")).Value;
 
-        Assert.Contains("var c0 = value.IsPaid;", body);
-        Assert.Contains("if (c0 && (value.Payment is { } nestedPayment))", body);
-        Assert.Contains("switch (nestedPayment)", body);
+        body.Should().Contain("var c0 = value.IsPaid;");
+        body.Should().Contain("if (c0 && (value.Payment is { } nestedPayment))");
+        body.Should().Contain("switch (nestedPayment)");
     }
 
     /// <summary>
@@ -277,12 +276,12 @@ public partial class PolymorphicDescentTests
             """
         );
 
-        Assert.Empty(result.CompilationErrors);
+        result.CompilationErrors.Should().BeEmpty();
 
         var body = result.Sources.Single(s => s.Key.Contains("CheckoutValidator")).Value;
 
-        Assert.Contains("switch (element)", body);
-        Assert.Contains("case global::Sample.Premium __typed:", body);
+        body.Should().Contain("switch (element)");
+        body.Should().Contain("case global::Sample.Premium __typed:");
     }
 
     /// <summary>
@@ -312,11 +311,11 @@ public partial class PolymorphicDescentTests
             """
         );
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains(
-            "case global::Sample.Cash __typed:",
-            result.Sources.Single(s => s.Key.Contains("CheckoutValidator")).Value
-        );
+        result.CompilationErrors.Should().BeEmpty();
+        result
+            .Sources.Single(s => s.Key.Contains("CheckoutValidator"))
+            .Value.Should()
+            .Contain("case global::Sample.Cash __typed:");
     }
 
     // -- Polymorphism.Runtime --------------------------------------------------------------------
@@ -326,14 +325,14 @@ public partial class PolymorphicDescentTests
     {
         var body = Run("[ValidateNested(Polymorphism.Runtime)]").Checkout;
 
-        Assert.Contains(
-            "if (global::ValidationModules.DynamicValidation.Validate(ref ctxPayment, nestedPayment, "
-                + "\"payment\", \"Checkout\").ShouldStop)",
-            body
-        );
-        Assert.Contains("return global::ValidationModules.ValidationFlow.Stop;", body);
+        body.Should()
+            .Contain(
+                "if (global::ValidationModules.DynamicValidation.Validate(ref ctxPayment, nestedPayment, "
+                    + "\"payment\", \"Checkout\").ShouldStop)"
+            );
+        body.Should().Contain("return global::ValidationModules.ValidationFlow.Stop;");
 
-        Assert.DoesNotContain("switch (", body);
+        body.Should().NotContain("switch (");
     }
 
     /// <summary>
@@ -346,10 +345,9 @@ public partial class PolymorphicDescentTests
     {
         // The typed signature, not the bare name: the adapter beside the validator declares an
         // IsValid(object) of its own, and that one is meant to be there.
-        Assert.DoesNotContain(
-            "public bool IsValid(global::Sample.Checkout value)",
-            Run("[ValidateNested(Polymorphism.Runtime)]").Checkout
-        );
+        Run("[ValidateNested(Polymorphism.Runtime)]")
+            .Checkout.Should()
+            .NotContain("public bool IsValid(global::Sample.Checkout value)");
     }
 
     /// <summary>
@@ -361,28 +359,32 @@ public partial class PolymorphicDescentTests
     {
         var result = Run("[ValidateNested(Polymorphism.Runtime)]").Result;
 
-        Assert.Empty(result.CompilationErrors);
+        result.CompilationErrors.Should().BeEmpty();
 
         var emitted = string.Concat(result.Sources.Values);
 
-        Assert.Contains(
-            "internal sealed class CardDynamicValidator : global::ValidationModules.IDynamicValidator",
-            emitted
-        );
-        Assert.Contains(
-            "internal sealed class PremiumDynamicValidator : global::ValidationModules.IDynamicValidator",
-            emitted
-        );
-        Assert.Contains(
-            "internal sealed class CheckoutDynamicValidator : global::ValidationModules.IDynamicValidator",
-            emitted
-        );
-        Assert.Contains(
-            "global::Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddSingleton<"
-                + "global::ValidationModules.IDynamicValidator, global::Sample.CardDynamicValidator>(services);",
-            emitted
-        );
-        Assert.Contains("new global::ValidationModules.DynamicValidatorRegistry(", emitted);
+        emitted
+            .Should()
+            .Contain(
+                "internal sealed class CardDynamicValidator : global::ValidationModules.IDynamicValidator"
+            );
+        emitted
+            .Should()
+            .Contain(
+                "internal sealed class PremiumDynamicValidator : global::ValidationModules.IDynamicValidator"
+            );
+        emitted
+            .Should()
+            .Contain(
+                "internal sealed class CheckoutDynamicValidator : global::ValidationModules.IDynamicValidator"
+            );
+        emitted
+            .Should()
+            .Contain(
+                "global::Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddSingleton<"
+                    + "global::ValidationModules.IDynamicValidator, global::Sample.CardDynamicValidator>(services);"
+            );
+        emitted.Should().Contain("new global::ValidationModules.DynamicValidatorRegistry(");
     }
 
     /// <summary>
@@ -396,8 +398,8 @@ public partial class PolymorphicDescentTests
     {
         var emitted = string.Concat(Run(nested).Result.Sources.Values);
 
-        Assert.DoesNotContain("IDynamicValidator", emitted);
-        Assert.DoesNotContain("DynamicValidatorRegistry", emitted);
+        emitted.Should().NotContain("IDynamicValidator");
+        emitted.Should().NotContain("DynamicValidatorRegistry");
     }
 
     /// <summary>
@@ -425,7 +427,7 @@ public partial class PolymorphicDescentTests
             """
         );
 
-        Assert.Contains(result.Diagnostics, d => d.Id == "VM1504");
+        result.Diagnostics.Should().Contain(d => d.Id == "VM1504");
     }
 
     private static int Occurrences(string text, string value)

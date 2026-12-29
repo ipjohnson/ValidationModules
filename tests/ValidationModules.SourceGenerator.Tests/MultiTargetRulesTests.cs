@@ -1,5 +1,4 @@
 using Microsoft.CodeAnalysis;
-using Xunit;
 
 namespace ValidationModules.SourceGenerator.Tests;
 
@@ -49,24 +48,25 @@ public partial class MultiTargetRulesTests
     {
         var result = GeneratorHarness.Run(TwoTargets);
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.DoesNotContain(result.Diagnostics, d => d.Severity == DiagnosticSeverity.Error);
+        result.CompilationErrors.Should().BeEmpty();
+        result.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error).Should().BeEmpty();
 
-        Assert.Contains(result.Sources.Keys, key => key.Contains("OrderValidator"));
-        Assert.Contains(result.Sources.Keys, key => key.Contains("CustomerValidator"));
+        result.Sources.Keys.Should().Contain(key => key.Contains("OrderValidator"));
+        result.Sources.Keys.Should().Contain(key => key.Contains("CustomerValidator"));
 
         var companion = result.Sources["Sample.CatalogRules_Rules.g.cs"];
 
         // One file, two Describe overloads - a second file would collide on the hint name and
         // AddSource throwing would fail the whole generator.
-        Assert.Equal(
-            2,
+        (
             companion
                 .Split("public static global::ValidationModules.ValidationFlow Describe(")
                 .Length - 1
-        );
-        Assert.Contains("global::Sample.Order x", companion);
-        Assert.Contains("global::Sample.Customer x", companion);
+        )
+            .Should()
+            .Be(2);
+        companion.Should().Contain("global::Sample.Order x");
+        companion.Should().Contain("global::Sample.Customer x");
     }
 
     [VerifyTest]
@@ -74,14 +74,14 @@ public partial class MultiTargetRulesTests
     {
         var result = GeneratorHarness.Run(TwoTargets);
 
-        Assert.Contains(
-            "global::Sample.CatalogRules_Rules.Describe(ref ctx, value)",
-            result.Sources["Sample.OrderValidator.g.cs"]
-        );
-        Assert.Contains(
-            "global::Sample.CatalogRules_Rules.Describe(ref ctx, value)",
-            result.Sources["Sample.CustomerValidator.g.cs"]
-        );
+        result
+            .Sources["Sample.OrderValidator.g.cs"]
+            .Should()
+            .Contain("global::Sample.CatalogRules_Rules.Describe(ref ctx, value)");
+        result
+            .Sources["Sample.CustomerValidator.g.cs"]
+            .Should()
+            .Contain("global::Sample.CatalogRules_Rules.Describe(ref ctx, value)");
     }
 
     [VerifyTest]
@@ -91,7 +91,7 @@ public partial class MultiTargetRulesTests
         // qualification and constant-baking rules as a single-target class.
         var companion = GeneratorHarness.Run(TwoTargets).Sources["Sample.CatalogRules_Rules.g.cs"];
 
-        Assert.Equal(2, companion.Split("Length > 40").Length - 1);
+        (companion.Split("Length > 40").Length - 1).Should().Be(2);
     }
 
     [VerifyTest]
@@ -129,12 +129,12 @@ public partial class MultiTargetRulesTests
             """
         );
 
-        Assert.Empty(result.CompilationErrors);
+        result.CompilationErrors.Should().BeEmpty();
 
         var companion = result.Sources["Sample.CatalogRules_Rules.g.cs"];
 
-        Assert.Contains("ReportRequired(ctx, \"number\")", companion);
-        Assert.Contains("ReportRequired(ctx, \"name\")", companion);
+        companion.Should().Contain("ReportRequired(ctx, \"number\")");
+        companion.Should().Contain("ReportRequired(ctx, \"name\")");
     }
 
     [VerifyTest]
@@ -160,11 +160,11 @@ public partial class MultiTargetRulesTests
             """
         );
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains(
-            "ReportRequired(ctx, \"number\")",
-            result.Sources["Sample.OrderRules_Rules.g.cs"]
-        );
+        result.CompilationErrors.Should().BeEmpty();
+        result
+            .Sources["Sample.OrderRules_Rules.g.cs"]
+            .Should()
+            .Contain("ReportRequired(ctx, \"number\")");
     }
 
     [VerifyTest]
@@ -202,12 +202,12 @@ public partial class MultiTargetRulesTests
             """
         );
 
-        Assert.Contains(result.Diagnostics, d => d.Id == "VM3001");
-        Assert.Contains(result.Sources.Keys, key => key.Contains("CustomerValidator"));
-        Assert.Contains(
-            "ReportRequired(ctx, \"name\")",
-            result.Sources["Sample.CatalogRules_Rules.g.cs"]
-        );
+        result.Diagnostics.Should().Contain(d => d.Id == "VM3001");
+        result.Sources.Keys.Should().Contain(key => key.Contains("CustomerValidator"));
+        result
+            .Sources["Sample.CatalogRules_Rules.g.cs"]
+            .Should()
+            .Contain("ReportRequired(ctx, \"name\")");
     }
 
     [VerifyTest]
@@ -255,11 +255,11 @@ public partial class MultiTargetRulesTests
             """
         );
 
-        Assert.Empty(result.CompilationErrors);
+        result.CompilationErrors.Should().BeEmpty();
 
         var companion = result.Sources["Sample.CatalogRules_Rules.g.cs"];
 
-        Assert.Contains("_facet0", companion);
-        Assert.Contains("_facet1", companion);
+        companion.Should().Contain("_facet0");
+        companion.Should().Contain("_facet1");
     }
 }

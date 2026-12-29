@@ -1,5 +1,3 @@
-using Xunit;
-
 namespace ValidationModules.SourceGenerator.Tests;
 
 /// <summary>
@@ -40,8 +38,8 @@ public partial class RangeStringBoundsTests
     {
         var result = GeneratorHarness.Run(Model(member));
 
-        Assert.Empty(result.Diagnostics);
-        Assert.Empty(result.CompilationErrors);
+        result.Diagnostics.Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -53,9 +51,9 @@ public partial class RangeStringBoundsTests
 
         var emitted = result.Sources["Sample.PetValidator.g.cs"];
 
-        Assert.Contains("new global::System.DateOnly(2000, 1, 15)", emitted);
-        Assert.Contains("new global::System.DateOnly(2100, 12, 31)", emitted);
-        Assert.DoesNotContain("\"2000-01-15\"", emitted);
+        emitted.Should().Contain("new global::System.DateOnly(2000, 1, 15)");
+        emitted.Should().Contain("new global::System.DateOnly(2100, 12, 31)");
+        emitted.Should().NotContain("\"2000-01-15\"");
     }
 
     [VerifyTest]
@@ -65,7 +63,7 @@ public partial class RangeStringBoundsTests
             Model("[Range(\"0.00\", \"9.99\")] public decimal Price { get; init; }")
         );
 
-        Assert.Contains("9.99m", result.Sources["Sample.PetValidator.g.cs"]);
+        result.Sources["Sample.PetValidator.g.cs"].Should().Contain("9.99m");
     }
 
     [VerifyTest]
@@ -77,10 +75,10 @@ public partial class RangeStringBoundsTests
             )
         );
 
-        Assert.Contains(
-            "new global::System.TimeSpan(1, 2, 3, 4, 5)",
-            result.Sources["Sample.PetValidator.g.cs"]
-        );
+        result
+            .Sources["Sample.PetValidator.g.cs"]
+            .Should()
+            .Contain("new global::System.TimeSpan(1, 2, 3, 4, 5)");
     }
 
     [VerifyTest]
@@ -94,10 +92,10 @@ public partial class RangeStringBoundsTests
             )
         );
 
-        Assert.Contains(
-            "global::System.DateTimeKind.Unspecified",
-            result.Sources["Sample.PetValidator.g.cs"]
-        );
+        result
+            .Sources["Sample.PetValidator.g.cs"]
+            .Should()
+            .Contain("global::System.DateTimeKind.Unspecified");
     }
 
     /// <summary>
@@ -126,8 +124,8 @@ public partial class RangeStringBoundsTests
             )
         );
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains(expected, result.Sources["Sample.PetValidator.g.cs"]);
+        result.CompilationErrors.Should().BeEmpty();
+        result.Sources["Sample.PetValidator.g.cs"].Should().Contain(expected);
     }
 
     /// <summary>
@@ -155,8 +153,8 @@ public partial class RangeStringBoundsTests
             )
         );
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains(expected, result.Sources["Sample.PetValidator.g.cs"]);
+        result.CompilationErrors.Should().BeEmpty();
+        result.Sources["Sample.PetValidator.g.cs"].Should().Contain(expected);
     }
 
     [VerifyTest]
@@ -168,10 +166,10 @@ public partial class RangeStringBoundsTests
             )
         );
 
-        Assert.Contains(
-            "new global::System.DateOnly(2024, 1, 1)",
-            result.Sources["Sample.PetValidator.g.cs"]
-        );
+        result
+            .Sources["Sample.PetValidator.g.cs"]
+            .Should()
+            .Contain("new global::System.DateOnly(2024, 1, 1)");
     }
 
     [VerifyTest]
@@ -190,7 +188,7 @@ public partial class RangeStringBoundsTests
                 .Split(["new global::System.DateOnly(2000, 1, 1)"], StringSplitOptions.None)
                 .Length - 1;
 
-        Assert.Equal(3, occurrences);
+        occurrences.Should().Be(3);
     }
 
     [VerifyTest]
@@ -203,7 +201,7 @@ public partial class RangeStringBoundsTests
     {
         var result = GeneratorHarness.Run(Model(member));
 
-        Assert.Single(result.Diagnostics, d => d.Id == "VM1103");
+        Single(result.Diagnostics, d => d.Id == "VM1103");
     }
 
     [VerifyTest]
@@ -213,10 +211,10 @@ public partial class RangeStringBoundsTests
             Model("[Range(\"not-a-date\", \"2100-01-01\")] public DateOnly Born { get; init; }")
         );
 
-        var message = Assert.Single(result.Diagnostics, d => d.Id == "VM1103").GetMessage();
+        var message = Single(result.Diagnostics, d => d.Id == "VM1103").GetMessage();
 
-        Assert.Contains("Born", message);
-        Assert.Contains("DateOnly", message);
+        message.Should().Contain("Born");
+        message.Should().Contain("DateOnly");
     }
 
     [VerifyTest]
@@ -235,12 +233,14 @@ public partial class RangeStringBoundsTests
             )
         );
 
-        Assert.Single(result.Diagnostics, d => d.Id == "VM1103");
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains(
-            "global::ValidationModules.ValidationContextExtensions.ReportRequired(ctx, \"name\", value: value.Name)",
-            result.Sources["Sample.PetValidator.g.cs"]
-        );
+        Single(result.Diagnostics, d => d.Id == "VM1103");
+        result.CompilationErrors.Should().BeEmpty();
+        result
+            .Sources["Sample.PetValidator.g.cs"]
+            .Should()
+            .Contain(
+                "global::ValidationModules.ValidationContextExtensions.ReportRequired(ctx, \"name\", value: value.Name)"
+            );
     }
 
     [VerifyTest]
@@ -251,8 +251,8 @@ public partial class RangeStringBoundsTests
             Model("[Range(\"a\", \"z\")] public string? Grade { get; init; }")
         );
 
-        Assert.Single(result.Diagnostics, d => d.Id == "VM1003");
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM1103");
+        Single(result.Diagnostics, d => d.Id == "VM1003");
+        result.Diagnostics.Where(d => d.Id == "VM1103").Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -268,8 +268,8 @@ public partial class RangeStringBoundsTests
             )
         );
 
-        Assert.Empty(result.Diagnostics);
-        Assert.Empty(result.CompilationErrors);
+        result.Diagnostics.Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -280,8 +280,8 @@ public partial class RangeStringBoundsTests
             Model("[Range(0, 30)] public decimal Price { get; init; }")
         );
 
-        Assert.Empty(result.Diagnostics);
-        Assert.Empty(result.CompilationErrors);
+        result.Diagnostics.Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -293,11 +293,11 @@ public partial class RangeStringBoundsTests
             )
         );
 
-        Assert.Contains(
-            ">= new global::System.DateOnly(2100, 1, 1)",
-            result.Sources["Sample.PetValidator.g.cs"]
-        );
-        Assert.Empty(result.CompilationErrors);
+        result
+            .Sources["Sample.PetValidator.g.cs"]
+            .Should()
+            .Contain(">= new global::System.DateOnly(2100, 1, 1)");
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -319,7 +319,7 @@ public partial class RangeStringBoundsTests
             """
         );
 
-        Assert.Empty(result.Diagnostics);
-        Assert.Empty(result.CompilationErrors);
+        result.Diagnostics.Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
     }
 }

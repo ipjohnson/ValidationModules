@@ -1,6 +1,5 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
-using Xunit;
 
 namespace ValidationModules.SourceGenerator.Tests;
 
@@ -63,6 +62,7 @@ public partial class CrossAssemblyMetadataSpike
         }
         """;
 
+    [VerifyHelper]
     private static INamedTypeSymbol Lookup(string metadataName)
     {
         var reference = GeneratorHarness.CompileToReference(BaseAssembly, "Shared.Fixture");
@@ -77,9 +77,11 @@ public partial class CrossAssemblyMetadataSpike
             )
         );
 
-        Assert.Empty(
-            compilation.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error)
-        );
+        compilation
+            .GetDiagnostics()
+            .Where(d => d.Severity == DiagnosticSeverity.Error)
+            .Should()
+            .BeEmpty();
 
         return compilation.GetTypeByMetadataName(metadataName)
             ?? throw new InvalidOperationException($"'{metadataName}' did not resolve.");
@@ -89,22 +91,19 @@ public partial class CrossAssemblyMetadataSpike
     public void ConstraintAttributesOnAMetadataBaseType_AreVisibleToTheDerivedType()
     {
         var derived = Lookup("Consumer.CreateOrder");
-        var baseType = derived.BaseType;
+        var baseType = NotNull(derived.BaseType);
 
-        Assert.NotNull(baseType);
-        Assert.Equal("Shared.Fixture", baseType!.ContainingAssembly.Name);
+        baseType.ContainingAssembly.Name.Should().Be("Shared.Fixture");
 
-        var correlationId = Assert.IsAssignableFrom<IPropertySymbol>(
-            Assert.Single(baseType.GetMembers("CorrelationId"))
-        );
+        var correlationId = Is<IPropertySymbol>(Single(baseType.GetMembers("CorrelationId")));
 
         var names = correlationId
             .GetAttributes()
             .Select(attribute => attribute.AttributeClass?.Name)
             .ToList();
 
-        Assert.Contains("RequiredAttribute", names);
-        Assert.Contains("StringLengthAttribute", names);
+        names.Should().Contain("RequiredAttribute");
+        names.Should().Contain("StringLengthAttribute");
     }
 
     /// <summary>
@@ -124,13 +123,10 @@ public partial class CrossAssemblyMetadataSpike
             .GetAttributes()
             .Single(attribute => attribute.AttributeClass?.Name == "StringLengthAttribute");
 
-        Assert.Equal([64], stringLength.ConstructorArguments.Select(argument => argument.Value));
-        Assert.Equal(
-            1,
-            Assert
-                .Single(stringLength.NamedArguments, argument => argument.Key == "Min")
-                .Value.Value
-        );
+        stringLength.ConstructorArguments.Select(argument => argument.Value).Should().Equal([64]);
+        Single(stringLength.NamedArguments, argument => argument.Key == "Min")
+            .Value.Value.Should()
+            .Be(1);
     }
 
     /// <summary>
@@ -142,20 +138,19 @@ public partial class CrossAssemblyMetadataSpike
     {
         var document = Lookup("Consumer.Document");
 
-        var contract = Assert.Single(document.AllInterfaces, i => i.Name == "IAudited");
+        var contract = Single(document.AllInterfaces, i => i.Name == "IAudited");
         var declared = (IPropertySymbol)contract.GetMembers("ModifiedBy").Single();
 
-        Assert.Contains(
-            declared.GetAttributes(),
-            attribute => attribute.AttributeClass?.Name == "RequiredAttribute"
-        );
+        declared
+            .GetAttributes()
+            .Should()
+            .Contain(attribute => attribute.AttributeClass?.Name == "RequiredAttribute");
 
         // The half the walk actually needs: getting from the interface declaration to the property
         // the generated validator will read.
-        var implementation = document.FindImplementationForInterfaceMember(declared);
+        var implementation = NotNull(document.FindImplementationForInterfaceMember(declared));
 
-        Assert.NotNull(implementation);
-        Assert.Equal("ModifiedBy", implementation!.Name);
-        Assert.Empty(((IPropertySymbol)implementation).GetAttributes());
+        implementation.Name.Should().Be("ModifiedBy");
+        ((IPropertySymbol)implementation).GetAttributes().Should().BeEmpty();
     }
 }

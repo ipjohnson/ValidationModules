@@ -1,5 +1,3 @@
-using Xunit;
-
 namespace ValidationModules.SourceGenerator.Tests;
 
 /// <summary>
@@ -39,7 +37,7 @@ public partial class KeywordIdentifierTests
             """
         );
 
-        Assert.Empty(result.CompilationErrors);
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -73,7 +71,7 @@ public partial class KeywordIdentifierTests
             """
         );
 
-        Assert.Empty(result.CompilationErrors);
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     /// <summary>
@@ -100,9 +98,9 @@ public partial class KeywordIdentifierTests
 
         var source = result.Sources["Api.PayloadValidator.g.cs"];
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains("\"object\"", source);
-        Assert.DoesNotContain("\"@object\"", source);
+        result.CompilationErrors.Should().BeEmpty();
+        source.Should().Contain("\"object\"");
+        source.Should().NotContain("\"@object\"");
     }
 
     /// <summary>
@@ -140,7 +138,7 @@ public partial class KeywordIdentifierTests
             """
         );
 
-        Assert.Empty(result.CompilationErrors);
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -163,7 +161,7 @@ public partial class KeywordIdentifierTests
             """
         );
 
-        Assert.Empty(result.CompilationErrors);
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -187,7 +185,7 @@ public partial class KeywordIdentifierTests
             """
         );
 
-        Assert.Empty(result.CompilationErrors);
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -211,7 +209,7 @@ public partial class KeywordIdentifierTests
             """
         );
 
-        Assert.Empty(result.CompilationErrors);
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -229,7 +227,7 @@ public partial class KeywordIdentifierTests
             """
         );
 
-        Assert.Empty(result.CompilationErrors);
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -247,12 +245,12 @@ public partial class KeywordIdentifierTests
             """
         );
 
-        Assert.Empty(result.CompilationErrors);
+        result.CompilationErrors.Should().BeEmpty();
 
         // Asserted as present, not only as compiling: the '@' in the namespace's display string
         // used to crash AddSource on the hint name, which killed every output of the generator -
         // and a compilation with no generated source at all passed the emptiness check above.
-        Assert.Contains("object.Models.PayloadValidator.g.cs", result.Sources.Keys);
+        result.Sources.Keys.Should().Contain("object.Models.PayloadValidator.g.cs");
     }
 
     /// <summary>
@@ -278,9 +276,9 @@ public partial class KeywordIdentifierTests
             """
         );
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains("object.Models.PayloadValidator.g.cs", result.Sources.Keys);
-        Assert.Contains("object.Models.AddressValidator.g.cs", result.Sources.Keys);
+        result.CompilationErrors.Should().BeEmpty();
+        result.Sources.Keys.Should().Contain("object.Models.PayloadValidator.g.cs");
+        result.Sources.Keys.Should().Contain("object.Models.AddressValidator.g.cs");
     }
 
     /// <summary>
@@ -309,7 +307,7 @@ public partial class KeywordIdentifierTests
             """
         );
 
-        Assert.Empty(result.CompilationErrors);
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     /// <summary>
@@ -332,6 +330,6 @@ public partial class KeywordIdentifierTests
             assemblyName: "object"
         );
 
-        Assert.Empty(result.CompilationErrors);
+        result.CompilationErrors.Should().BeEmpty();
     }
 }

@@ -1,5 +1,3 @@
-using Xunit;
-
 namespace ValidationModules.SourceGenerator.Tests;
 
 /// <summary>
@@ -52,7 +50,7 @@ public partial class RangeBoundLiteralTypeTests
             """
         );
 
-        Assert.Empty(result.CompilationErrors);
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -71,7 +69,7 @@ public partial class RangeBoundLiteralTypeTests
             """
         );
 
-        Assert.Empty(result.CompilationErrors);
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     /// <summary>
@@ -102,7 +100,7 @@ public partial class RangeBoundLiteralTypeTests
             """
         );
 
-        Assert.Empty(result.CompilationErrors);
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     /// <summary>
@@ -125,7 +123,7 @@ public partial class RangeBoundLiteralTypeTests
             """
         );
 
-        Assert.Empty(result.CompilationErrors);
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     /// <summary>
@@ -147,11 +145,13 @@ public partial class RangeBoundLiteralTypeTests
             """
         );
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains(
-            "new global::ValidationModules.ValidationMessageInfo(global::ValidationModules.ValidationMessageTemplates.RangeBetween, 0, 23)",
-            result.Sources["Api.LimitsValidator.g.cs"]
-        );
+        result.CompilationErrors.Should().BeEmpty();
+        result
+            .Sources["Api.LimitsValidator.g.cs"]
+            .Should()
+            .Contain(
+                "new global::ValidationModules.ValidationMessageInfo(global::ValidationModules.ValidationMessageTemplates.RangeBetween, 0, 23)"
+            );
     }
 
     /// <summary>
@@ -176,11 +176,12 @@ public partial class RangeBoundLiteralTypeTests
 
         var source = result.Sources["Api.LimitsValidator.g.cs"];
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains(
-            "new global::ValidationModules.ValidationMessageInfo(global::ValidationModules.ValidationMessageTemplates.RangeBetween, 0L, 4294967295L)",
-            source
-        );
+        result.CompilationErrors.Should().BeEmpty();
+        source
+            .Should()
+            .Contain(
+                "new global::ValidationModules.ValidationMessageInfo(global::ValidationModules.ValidationMessageTemplates.RangeBetween, 0L, 4294967295L)"
+            );
     }
 
     /// <summary>
@@ -205,9 +206,9 @@ public partial class RangeBoundLiteralTypeTests
 
         var source = result.Sources["Api.MoneyValidator.g.cs"];
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains("0m", source);
-        Assert.Contains("4294967295m", source);
+        result.CompilationErrors.Should().BeEmpty();
+        source.Should().Contain("0m");
+        source.Should().Contain("4294967295m");
     }
 
     /// <summary>
@@ -230,8 +231,8 @@ public partial class RangeBoundLiteralTypeTests
             """
         );
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains(result.Diagnostics, d => d.Id == "VM1103");
+        result.CompilationErrors.Should().BeEmpty();
+        result.Diagnostics.Should().Contain(d => d.Id == "VM1103");
     }
 
     /// <summary>
@@ -258,6 +259,6 @@ public partial class RangeBoundLiteralTypeTests
             """
         );
 
-        Assert.Empty(result.CompilationErrors);
+        result.CompilationErrors.Should().BeEmpty();
     }
 }

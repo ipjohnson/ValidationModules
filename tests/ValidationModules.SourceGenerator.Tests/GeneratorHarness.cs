@@ -218,7 +218,19 @@ public static class GeneratorHarness
             .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
             .ToImmutableArray();
 
+        TrackDiagnostics(diagnostics);
+
         return new Result(diagnostics, sources, compilationErrors);
+    }
+
+    /// <summary>
+    /// Lists <paramref name="diagnostics"/> in the failure record of the running test.
+    /// <c>Single(diagnostics, predicate)</c> with no match reports only the count.
+    /// </summary>
+    internal static void TrackDiagnostics(ImmutableArray<Diagnostic> diagnostics)
+    {
+        var reported = diagnostics.Select(diagnostic => diagnostic.ToString()).ToArray();
+        Track(reported);
     }
 
     /// <summary>
@@ -269,6 +281,8 @@ public static class GeneratorHarness
             // the latter lives in the abstractions and BuildServiceProvider does not.
             typeof(Microsoft.Extensions.DependencyInjection.ServiceCollectionContainerBuilderExtensions).Assembly,
             typeof(object).Assembly,
+            // Uri lives in System.Private.Uri, which a filtered run may not have loaded yet.
+            typeof(Uri).Assembly,
             // System.ComponentModel carries the type-forward for IServiceProvider, which the emitted
             // registration table's factory delegates take. Without it the validators compile and the
             // registration does not, so CompilationErrors reports a missing reference on every run

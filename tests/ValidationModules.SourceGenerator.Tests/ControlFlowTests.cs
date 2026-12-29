@@ -1,5 +1,3 @@
-using Xunit;
-
 namespace ValidationModules.SourceGenerator.Tests;
 
 /// <summary>
@@ -38,15 +36,16 @@ public partial class ControlFlowTests
             """
         );
 
+    [VerifyHelper]
     private static string Region(string body, string extraTypes = "")
     {
         var result = Run(body, extraTypes);
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.DoesNotContain(
-            result.Diagnostics,
-            d => d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error
-        );
+        result.CompilationErrors.Should().BeEmpty();
+        result
+            .Diagnostics.Where(d => d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error)
+            .Should()
+            .BeEmpty();
 
         return result.Sources.Single(source => source.Key.Contains("_Rules")).Value;
     }
@@ -64,12 +63,13 @@ public partial class ControlFlowTests
             """
         );
 
-        Assert.Contains("if (x.IsExpedited)\n        {", region);
-        Assert.Contains("var missingReason = string.IsNullOrWhiteSpace(x.Reason);", region);
-        Assert.Contains(
-            "!missingReason && (x.Reason is not null && (x.Reason.Length < 2 || x.Reason.Length > 500))",
-            region
-        );
+        region.Should().Contain("if (x.IsExpedited)\n        {");
+        region.Should().Contain("var missingReason = string.IsNullOrWhiteSpace(x.Reason);");
+        region
+            .Should()
+            .Contain(
+                "!missingReason && (x.Reason is not null && (x.Reason.Length < 2 || x.Reason.Length > 500))"
+            );
     }
 
     [VerifyTest]
@@ -87,12 +87,12 @@ public partial class ControlFlowTests
             """
         );
 
-        Assert.Contains("if (x.IsAuto)\n        {", region);
-        Assert.Contains("}\n        else if (x.Tier > 2)\n        {", region);
-        Assert.Contains("}\n        else\n        {", region);
-        Assert.Contains("ReportRequired(ctx, \"plate\")", region);
-        Assert.Contains("ReportRequired(ctx, \"reference\")", region);
-        Assert.Contains("ReportRequired(ctx, \"reason\")", region);
+        region.Should().Contain("if (x.IsAuto)\n        {");
+        region.Should().Contain("}\n        else if (x.Tier > 2)\n        {");
+        region.Should().Contain("}\n        else\n        {");
+        region.Should().Contain("ReportRequired(ctx, \"plate\")");
+        region.Should().Contain("ReportRequired(ctx, \"reference\")");
+        region.Should().Contain("ReportRequired(ctx, \"reason\")");
     }
 
     [VerifyTest]
@@ -111,10 +111,10 @@ public partial class ControlFlowTests
             """
         );
 
-        Assert.Contains("switch (x.Tier)\n        {", region);
-        Assert.Contains("case 1:", region);
-        Assert.Contains("ReportRequired(ctx, \"reason\")", region);
-        Assert.Contains("ReportRequired(ctx, \"reference\")", region);
+        region.Should().Contain("switch (x.Tier)\n        {");
+        region.Should().Contain("case 1:");
+        region.Should().Contain("ReportRequired(ctx, \"reason\")");
+        region.Should().Contain("ReportRequired(ctx, \"reference\")");
     }
 
     // -- semantics are C# ----------------------------------------------------------------------
@@ -143,7 +143,7 @@ public partial class ControlFlowTests
             """
         );
 
-        Assert.Equal(2, region.Split("Gate.Open()").Length - 1);
+        (region.Split("Gate.Open()").Length - 1).Should().Be(2);
     }
 
     [VerifyTest]
@@ -158,8 +158,8 @@ public partial class ControlFlowTests
             """
         );
 
-        Assert.Contains("var digits = x.Plate?.Length ?? 0;", region);
-        Assert.Contains("if (digits > 3)\n        {", region);
+        region.Should().Contain("var digits = x.Plate?.Length ?? 0;");
+        region.Should().Contain("if (digits > 3)\n        {");
     }
 
     [VerifyTest]
@@ -173,11 +173,12 @@ public partial class ControlFlowTests
             """
         );
 
-        Assert.Contains("if (x.IsExpedited)\n        {", region);
-        Assert.Contains(
-            "if (!(x.Tier >= 2) && ctx.Report(\"tier\", \"expedite_tier\", \"tier >= 2.\").ShouldStop)",
-            region
-        );
+        region.Should().Contain("if (x.IsExpedited)\n        {");
+        region
+            .Should()
+            .Contain(
+                "if (!(x.Tier >= 2) && ctx.Report(\"tier\", \"expedite_tier\", \"tier >= 2.\").ShouldStop)"
+            );
     }
 
     /// <summary>
@@ -196,8 +197,8 @@ public partial class ControlFlowTests
             """
         );
 
-        Assert.Contains("return global::ValidationModules.ValidationFlow.Continue;", region);
-        Assert.Contains("ReportRequired(ctx, \"reason\")", region);
+        region.Should().Contain("return global::ValidationModules.ValidationFlow.Continue;");
+        region.Should().Contain("ReportRequired(ctx, \"reason\")");
     }
 
     /// <summary>
@@ -220,6 +221,6 @@ public partial class ControlFlowTests
         var reason = region.IndexOf("\"reason\"", StringComparison.Ordinal);
         var reference = region.IndexOf("\"reference\"", StringComparison.Ordinal);
 
-        Assert.True(plate < reason && reason < reference);
+        reason.Should().BeGreaterThan(plate).And.BeLessThan(reference);
     }
 }

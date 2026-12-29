@@ -1,7 +1,6 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using Xunit;
 
 namespace ValidationModules.SourceGenerator.Tests;
 
@@ -57,8 +56,8 @@ public partial class RangeInferenceTests
     {
         var result = GeneratorHarness.Run(Rules($"        {statement}"));
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.DoesNotContain(result.Diagnostics, d => d.Severity >= DiagnosticSeverity.Warning);
+        result.CompilationErrors.Should().BeEmpty();
+        result.Diagnostics.Where(d => d.Severity >= DiagnosticSeverity.Warning).Should().BeEmpty();
     }
 
     /// <summary>
@@ -78,9 +77,9 @@ public partial class RangeInferenceTests
     {
         var result = GeneratorHarness.Run(Rules($"        {statement}"));
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.DoesNotContain(result.Diagnostics, d => d.Severity >= DiagnosticSeverity.Warning);
-        Assert.Contains(expected, result.Sources["Sample.TelemetryRules_Rules.g.cs"]);
+        result.CompilationErrors.Should().BeEmpty();
+        result.Diagnostics.Where(d => d.Severity >= DiagnosticSeverity.Warning).Should().BeEmpty();
+        result.Sources["Sample.TelemetryRules_Rules.g.cs"].Should().Contain(expected);
     }
 
     /// <summary>
@@ -151,11 +150,11 @@ public partial class RangeInferenceTests
             )
         );
 
-        Assert.Empty(
-            compilation
-                .GetDiagnostics(cancellationToken)
-                .Where(d => d.Severity == DiagnosticSeverity.Error)
-        );
+        compilation
+            .GetDiagnostics(cancellationToken)
+            .Where(d => d.Severity == DiagnosticSeverity.Error)
+            .Should()
+            .BeEmpty();
 
         var model = compilation.GetSemanticModel(tree);
         var calls = tree.GetRoot(cancellationToken)
@@ -164,8 +163,13 @@ public partial class RangeInferenceTests
             .Select(call => (IMethodSymbol)model.GetSymbolInfo(call).Symbol!)
             .ToList();
 
-        Assert.Equal(
-            [
+        calls
+            .Where(method => method.Name == "For")
+            .Select(method =>
+                ((INamedTypeSymbol)method.ReturnType).TypeArguments[1].ToDisplayString()
+            )
+            .Should()
+            .Equal([
                 "double",
                 "double?",
                 "int",
@@ -174,28 +178,20 @@ public partial class RangeInferenceTests
                 "Sample.Part?",
                 "System.Collections.Generic.IReadOnlyList<Sample.Part>?",
                 "TValue",
-            ],
-            calls
-                .Where(method => method.Name == "For")
-                .Select(method =>
-                    ((INamedTypeSymbol)method.ReturnType).TypeArguments[1].ToDisplayString()
-                )
-        );
+            ]);
 
         // A nullable chain still binds the MultipleOf overload that names its type, not the
         // generic one beside it.
-        Assert.Equal(
-            ["double", "double", "int", "long"],
-            calls
-                .Where(method => method.Name == "MultipleOf")
-                .Select(method => method.Parameters.Single().Type.ToDisplayString())
-        );
-        Assert.Equal(
-            [2, 1, 2, 1],
-            calls
-                .Where(method => method.Name == "MultipleOf")
-                .Select(method => method.ReducedFrom!.TypeParameters.Length)
-        );
+        calls
+            .Where(method => method.Name == "MultipleOf")
+            .Select(method => method.Parameters.Single().Type.ToDisplayString())
+            .Should()
+            .Equal(["double", "double", "int", "long"]);
+        calls
+            .Where(method => method.Name == "MultipleOf")
+            .Select(method => method.ReducedFrom!.TypeParameters.Length)
+            .Should()
+            .Equal([2, 1, 2, 1]);
     }
 
     /// <summary>
@@ -207,12 +203,12 @@ public partial class RangeInferenceTests
     {
         var result = GeneratorHarness.Run(Rules("        rules.Range(x.Latitude, -90, 90);"));
 
-        Assert.Empty(result.CompilationErrors);
+        result.CompilationErrors.Should().BeEmpty();
 
         var region = result.Sources["Sample.TelemetryRules_Rules.g.cs"];
 
-        Assert.Contains("\"latitude\"", region);
-        Assert.Contains("x.Latitude < -90", region);
+        region.Should().Contain("\"latitude\"");
+        region.Should().Contain("x.Latitude < -90");
     }
 
     /// <summary>
@@ -227,14 +223,14 @@ public partial class RangeInferenceTests
             Rules("        rules.Range(x.BatteryKwh.Value, 10, 300);")
         );
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.Single(result.Diagnostics, d => d.Id == "VM3104");
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM3001");
+        result.CompilationErrors.Should().BeEmpty();
+        Single(result.Diagnostics, d => d.Id == "VM3104");
+        result.Diagnostics.Where(d => d.Id == "VM3001").Should().BeEmpty();
 
         var region = result.Sources["Sample.TelemetryRules_Rules.g.cs"];
 
-        Assert.Contains("\"batteryKwh\"", region);
-        Assert.DoesNotContain("batteryKwh.value", region);
+        region.Should().Contain("\"batteryKwh\"");
+        region.Should().NotContain("batteryKwh.value");
     }
 
     /// <summary>
@@ -248,8 +244,8 @@ public partial class RangeInferenceTests
     {
         var result = GeneratorHarness.Run(Rules("        rules.Require(x.Age);"));
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.Single(result.Diagnostics, d => d.Id == "VM3101");
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM3001");
+        result.CompilationErrors.Should().BeEmpty();
+        Single(result.Diagnostics, d => d.Id == "VM3101");
+        result.Diagnostics.Where(d => d.Id == "VM3001").Should().BeEmpty();
     }
 }

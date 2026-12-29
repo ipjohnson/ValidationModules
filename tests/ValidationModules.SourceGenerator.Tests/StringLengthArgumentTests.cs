@@ -1,5 +1,3 @@
-using Xunit;
-
 namespace ValidationModules.SourceGenerator.Tests;
 
 /// <summary>
@@ -25,12 +23,12 @@ public partial class StringLengthArgumentTests
             Model("System.ComponentModel.DataAnnotations", "[StringLength(50)]")
         );
 
-        Assert.Empty(native.CompilationErrors);
-        Assert.Empty(bridged.CompilationErrors);
-        Assert.Equal(
-            bridged.Sources["Sample.SignupValidator.g.cs"],
-            native.Sources["Sample.SignupValidator.g.cs"]
-        );
+        native.CompilationErrors.Should().BeEmpty();
+        bridged.CompilationErrors.Should().BeEmpty();
+        native
+            .Sources["Sample.SignupValidator.g.cs"]
+            .Should()
+            .Be(bridged.Sources["Sample.SignupValidator.g.cs"]);
     }
 
     [VerifyTest]
@@ -42,8 +40,8 @@ public partial class StringLengthArgumentTests
 
         var emitted = result.Sources["Sample.SignupValidator.g.cs"];
 
-        Assert.Contains("value.Name.Length > 50", emitted);
-        Assert.DoesNotContain("value.Name.Length < 50", emitted);
+        emitted.Should().Contain("value.Name.Length > 50");
+        emitted.Should().NotContain("value.Name.Length < 50");
     }
 
     [VerifyTest]
@@ -56,15 +54,15 @@ public partial class StringLengthArgumentTests
             Model("System.ComponentModel.DataAnnotations", "[StringLength(50, MinimumLength = 2)]")
         );
 
-        Assert.Empty(native.CompilationErrors);
-        Assert.Contains(
-            "value.Name.Length < 2 || value.Name.Length > 50",
-            native.Sources["Sample.SignupValidator.g.cs"]
-        );
-        Assert.Equal(
-            bridged.Sources["Sample.SignupValidator.g.cs"],
-            native.Sources["Sample.SignupValidator.g.cs"]
-        );
+        native.CompilationErrors.Should().BeEmpty();
+        native
+            .Sources["Sample.SignupValidator.g.cs"]
+            .Should()
+            .Contain("value.Name.Length < 2 || value.Name.Length > 50");
+        native
+            .Sources["Sample.SignupValidator.g.cs"]
+            .Should()
+            .Be(bridged.Sources["Sample.SignupValidator.g.cs"]);
     }
 
     /// <summary>
@@ -79,7 +77,7 @@ public partial class StringLengthArgumentTests
     {
         var result = GeneratorHarness.Run(Model("ValidationModules.Constraints", attribute));
 
-        Assert.Contains(result.CompilationErrors, diagnostic => diagnostic.Id == error);
+        result.CompilationErrors.Should().Contain(diagnostic => diagnostic.Id == error);
     }
 
     private static string Model(string vocabulary, string attribute) =>

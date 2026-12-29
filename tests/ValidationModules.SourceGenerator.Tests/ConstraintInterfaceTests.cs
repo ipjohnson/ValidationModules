@@ -1,5 +1,4 @@
 using Microsoft.CodeAnalysis;
-using Xunit;
 
 namespace ValidationModules.SourceGenerator.Tests;
 
@@ -40,24 +39,26 @@ public partial class ConstraintInterfaceTests
                 """
         );
 
-        Assert.Empty(result.Diagnostics);
+        result.Diagnostics.Should().BeEmpty();
 
         var emitted = result.Sources["Sample.ProductValidator.g.cs"];
 
         // The field is typed as the attribute class, so both calls bind on it directly - no
         // interface dispatch anywhere the author implemented implicitly.
-        Assert.Contains(
-            "private static readonly global::Sample.SkuCheckAttribute CodeConstraint0 = new global::Sample.SkuCheckAttribute();",
-            emitted
-        );
+        emitted
+            .Should()
+            .Contain(
+                "private static readonly global::Sample.SkuCheckAttribute CodeConstraint0 = new global::Sample.SkuCheckAttribute();"
+            );
 
         // Null skips, like every structural constraint - the interface's contract says null
         // never arrives.
-        Assert.Contains(
-            "value.Code is not null && CodeConstraint0.Validate(ref ctx, value.Code, \"code\").ShouldStop",
-            emitted
-        );
-        Assert.Empty(result.CompilationErrors);
+        emitted
+            .Should()
+            .Contain(
+                "value.Code is not null && CodeConstraint0.Validate(ref ctx, value.Code, \"code\").ShouldStop"
+            );
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -83,16 +84,17 @@ public partial class ConstraintInterfaceTests
             """
         );
 
-        Assert.Empty(result.Diagnostics);
+        result.Diagnostics.Should().BeEmpty();
 
         var emitted = result.Sources["Sample.ProductValidator.g.cs"];
 
-        Assert.Contains(
-            "((global::ValidationModules.IConstraintFor<string>)CodeConstraint0).Validate(ref ctx, value.Code, \"code\")",
-            emitted
-        );
-        Assert.Contains("!CodeConstraint0.IsValid(value.Code)", emitted);
-        Assert.Empty(result.CompilationErrors);
+        emitted
+            .Should()
+            .Contain(
+                "((global::ValidationModules.IConstraintFor<string>)CodeConstraint0).Validate(ref ctx, value.Code, \"code\")"
+            );
+        emitted.Should().Contain("!CodeConstraint0.IsValid(value.Code)");
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -123,15 +125,15 @@ public partial class ConstraintInterfaceTests
             """
         );
 
-        Assert.Empty(result.Diagnostics);
+        result.Diagnostics.Should().BeEmpty();
 
         // Built once from the declaration's constants - the state the constructor computes from
         // them is the reason to choose this shape over a static check.
-        Assert.Contains(
-            "= new global::Sample.OneOfAttribute(new string[] { \"email\", \"sms\" });",
-            result.Sources["Sample.ProductValidator.g.cs"]
-        );
-        Assert.Empty(result.CompilationErrors);
+        result
+            .Sources["Sample.ProductValidator.g.cs"]
+            .Should()
+            .Contain("= new global::Sample.OneOfAttribute(new string[] { \"email\", \"sms\" });");
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -158,15 +160,17 @@ public partial class ConstraintInterfaceTests
             """
         );
 
-        Assert.Empty(result.Diagnostics);
+        result.Diagnostics.Should().BeEmpty();
 
         // An int? member matches IConstraintFor<int>: the guard skips null and the call unwraps,
         // so the author's check reads the value type it declared, unboxed.
-        Assert.Contains(
-            "value.Count is not null && CountConstraint0.Validate(ref ctx, value.Count.Value, \"count\").ShouldStop",
-            result.Sources["Sample.ProductValidator.g.cs"]
-        );
-        Assert.Empty(result.CompilationErrors);
+        result
+            .Sources["Sample.ProductValidator.g.cs"]
+            .Should()
+            .Contain(
+                "value.Count is not null && CountConstraint0.Validate(ref ctx, value.Count.Value, \"count\").ShouldStop"
+            );
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -205,12 +209,13 @@ public partial class ConstraintInterfaceTests
 
         // A default ImmutableArray is missing, as null is, so it never reaches the author's check,
         // whether or not a nullable holds it.
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains(
-            $"{present} && TagsConstraint0.Validate(ref ctx, {value}, \"tags\").ShouldStop",
-            emitted
-        );
-        Assert.Contains($"{present} && !TagsConstraint0.IsValid({value})", fastPath);
+        result.CompilationErrors.Should().BeEmpty();
+        emitted
+            .Should()
+            .Contain(
+                $"{present} && TagsConstraint0.Validate(ref ctx, {value}, \"tags\").ShouldStop"
+            );
+        fastPath.Should().Contain($"{present} && !TagsConstraint0.IsValid({value})");
     }
 
     [VerifyTest]
@@ -232,7 +237,9 @@ public partial class ConstraintInterfaceTests
 
         // IsValid exists on the interface precisely so this path survives: the verdict without a
         // collector, through the same hoisted instance.
-        Assert.Contains("value.Code is not null && !CodeConstraint0.IsValid(value.Code)", fastPath);
+        fastPath
+            .Should()
+            .Contain("value.Code is not null && !CodeConstraint0.IsValid(value.Code)");
     }
 
     [VerifyTest]
@@ -265,17 +272,16 @@ public partial class ConstraintInterfaceTests
 
         // No shared field; the construction happens where the check does, on both paths - and the
         // cost is stated as an Info at the site that pays it.
-        Assert.DoesNotContain("private static readonly global::Sample.StampAttribute", emitted);
-        Assert.Contains(
-            "new global::Sample.StampAttribute().Validate(ref ctx, value.Code, \"code\")",
-            emitted
-        );
-        Assert.Contains("!new global::Sample.StampAttribute().IsValid(value.Code)", emitted);
+        emitted.Should().NotContain("private static readonly global::Sample.StampAttribute");
+        emitted
+            .Should()
+            .Contain("new global::Sample.StampAttribute().Validate(ref ctx, value.Code, \"code\")");
+        emitted.Should().Contain("!new global::Sample.StampAttribute().IsValid(value.Code)");
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM1603");
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM1603");
 
-        Assert.Equal(DiagnosticSeverity.Info, diagnostic.Severity);
-        Assert.Empty(result.CompilationErrors);
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Info);
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -305,16 +311,16 @@ public partial class ConstraintInterfaceTests
             """
         );
 
-        Assert.Empty(result.Diagnostics);
+        result.Diagnostics.Should().BeEmpty();
 
         var emitted = result.Sources["Sample.ProductValidator.g.cs"];
 
         // The condition hoists into a local exactly as it does for a built-in; the knobs land in
         // the construction, where the instance - not the emitter - reads them.
-        Assert.Contains("var c0 = value.IsCatalogued;", emitted);
-        Assert.Contains("c0 && value.Tier is not null &&", emitted);
-        Assert.Contains("Code = \"tier\", Message = \"{field} is not a tier\"", emitted);
-        Assert.Empty(result.CompilationErrors);
+        emitted.Should().Contain("var c0 = value.IsCatalogued;");
+        emitted.Should().Contain("c0 && value.Tier is not null &&");
+        emitted.Should().Contain("Code = \"tier\", Message = \"{field} is not a tier\"");
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     /// <summary>
@@ -344,11 +350,13 @@ public partial class ConstraintInterfaceTests
             ("ValidationModules_CodeNamespace", "shop")
         );
 
-        Assert.Contains(
-            "new global::Sample.EvenAttribute() { Code = \"shop.pair\", Message = \"{field} must come in pairs.\" }",
-            result.Sources["Sample.BatchValidator.g.cs"]
-        );
-        Assert.Empty(result.CompilationErrors);
+        result
+            .Sources["Sample.BatchValidator.g.cs"]
+            .Should()
+            .Contain(
+                "new global::Sample.EvenAttribute() { Code = \"shop.pair\", Message = \"{field} must come in pairs.\" }"
+            );
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     /// <summary>
@@ -379,11 +387,11 @@ public partial class ConstraintInterfaceTests
             ("ValidationModules_CodeNamespace", "shop")
         );
 
-        Assert.Contains(
-            "new global::Sample.RegionAttribute() { Code = \"eu\" }",
-            result.Sources["Sample.ShipmentValidator.g.cs"]
-        );
-        Assert.Empty(result.CompilationErrors);
+        result
+            .Sources["Sample.ShipmentValidator.g.cs"]
+            .Should()
+            .Contain("new global::Sample.RegionAttribute() { Code = \"eu\" }");
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -420,13 +428,13 @@ public partial class ConstraintInterfaceTests
             """
         );
 
-        Assert.Empty(result.Diagnostics);
+        result.Diagnostics.Should().BeEmpty();
 
         var emitted = result.Sources["Sample.ProductValidator.g.cs"];
 
-        Assert.Contains("CodeConstraint0.Validate(ref ctx, value.Code, \"code\")", emitted);
-        Assert.DoesNotContain("DataAnnotationsSupport", emitted);
-        Assert.Empty(result.CompilationErrors);
+        emitted.Should().Contain("CodeConstraint0.Validate(ref ctx, value.Code, \"code\")");
+        emitted.Should().NotContain("DataAnnotationsSupport");
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -454,12 +462,14 @@ public partial class ConstraintInterfaceTests
             """
         );
 
-        Assert.Empty(result.Diagnostics);
-        Assert.Contains(
-            "((global::ValidationModules.IConstraintFor<string>)CodeConstraint0).Validate",
-            result.Sources["Sample.ProductValidator.g.cs"]
-        );
-        Assert.Empty(result.CompilationErrors);
+        result.Diagnostics.Should().BeEmpty();
+        result
+            .Sources["Sample.ProductValidator.g.cs"]
+            .Should()
+            .Contain(
+                "((global::ValidationModules.IConstraintFor<string>)CodeConstraint0).Validate"
+            );
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -488,8 +498,8 @@ public partial class ConstraintInterfaceTests
             """
         );
 
-        Assert.Empty(result.Diagnostics);
-        Assert.Empty(result.CompilationErrors);
+        result.Diagnostics.Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -508,10 +518,10 @@ public partial class ConstraintInterfaceTests
                 """
         );
 
-        Assert.Contains(
-            "CodeConstraint0.Validate(ref ctx, value.Code, \"code\")",
-            result.Sources["Sample.ProductValidator.g.cs"]
-        );
+        result
+            .Sources["Sample.ProductValidator.g.cs"]
+            .Should()
+            .Contain("CodeConstraint0.Validate(ref ctx, value.Code, \"code\")");
     }
 
     [VerifyTest]
@@ -525,7 +535,7 @@ public partial class ConstraintInterfaceTests
                 """
         );
 
-        Assert.Single(result.Diagnostics, d => d.Id == "VM1008");
+        Single(result.Diagnostics, d => d.Id == "VM1008");
     }
 
     // VM1602 — every wrong shape is a build error naming the fix.
@@ -551,11 +561,11 @@ public partial class ConstraintInterfaceTests
             """
         );
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM1602");
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM1602");
 
-        Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
-        Assert.Contains("none of those accepts", diagnostic.GetMessage());
-        Assert.Contains("IConstraintFor<int>", diagnostic.GetMessage());
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
+        diagnostic.GetMessage().Should().Contain("none of those accepts");
+        diagnostic.GetMessage().Should().Contain("IConstraintFor<int>");
     }
 
     [VerifyTest]
@@ -583,10 +593,10 @@ public partial class ConstraintInterfaceTests
             """
         );
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM1602");
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM1602");
 
-        Assert.Contains("more than one implemented instantiation", diagnostic.GetMessage());
-        Assert.Contains("implement IConstraintFor<string>", diagnostic.GetMessage());
+        diagnostic.GetMessage().Should().Contain("more than one implemented instantiation");
+        diagnostic.GetMessage().Should().Contain("implement IConstraintFor<string>");
     }
 
     [VerifyTest]
@@ -611,10 +621,7 @@ public partial class ConstraintInterfaceTests
             """
         );
 
-        Assert.Contains(
-            "pick one",
-            Assert.Single(result.Diagnostics, d => d.Id == "VM1602").GetMessage()
-        );
+        Single(result.Diagnostics, d => d.Id == "VM1602").GetMessage().Should().Contain("pick one");
     }
 
     [VerifyTest]
@@ -638,9 +645,9 @@ public partial class ConstraintInterfaceTests
             """
         );
 
-        Assert.Contains(
-            "generic attribute class",
-            Assert.Single(result.Diagnostics, d => d.Id == "VM1602").GetMessage()
-        );
+        Single(result.Diagnostics, d => d.Id == "VM1602")
+            .GetMessage()
+            .Should()
+            .Contain("generic attribute class");
     }
 }

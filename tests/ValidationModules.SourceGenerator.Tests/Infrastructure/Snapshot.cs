@@ -1,6 +1,5 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
-using Xunit;
 
 namespace ValidationModules.SourceGenerator.Tests.Infrastructure;
 
@@ -37,6 +36,7 @@ public static class Snapshot
             .FirstOrDefault(attribute => attribute.Key == "SnapshotDirectory")
             ?.Value;
 
+    [VerifyHelper]
     public static void Match(
         string actual,
         [CallerFilePath] string callerFilePath = "",
@@ -55,14 +55,15 @@ public static class Snapshot
 
         var snapshotPath = Path.Combine(OutputSnapshotDirectory, fileName);
 
-        Assert.True(
-            File.Exists(snapshotPath),
-            $"Missing snapshot '{fileName}'. Re-run with {UpdateVariable}=1 to create it."
-                + Environment.NewLine
-                + "Actual output was:"
-                + Environment.NewLine
-                + normalized
-        );
+        File.Exists(snapshotPath)
+            .Should()
+            .BeTrue(
+                $"Missing snapshot '{fileName}'. Re-run with {UpdateVariable}=1 to create it."
+                    + Environment.NewLine
+                    + "Actual output was:"
+                    + Environment.NewLine
+                    + normalized
+            );
 
         var expected = Normalize(File.ReadAllText(snapshotPath));
 
@@ -74,7 +75,7 @@ public static class Snapshot
             );
             File.WriteAllText(receivedPath, normalized);
 
-            Assert.Fail(
+            Fail(
                 $"Generated output does not match '{fileName}'."
                     + Environment.NewLine
                     + $"Wrote actual output to '{receivedPath}'."
@@ -93,17 +94,20 @@ public static class Snapshot
     /// </summary>
     private static void Update(string fileName, string content)
     {
-        Assert.True(
-            !string.IsNullOrEmpty(SourceSnapshotDirectory),
-            $"Cannot update snapshots: the assembly has no SnapshotDirectory metadata. "
-                + $"Rebuild the test project, then re-run with {UpdateVariable}=1."
-        );
+        (!string.IsNullOrEmpty(SourceSnapshotDirectory))
+            .Should()
+            .BeTrue(
+                $"Cannot update snapshots: the assembly has no SnapshotDirectory metadata. "
+                    + $"Rebuild the test project, then re-run with {UpdateVariable}=1."
+            );
 
-        Assert.True(
-            Directory.Exists(Path.GetDirectoryName(SourceSnapshotDirectory!)),
-            $"Cannot update snapshots: '{SourceSnapshotDirectory}' is not reachable from this machine. "
-                + "Snapshots can only be updated from a checkout of the source tree."
-        );
+        Directory
+            .Exists(Path.GetDirectoryName(SourceSnapshotDirectory!))
+            .Should()
+            .BeTrue(
+                $"Cannot update snapshots: '{SourceSnapshotDirectory}' is not reachable from this machine. "
+                    + "Snapshots can only be updated from a checkout of the source tree."
+            );
 
         Directory.CreateDirectory(SourceSnapshotDirectory!);
         File.WriteAllText(Path.Combine(SourceSnapshotDirectory!, fileName), content);

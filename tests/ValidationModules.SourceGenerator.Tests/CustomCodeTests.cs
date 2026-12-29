@@ -1,5 +1,3 @@
-using Xunit;
-
 namespace ValidationModules.SourceGenerator.Tests;
 
 /// <summary>
@@ -33,8 +31,8 @@ public partial class CustomCodeTests
             Model("""[Required(Code = "pet_name_missing", Message = "Give the pet a name.")]""")
         );
 
-        Assert.Contains("\"pet_name_missing\"", source.Sources["Sample.PetValidator.g.cs"]);
-        Assert.Contains("Give the pet a name.", source.Sources["Sample.PetValidator.g.cs"]);
+        source.Sources["Sample.PetValidator.g.cs"].Should().Contain("\"pet_name_missing\"");
+        source.Sources["Sample.PetValidator.g.cs"].Should().Contain("Give the pet a name.");
     }
 
     [VerifyTest]
@@ -45,7 +43,7 @@ public partial class CustomCodeTests
         // exactly this shape.
         var source = GeneratorHarness.Run(Model("""[Required(Code = "pet_name_missing")]"""));
 
-        Assert.Contains("\"pet_name_missing\"", source.Sources["Sample.PetValidator.g.cs"]);
+        source.Sources["Sample.PetValidator.g.cs"].Should().Contain("\"pet_name_missing\"");
     }
 
     [VerifyTest]
@@ -58,7 +56,7 @@ public partial class CustomCodeTests
         // of them for the same reason.
         var source = GeneratorHarness.Run(Model(constraint));
 
-        Assert.Contains("\"c\"", source.Sources["Sample.PetValidator.g.cs"]);
+        source.Sources["Sample.PetValidator.g.cs"].Should().Contain("\"c\"");
     }
 
     [VerifyTest]
@@ -72,15 +70,16 @@ public partial class CustomCodeTests
 
         var emitted = source.Sources["Sample.PetValidator.g.cs"];
 
-        Assert.Contains("\"too_long\"", emitted);
+        emitted.Should().Contain("\"too_long\"");
 
         // Still carries the runtime-owned bounds template rather than a literal the emitter
         // duplicated - the hoisted info holds the template and the bounds, and the report carries
         // the overridden code beside it.
-        Assert.Contains(
-            "global::ValidationModules.ValidationMessageTemplates.StringLengthBetween, 2, 40",
-            emitted
-        );
-        Assert.Contains("ctx.Report(\"name\", \"too_long\"", emitted);
+        emitted
+            .Should()
+            .Contain(
+                "global::ValidationModules.ValidationMessageTemplates.StringLengthBetween, 2, 40"
+            );
+        emitted.Should().Contain("ctx.Report(\"name\", \"too_long\"");
     }
 }

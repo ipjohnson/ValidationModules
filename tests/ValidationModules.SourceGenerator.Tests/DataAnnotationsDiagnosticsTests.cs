@@ -1,5 +1,4 @@
 using Microsoft.CodeAnalysis;
-using Xunit;
 
 namespace ValidationModules.SourceGenerator.Tests;
 
@@ -47,14 +46,14 @@ public partial class DataAnnotationsDiagnosticsTests
             ("ValidationModules_DataAnnotations", "Ignore")
         );
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM2001");
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM2001");
 
         // Info, not Warning: the project asked for Ignore, so the skip is configuration working.
         // And the message names ValidationModules as the one ignoring, because the attribute stays
         // in the compilation and another validation system may still enforce it.
-        Assert.Equal(DiagnosticSeverity.Info, diagnostic.Severity);
-        Assert.Contains("ValidationModules is ignoring", diagnostic.GetMessage());
-        Assert.Contains("another validation system may still enforce it", diagnostic.GetMessage());
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Info);
+        diagnostic.GetMessage().Should().Contain("ValidationModules is ignoring");
+        diagnostic.GetMessage().Should().Contain("another validation system may still enforce it");
     }
 
     [VerifyTest]
@@ -75,7 +74,7 @@ public partial class DataAnnotationsDiagnosticsTests
         );
 
         // Two on Name, one on Age — the report is per constraint, not per property.
-        Assert.Equal(3, result.Diagnostics.Count(d => d.Id == "VM2001"));
+        result.Diagnostics.Count(d => d.Id == "VM2001").Should().Be(3);
     }
 
     [VerifyTest]
@@ -91,7 +90,7 @@ public partial class DataAnnotationsDiagnosticsTests
             ("ValidationModules_DataAnnotations", "Ignore")
         );
 
-        Assert.DoesNotContain("Sample.CustomerValidator.g.cs", result.Sources.Keys);
+        result.Sources.Keys.Should().NotContain("Sample.CustomerValidator.g.cs");
     }
 
     [VerifyTest]
@@ -107,8 +106,8 @@ public partial class DataAnnotationsDiagnosticsTests
             )
         );
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM2001");
-        Assert.Contains("Sample.CustomerValidator.g.cs", result.Sources.Keys);
+        result.Diagnostics.Where(d => d.Id == "VM2001").Should().BeEmpty();
+        result.Sources.Keys.Should().Contain("Sample.CustomerValidator.g.cs");
     }
 
     [VerifyTest]
@@ -128,8 +127,8 @@ public partial class DataAnnotationsDiagnosticsTests
             ("ValidationModules_DataAnnotations", "Ignore")
         );
 
-        Assert.Single(result.Diagnostics, d => d.Id == "VM2001");
-        Assert.Contains("\"kept\"", result.Sources["Sample.CustomerValidator.g.cs"]);
+        Single(result.Diagnostics, d => d.Id == "VM2001");
+        result.Sources["Sample.CustomerValidator.g.cs"].Should().Contain("\"kept\"");
     }
 
     // VM2002 — a custom attribute is user code, so it is constructed once and invoked.
@@ -155,19 +154,19 @@ public partial class DataAnnotationsDiagnosticsTests
 
         var result = GeneratorHarness.Run(source);
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM2002");
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM2002");
 
         // Info, not Warning: the attribute is enforced by running it, which is the only faithful
         // reading of user code. The message carries the cost model instead of a refusal.
-        Assert.Equal(DiagnosticSeverity.Info, diagnostic.Severity);
-        Assert.Contains("EvenNumberAttribute", diagnostic.GetMessage());
-        Assert.Contains("constructed once and invoked", diagnostic.GetMessage());
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Info);
+        diagnostic.GetMessage().Should().Contain("EvenNumberAttribute");
+        diagnostic.GetMessage().Should().Contain("constructed once and invoked");
 
         var emitted = result.Sources["Sample.CustomerValidator.g.cs"];
 
-        Assert.Contains("new global::Sample.EvenNumberAttribute()", emitted);
-        Assert.Contains("DataAnnotationsSupport.Validate(ref ctx, NameCustom0", emitted);
-        Assert.Empty(result.CompilationErrors);
+        emitted.Should().Contain("new global::Sample.EvenNumberAttribute()");
+        emitted.Should().Contain("DataAnnotationsSupport.Validate(ref ctx, NameCustom0");
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -195,11 +194,13 @@ public partial class DataAnnotationsDiagnosticsTests
 
         var result = GeneratorHarness.Run(source);
 
-        Assert.Contains(
-            "new global::Sample.DivisibleAttribute(3) { Strict = true, ErrorMessage = \"must divide by three\" }",
-            result.Sources["Sample.CustomerValidator.g.cs"]
-        );
-        Assert.Empty(result.CompilationErrors);
+        result
+            .Sources["Sample.CustomerValidator.g.cs"]
+            .Should()
+            .Contain(
+                "new global::Sample.DivisibleAttribute(3) { Strict = true, ErrorMessage = \"must divide by three\" }"
+            );
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -227,11 +228,11 @@ public partial class DataAnnotationsDiagnosticsTests
 
         var result = GeneratorHarness.Run(source);
 
-        Assert.Single(result.Diagnostics, d => d.Id == "VM2009");
-        Assert.Contains(
-            "typeof(global::Sample.Messages)",
-            result.Sources["Sample.CustomerValidator.g.cs"]
-        );
+        Single(result.Diagnostics, d => d.Id == "VM2009");
+        result
+            .Sources["Sample.CustomerValidator.g.cs"]
+            .Should()
+            .Contain("typeof(global::Sample.Messages)");
     }
 
     // VM2011 — ErrorMessageResourceName names nothing the generated validator can read.
@@ -281,15 +282,17 @@ public partial class DataAnnotationsDiagnosticsTests
     {
         var result = GeneratorHarness.Run(ResourceModel(name));
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM2011");
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM2011");
 
-        Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
-        Assert.StartsWith(
-            $"'RequiredAttribute' on 'Name' sets ErrorMessageResourceName to \"{name}\", but ",
-            diagnostic.GetMessage()
-        );
-        Assert.Contains(reason, diagnostic.GetMessage());
-        Assert.Empty(result.CompilationErrors);
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
+        diagnostic
+            .GetMessage()
+            .Should()
+            .StartWith(
+                $"'RequiredAttribute' on 'Name' sets ErrorMessageResourceName to \"{name}\", but "
+            );
+        diagnostic.GetMessage().Should().Contain(reason);
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -301,12 +304,12 @@ public partial class DataAnnotationsDiagnosticsTests
     {
         var result = GeneratorHarness.Run(ResourceModel(name));
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM2011");
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains(
-            $"global::Sample.Res.{name}",
-            result.Sources["Sample.CustomerValidator.g.cs"]
-        );
+        result.Diagnostics.Where(d => d.Id == "VM2011").Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
+        result
+            .Sources["Sample.CustomerValidator.g.cs"]
+            .Should()
+            .Contain($"global::Sample.Res.{name}");
     }
 
     [VerifyTest]
@@ -334,12 +337,14 @@ public partial class DataAnnotationsDiagnosticsTests
             """
         );
 
-        Assert.Contains(
-            "'Shared.Res' has no public property named 'NameRequired', and the generated validator "
-                + "cannot read an internal one in another assembly. Make it public",
-            Assert.Single(result.Diagnostics, d => d.Id == "VM2011").GetMessage()
-        );
-        Assert.Empty(result.CompilationErrors);
+        Single(result.Diagnostics, d => d.Id == "VM2011")
+            .GetMessage()
+            .Should()
+            .Contain(
+                "'Shared.Res' has no public property named 'NameRequired', and the generated validator "
+                    + "cannot read an internal one in another assembly. Make it public"
+            );
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -367,10 +372,10 @@ public partial class DataAnnotationsDiagnosticsTests
 
         var result = GeneratorHarness.Run(source, ("ValidationModules_DataAnnotations", "Ignore"));
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM2002");
-        Assert.Equal(DiagnosticSeverity.Info, diagnostic.Severity);
-        Assert.Contains("ValidationModules is ignoring it", diagnostic.GetMessage());
-        Assert.Contains("another validation system may still enforce it", diagnostic.GetMessage());
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM2002");
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Info);
+        diagnostic.GetMessage().Should().Contain("ValidationModules is ignoring it");
+        diagnostic.GetMessage().Should().Contain("another validation system may still enforce it");
     }
 
     [VerifyTest]
@@ -390,15 +395,16 @@ public partial class DataAnnotationsDiagnosticsTests
             )
         );
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM2002");
+        result.Diagnostics.Where(d => d.Id == "VM2002").Should().BeEmpty();
 
         var emitted = result.Sources["Sample.CustomerValidator.g.cs"];
 
-        Assert.Contains(
-            "DataAnnotationsSupport.Apply(ref ctx, global::Sample.Customer.Check(value.Name)",
-            emitted
-        );
-        Assert.Empty(result.CompilationErrors);
+        emitted
+            .Should()
+            .Contain(
+                "DataAnnotationsSupport.Apply(ref ctx, global::Sample.Customer.Check(value.Name)"
+            );
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -418,12 +424,11 @@ public partial class DataAnnotationsDiagnosticsTests
 
         var emitted = result.Sources["Sample.CustomerValidator.g.cs"];
 
-        Assert.Contains("global::Sample.Customer.Check(value.Name, ", emitted);
-        Assert.Contains(
-            "DataAnnotationsSupport.CreateContext(ctx.Services, value, \"Name\"",
-            emitted
-        );
-        Assert.Empty(result.CompilationErrors);
+        emitted.Should().Contain("global::Sample.Customer.Check(value.Name, ");
+        emitted
+            .Should()
+            .Contain("DataAnnotationsSupport.CreateContext(ctx.Services, value, \"Name\"");
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     // VM2008 — a [CustomValidation] target that cannot be called is an error, with the reason.
@@ -452,10 +457,10 @@ public partial class DataAnnotationsDiagnosticsTests
             )
         );
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM2008");
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM2008");
 
-        Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
-        Assert.Contains(reason, diagnostic.GetMessage());
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
+        diagnostic.GetMessage().Should().Contain(reason);
     }
 
     // VM2003 — a rule about two members, which a per-property constraint cannot express.
@@ -474,9 +479,9 @@ public partial class DataAnnotationsDiagnosticsTests
             )
         );
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM2003");
-        Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
-        Assert.Contains("Confirm", diagnostic.GetMessage());
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM2003");
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Warning);
+        diagnostic.GetMessage().Should().Contain("Confirm");
     }
 
     // VM2007 — a runtime string conversion this library will not compile. It used to be dropped
@@ -495,12 +500,12 @@ public partial class DataAnnotationsDiagnosticsTests
             )
         );
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM2007");
-        Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
-        Assert.Contains("[EnumDefined]", diagnostic.GetMessage());
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM2007");
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Warning);
+        diagnostic.GetMessage().Should().Contain("[EnumDefined]");
 
         // Not enforced means not emitted - the [Required] beside it still is.
-        Assert.DoesNotContain("EnumDataType", result.Sources["Sample.CustomerValidator.g.cs"]);
+        result.Sources["Sample.CustomerValidator.g.cs"].Should().NotContain("EnumDataType");
     }
 
     // VM2004 — the format validators compile to the BCL's own checks, and the Info states which.
@@ -527,19 +532,19 @@ public partial class DataAnnotationsDiagnosticsTests
             )
         );
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM2004");
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM2004");
 
         // Info, not Warning: the attribute is enforced, identically to every other DataAnnotations
         // consumer, so there is nothing to fix - only the compiled semantics, stated verbatim.
-        Assert.Equal(DiagnosticSeverity.Info, diagnostic.Severity);
-        Assert.Contains($"{attribute}Attribute", diagnostic.GetMessage());
-        Assert.Contains("compiles to the DataAnnotations check", diagnostic.GetMessage());
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Info);
+        diagnostic.GetMessage().Should().Contain($"{attribute}Attribute");
+        diagnostic.GetMessage().Should().Contain("compiles to the DataAnnotations check");
 
         var emitted = result.Sources["Sample.CustomerValidator.g.cs"];
 
-        Assert.Contains($"ConstraintChecks.{check}", emitted);
-        Assert.Contains(report, emitted);
-        Assert.Empty(result.CompilationErrors);
+        emitted.Should().Contain($"ConstraintChecks.{check}");
+        emitted.Should().Contain(report);
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -557,10 +562,10 @@ public partial class DataAnnotationsDiagnosticsTests
             )
         );
 
-        var message = Assert.Single(result.Diagnostics, d => d.Id == "VM2004").GetMessage();
+        var message = Single(result.Diagnostics, d => d.Id == "VM2004").GetMessage();
 
-        Assert.Contains("'a@b' passes", message);
-        Assert.Contains("[Pattern]", message);
+        message.Should().Contain("'a@b' passes");
+        message.Should().Contain("[Pattern]");
     }
 
     [VerifyTest]
@@ -578,10 +583,10 @@ public partial class DataAnnotationsDiagnosticsTests
             )
         );
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM1001");
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM1001");
 
-        Assert.Contains("[EmailAddress]", diagnostic.GetMessage());
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM2004");
+        diagnostic.GetMessage().Should().Contain("[EmailAddress]");
+        result.Diagnostics.Where(d => d.Id == "VM2004").Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -600,13 +605,13 @@ public partial class DataAnnotationsDiagnosticsTests
             )
         );
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM1001");
-        Assert.Contains("ConstraintChecks.IsUrl", result.Sources["Sample.CustomerValidator.g.cs"]);
-        Assert.Contains(
-            "absolute with scheme http, https or ftp",
-            Assert.Single(result.Diagnostics, d => d.Id == "VM2004").GetMessage()
-        );
-        Assert.Empty(result.CompilationErrors);
+        result.Diagnostics.Where(d => d.Id == "VM1001").Should().BeEmpty();
+        result.Sources["Sample.CustomerValidator.g.cs"].Should().Contain("ConstraintChecks.IsUrl");
+        Single(result.Diagnostics, d => d.Id == "VM2004")
+            .GetMessage()
+            .Should()
+            .Contain("absolute with scheme http, https or ftp");
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -625,15 +630,14 @@ public partial class DataAnnotationsDiagnosticsTests
 
         // jquery validate's defaults, dot-prefixed at build time, hoisted like a pattern, and
         // joined once into the report rather than joined per failure.
-        Assert.Contains("\".png\"", emitted);
-        Assert.Contains("\".gif\"", emitted);
-        Assert.Contains("AvatarExtensions0", emitted);
-        Assert.Contains(
-            "global::ValidationModules.ValidationMessageTemplates.FileExtension",
-            emitted
-        );
-        Assert.Contains(".png, .jpg, .jpeg, .gif", emitted);
-        Assert.Empty(result.CompilationErrors);
+        emitted.Should().Contain("\".png\"");
+        emitted.Should().Contain("\".gif\"");
+        emitted.Should().Contain("AvatarExtensions0");
+        emitted
+            .Should()
+            .Contain("global::ValidationModules.ValidationMessageTemplates.FileExtension");
+        emitted.Should().Contain(".png, .jpg, .jpeg, .gif");
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -652,8 +656,8 @@ public partial class DataAnnotationsDiagnosticsTests
 
         var emitted = result.Sources["Sample.CustomerValidator.g.cs"];
 
-        Assert.Contains("\".png\"", emitted);
-        Assert.Contains("\".targz\"", emitted);
+        emitted.Should().Contain("\".png\"");
+        emitted.Should().Contain("\".targz\"");
     }
 
     [VerifyTest]
@@ -670,8 +674,8 @@ public partial class DataAnnotationsDiagnosticsTests
 
         var emitted = result.Sources["Sample.CustomerValidator.g.cs"];
 
-        Assert.Contains("That is not an email we can reach.", emitted);
-        Assert.Contains("ValidationCodes.Email", emitted);
+        emitted.Should().Contain("That is not an email we can reach.");
+        emitted.Should().Contain("ValidationCodes.Email");
     }
 
     [VerifyTest]
@@ -689,8 +693,8 @@ public partial class DataAnnotationsDiagnosticsTests
             ("ValidationModules_DataAnnotations", "Ignore")
         );
 
-        Assert.Single(result.Diagnostics, d => d.Id == "VM2001");
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM2004");
+        Single(result.Diagnostics, d => d.Id == "VM2001");
+        result.Diagnostics.Where(d => d.Id == "VM2004").Should().BeEmpty();
     }
 
     // VM2005 — a length constraint on a member that is neither a string nor a collection.
@@ -703,10 +707,9 @@ public partial class DataAnnotationsDiagnosticsTests
     {
         var result = GeneratorHarness.Run(Model(member));
 
-        Assert.Equal(
-            DiagnosticSeverity.Error,
-            Assert.Single(result.Diagnostics, d => d.Id == "VM2005").Severity
-        );
+        Single(result.Diagnostics, d => d.Id == "VM2005")
+            .Severity.Should()
+            .Be(DiagnosticSeverity.Error);
     }
 
     [VerifyTest]
@@ -719,7 +722,7 @@ public partial class DataAnnotationsDiagnosticsTests
     {
         var result = GeneratorHarness.Run(Model(member));
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM2005");
+        result.Diagnostics.Where(d => d.Id == "VM2005").Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -740,14 +743,12 @@ public partial class DataAnnotationsDiagnosticsTests
         );
 
         var emitted = result.Sources["Sample.CustomerValidator.g.cs"];
-        Assert.Contains(
-            "global::ValidationModules.ValidationMessageTemplates.StringLengthAtMost, 10",
-            emitted
-        );
-        Assert.Contains(
-            "global::ValidationModules.ValidationMessageTemplates.ItemCountAtMost, 3",
-            emitted
-        );
+        emitted
+            .Should()
+            .Contain("global::ValidationModules.ValidationMessageTemplates.StringLengthAtMost, 10");
+        emitted
+            .Should()
+            .Contain("global::ValidationModules.ValidationMessageTemplates.ItemCountAtMost, 3");
     }
 
     // VM2006 — IValidatableObject, compiled with TryValidateObject's sequencing.
@@ -773,28 +774,29 @@ public partial class DataAnnotationsDiagnosticsTests
 
         var result = GeneratorHarness.Run(source);
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM2006");
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM2006");
 
-        Assert.Equal(DiagnosticSeverity.Info, diagnostic.Severity);
-        Assert.Contains("Customer", diagnostic.GetMessage());
-        Assert.Contains("after every other rule", diagnostic.GetMessage());
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Info);
+        diagnostic.GetMessage().Should().Contain("Customer");
+        diagnostic.GetMessage().Should().Contain("after every other rule");
 
         var emitted = result.Sources["Sample.CustomerValidator.g.cs"];
 
         // Last, and only when this validator's own rules found nothing blocking -
         // Validator.TryValidateObject's sequencing. The mark is taken before the first rule, so a
         // warning, or an error the parent recorded before this validator began, does not count.
-        Assert.Contains("var mark = ctx.Mark();", emitted);
-        Assert.Contains(
-            "!ctx.HasBlockingErrorsSince(mark) && global::ValidationModules.DataAnnotationsSupport.ValidateObject(ref ctx, value",
-            emitted
-        );
-        Assert.DoesNotContain("ctx.HasErrors", emitted);
+        emitted.Should().Contain("var mark = ctx.Mark();");
+        emitted
+            .Should()
+            .Contain(
+                "!ctx.HasBlockingErrorsSince(mark) && global::ValidationModules.DataAnnotationsSupport.ValidateObject(ref ctx, value"
+            );
+        emitted.Should().NotContain("ctx.HasErrors");
 
         // The boolean fast path cannot know "the whole pass was clean", so the type falls back to
         // the interface default, the way applied rules do.
-        Assert.DoesNotContain("public bool IsValid", emitted);
-        Assert.Empty(result.CompilationErrors);
+        emitted.Should().NotContain("public bool IsValid");
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -819,13 +821,13 @@ public partial class DataAnnotationsDiagnosticsTests
 
         var result = GeneratorHarness.Run(source, ("ValidationModules_DataAnnotations", "Ignore"));
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM2006");
-        Assert.Equal(DiagnosticSeverity.Info, diagnostic.Severity);
-        Assert.Contains(
-            "ValidationModules is ignoring its Validate method",
-            diagnostic.GetMessage()
-        );
-        Assert.Contains("another validation system may still call it", diagnostic.GetMessage());
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM2006");
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Info);
+        diagnostic
+            .GetMessage()
+            .Should()
+            .Contain("ValidationModules is ignoring its Validate method");
+        diagnostic.GetMessage().Should().Contain("another validation system may still call it");
     }
 
     [VerifyTest]
@@ -850,7 +852,7 @@ public partial class DataAnnotationsDiagnosticsTests
 
         var result = GeneratorHarness.Run(source);
 
-        Assert.Contains("\"name\"", result.Sources["Sample.CustomerValidator.g.cs"]);
+        result.Sources["Sample.CustomerValidator.g.cs"].Should().Contain("\"name\"");
     }
 
     [VerifyTest]
@@ -865,7 +867,7 @@ public partial class DataAnnotationsDiagnosticsTests
             )
         );
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM2006");
+        result.Diagnostics.Where(d => d.Id == "VM2006").Should().BeEmpty();
     }
 
     // VM2010 — a ValidationAttribute on the class, compiled with TryValidateObject's sequencing.
@@ -907,40 +909,44 @@ public partial class DataAnnotationsDiagnosticsTests
             )
         );
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM2010");
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM2010");
 
-        Assert.Equal(DiagnosticSeverity.Info, diagnostic.Severity);
-        Assert.Contains("'AlwaysFailsAttribute' on 'Booking'", diagnostic.GetMessage());
-        Assert.Contains(
-            "after every property rule on the type has passed",
-            diagnostic.GetMessage()
-        );
-        Assert.Equal(
-            "AlwaysFails",
-            diagnostic
-                .Location.SourceTree!.GetText(cancellationToken)
-                .ToString(diagnostic.Location.SourceSpan)
-        );
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Info);
+        diagnostic.GetMessage().Should().Contain("'AlwaysFailsAttribute' on 'Booking'");
+        diagnostic
+            .GetMessage()
+            .Should()
+            .Contain("after every property rule on the type has passed");
+        diagnostic
+            .Location.SourceTree!.GetText(cancellationToken)
+            .ToString(diagnostic.Location.SourceSpan)
+            .Should()
+            .Be("AlwaysFails");
 
         var emitted = result.Sources["Sample.BookingValidator.g.cs"];
 
         // Constructed once, like a property-level custom attribute, and called with the object as
         // the value behind the same gate IValidatableObject uses. A result naming no members
         // reports against the object, which is what the null field asks of Apply.
-        Assert.Contains("ObjectAttribute0 = new global::Sample.AlwaysFailsAttribute();", emitted);
-        Assert.Contains("var mark = ctx.Mark();", emitted);
-        Assert.Contains("if (!ctx.HasBlockingErrorsSince(mark))", emitted);
-        Assert.Contains(
-            "global::ValidationModules.DataAnnotationsSupport.Apply(ref ctx, ObjectAttribute0.GetValidationResult(value, "
-                + "global::ValidationModules.DataAnnotationsSupport.CreateContext(ctx.Services, value, null, value.GetType().Name)), null, ",
-            emitted
-        );
-        Assert.True(
-            emitted.IndexOf("ReportRequired", StringComparison.Ordinal)
-                < emitted.IndexOf("ObjectAttribute0.GetValidationResult", StringComparison.Ordinal)
-        );
-        Assert.DoesNotContain("public bool IsValid", emitted);
-        Assert.Empty(result.CompilationErrors);
+        emitted
+            .Should()
+            .Contain("ObjectAttribute0 = new global::Sample.AlwaysFailsAttribute();");
+        emitted.Should().Contain("var mark = ctx.Mark();");
+        emitted.Should().Contain("if (!ctx.HasBlockingErrorsSince(mark))");
+        emitted
+            .Should()
+            .Contain(
+                "global::ValidationModules.DataAnnotationsSupport.Apply(ref ctx, ObjectAttribute0.GetValidationResult(value, "
+                    + "global::ValidationModules.DataAnnotationsSupport.CreateContext(ctx.Services, value, null, value.GetType().Name)), null, "
+            );
+        emitted
+            .IndexOf("ReportRequired", StringComparison.Ordinal)
+            .Should()
+            .BeLessThan(
+                emitted.IndexOf("ObjectAttribute0.GetValidationResult", StringComparison.Ordinal)
+            );
+        emitted.Should().NotContain("public bool IsValid");
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -959,8 +965,8 @@ public partial class DataAnnotationsDiagnosticsTests
             )
         );
 
-        Assert.Contains("ObjectAttribute0", result.Sources["Sample.BookingValidator.g.cs"]);
-        Assert.Empty(result.CompilationErrors);
+        result.Sources["Sample.BookingValidator.g.cs"].Should().Contain("ObjectAttribute0");
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -986,18 +992,18 @@ public partial class DataAnnotationsDiagnosticsTests
 
         // One mark, two gates: IValidatableObject asks again, so a failing class-level attribute
         // holds it back exactly as it does under Validator.TryValidateObject.
-        Assert.Single(System.Text.RegularExpressions.Regex.Matches(emitted, @"ctx\.Mark\(\)"));
-        Assert.Equal(
-            2,
-            System
-                .Text.RegularExpressions.Regex.Matches(emitted, @"HasBlockingErrorsSince\(mark\)")
-                .Count
-        );
-        Assert.True(
-            emitted.IndexOf("ObjectAttribute0.GetValidationResult", StringComparison.Ordinal)
-                < emitted.IndexOf("DataAnnotationsSupport.ValidateObject", StringComparison.Ordinal)
-        );
-        Assert.Empty(result.CompilationErrors);
+        Single(System.Text.RegularExpressions.Regex.Matches(emitted, @"ctx\.Mark\(\)"));
+        System
+            .Text.RegularExpressions.Regex.Matches(emitted, @"HasBlockingErrorsSince\(mark\)")
+            .Count.Should()
+            .Be(2);
+        emitted
+            .IndexOf("ObjectAttribute0.GetValidationResult", StringComparison.Ordinal)
+            .Should()
+            .BeLessThan(
+                emitted.IndexOf("DataAnnotationsSupport.ValidateObject", StringComparison.Ordinal)
+            );
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -1016,16 +1022,16 @@ public partial class DataAnnotationsDiagnosticsTests
             ("ValidationModules_DataAnnotations", "Ignore")
         );
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM2010");
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM2010");
 
-        Assert.Equal(DiagnosticSeverity.Info, diagnostic.Severity);
-        Assert.Contains("ValidationModules is ignoring it", diagnostic.GetMessage());
-        Assert.Contains("another validation system may still enforce it", diagnostic.GetMessage());
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Info);
+        diagnostic.GetMessage().Should().Contain("ValidationModules is ignoring it");
+        diagnostic.GetMessage().Should().Contain("another validation system may still enforce it");
 
         var emitted = result.Sources["Sample.BookingValidator.g.cs"];
 
-        Assert.DoesNotContain("ObjectAttribute", emitted);
-        Assert.DoesNotContain("ctx.Mark()", emitted);
+        emitted.Should().NotContain("ObjectAttribute");
+        emitted.Should().NotContain("ctx.Mark()");
     }
 
     [VerifyTest]
@@ -1055,12 +1061,12 @@ public partial class DataAnnotationsDiagnosticsTests
             )
         );
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM2010");
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM2010");
 
-        Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
-        Assert.Contains("It is not enforced", diagnostic.GetMessage());
-        Assert.Contains("IValidatableObject.Validate", diagnostic.GetMessage());
-        Assert.DoesNotContain("ObjectAttribute", result.Sources["Sample.BookingValidator.g.cs"]);
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Warning);
+        diagnostic.GetMessage().Should().Contain("It is not enforced");
+        diagnostic.GetMessage().Should().Contain("IValidatableObject.Validate");
+        result.Sources["Sample.BookingValidator.g.cs"].Should().NotContain("ObjectAttribute");
     }
 
     [VerifyTest]
@@ -1084,23 +1090,23 @@ public partial class DataAnnotationsDiagnosticsTests
             )
         );
 
-        Assert.Equal(2, result.Diagnostics.Count(d => d.Id == "VM2010"));
-        Assert.Contains(
-            result.Diagnostics,
-            d => d.Id == "VM2010" && d.GetMessage().Contains("calls its method directly")
-        );
+        result.Diagnostics.Count(d => d.Id == "VM2010").Should().Be(2);
+        result
+            .Diagnostics.Should()
+            .Contain(d => d.Id == "VM2010" && d.GetMessage().Contains("calls its method directly"));
 
         var emitted = result.Sources["Sample.BookingValidator.g.cs"];
 
         // No attribute instance and no reflective dispatch, as on a property. Two methods on one
         // class both run: [CustomValidation] is keyed by its method, not by its attribute type.
-        Assert.Contains(
-            "global::Sample.Booking.CheckDates(value, global::ValidationModules.DataAnnotationsSupport.CreateContext(ctx.Services, value, null, value.GetType().Name)), null, ",
-            emitted
-        );
-        Assert.Contains("global::Sample.Booking.CheckGuests(value), null, ", emitted);
-        Assert.DoesNotContain("CustomValidationAttribute", emitted);
-        Assert.Empty(result.CompilationErrors);
+        emitted
+            .Should()
+            .Contain(
+                "global::Sample.Booking.CheckDates(value, global::ValidationModules.DataAnnotationsSupport.CreateContext(ctx.Services, value, null, value.GetType().Name)), null, "
+            );
+        emitted.Should().Contain("global::Sample.Booking.CheckGuests(value), null, ");
+        emitted.Should().NotContain("CustomValidationAttribute");
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -1120,12 +1126,12 @@ public partial class DataAnnotationsDiagnosticsTests
             )
         );
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM2008");
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM2008");
 
-        Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
-        Assert.Contains("'CustomValidationAttribute' on 'Booking'", diagnostic.GetMessage());
-        Assert.Contains("takes 'string'", diagnostic.GetMessage());
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM2010");
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
+        diagnostic.GetMessage().Should().Contain("'CustomValidationAttribute' on 'Booking'");
+        diagnostic.GetMessage().Should().Contain("takes 'string'");
+        result.Diagnostics.Where(d => d.Id == "VM2010").Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -1156,17 +1162,17 @@ public partial class DataAnnotationsDiagnosticsTests
             )
         );
 
-        Assert.Equal(2, result.Diagnostics.Count(d => d.Id == "VM2010"));
-        Assert.All(
-            result.Diagnostics.Where(d => d.Id == "VM2010"),
-            d => Assert.Contains("on 'BookingBase'", d.GetMessage())
-        );
+        result.Diagnostics.Count(d => d.Id == "VM2010").Should().Be(2);
+        result
+            .Diagnostics.Where(d => d.Id == "VM2010")
+            .Should()
+            .OnlyContain(d => d.GetMessage().Contains("on 'BookingBase'"));
 
         var emitted = result.Sources["Sample.BookingValidator.g.cs"];
 
-        Assert.Contains("new global::Sample.AlwaysFailsAttribute()", emitted);
-        Assert.Contains("new global::Sample.NotInheritedAttribute()", emitted);
-        Assert.Empty(result.CompilationErrors);
+        emitted.Should().Contain("new global::Sample.AlwaysFailsAttribute()");
+        emitted.Should().Contain("new global::Sample.NotInheritedAttribute()");
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -1198,9 +1204,9 @@ public partial class DataAnnotationsDiagnosticsTests
 
         var emitted = result.Sources["Sample.BookingValidator.g.cs"];
 
-        Assert.Contains("new global::Sample.LabelledAttribute(\"derived\")", emitted);
-        Assert.DoesNotContain("\"base\"", emitted);
-        Assert.Empty(result.CompilationErrors);
+        emitted.Should().Contain("new global::Sample.LabelledAttribute(\"derived\")");
+        emitted.Should().NotContain("\"base\"");
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -1224,12 +1230,12 @@ public partial class DataAnnotationsDiagnosticsTests
             )
         );
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM1501");
-        Assert.Contains(
-            "global::Sample.StayValidator",
-            result.Sources["Sample.TripValidator.g.cs"]
-        );
-        Assert.Empty(result.CompilationErrors);
+        result.Diagnostics.Where(d => d.Id == "VM1501").Should().BeEmpty();
+        result
+            .Sources["Sample.TripValidator.g.cs"]
+            .Should()
+            .Contain("global::Sample.StayValidator");
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     // The clean case, so none of the above can pass because the front end never ran.
@@ -1256,7 +1262,7 @@ public partial class DataAnnotationsDiagnosticsTests
             )
         );
 
-        Assert.Empty(result.Diagnostics);
-        Assert.Empty(result.CompilationErrors);
+        result.Diagnostics.Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
     }
 }

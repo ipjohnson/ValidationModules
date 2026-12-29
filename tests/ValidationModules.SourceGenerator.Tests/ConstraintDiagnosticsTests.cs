@@ -1,5 +1,4 @@
 using Microsoft.CodeAnalysis;
-using Xunit;
 
 namespace ValidationModules.SourceGenerator.Tests;
 
@@ -42,9 +41,9 @@ public partial class ConstraintDiagnosticsTests
     {
         var result = GeneratorHarness.Run(Model(member));
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM1001");
-        Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
-        Assert.Contains(mentioned, diagnostic.GetMessage());
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM1001");
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
+        diagnostic.GetMessage().Should().Contain(mentioned);
     }
 
     [VerifyTest]
@@ -60,7 +59,7 @@ public partial class ConstraintDiagnosticsTests
             )
         );
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM1001");
+        result.Diagnostics.Where(d => d.Id == "VM1001").Should().BeEmpty();
     }
 
     // VM1002 — [ItemCount] on something with no elements.
@@ -72,10 +71,9 @@ public partial class ConstraintDiagnosticsTests
     {
         var result = GeneratorHarness.Run(Model(member));
 
-        Assert.Equal(
-            DiagnosticSeverity.Error,
-            Assert.Single(result.Diagnostics, d => d.Id == "VM1002").Severity
-        );
+        Single(result.Diagnostics, d => d.Id == "VM1002")
+            .Severity.Should()
+            .Be(DiagnosticSeverity.Error);
     }
 
     /// <summary>
@@ -109,8 +107,8 @@ public partial class ConstraintDiagnosticsTests
     {
         var result = GeneratorHarness.Run(Model(member));
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains(expected, result.Sources["Sample.PetValidator.g.cs"]);
+        result.CompilationErrors.Should().BeEmpty();
+        result.Sources["Sample.PetValidator.g.cs"].Should().Contain(expected);
     }
 
     [VerifyTest]
@@ -125,8 +123,8 @@ public partial class ConstraintDiagnosticsTests
             )
         );
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains(".Length;", result.Sources["Sample.PetValidator.g.cs"]);
+        result.CompilationErrors.Should().BeEmpty();
+        result.Sources["Sample.PetValidator.g.cs"].Should().Contain(".Length;");
     }
 
     /// <summary>
@@ -172,8 +170,8 @@ public partial class ConstraintDiagnosticsTests
     {
         var result = GeneratorHarness.Run(Model(member));
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains(expected, result.Sources["Sample.PetValidator.g.cs"]);
+        result.CompilationErrors.Should().BeEmpty();
+        result.Sources["Sample.PetValidator.g.cs"].Should().Contain(expected);
     }
 
     /// <summary>
@@ -207,11 +205,11 @@ public partial class ConstraintDiagnosticsTests
             .Run(Model(member), ("ValidationModules_FailFast", "false"))
             .Sources["Sample.PetValidator.g.cs"];
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains($"if ({missing} && {report}.ShouldStop)", emitted);
-        Assert.Contains($"if ({missing})", fastPath);
-        Assert.Contains($"if ({missing})", withoutReturns);
-        Assert.Contains($"{report};", withoutReturns);
+        result.CompilationErrors.Should().BeEmpty();
+        emitted.Should().Contain($"if ({missing} && {report}.ShouldStop)");
+        fastPath.Should().Contain($"if ({missing})");
+        withoutReturns.Should().Contain($"if ({missing})");
+        withoutReturns.Should().Contain($"{report};");
     }
 
     [VerifyTest]
@@ -237,9 +235,9 @@ public partial class ConstraintDiagnosticsTests
         var emitted = result.Sources["Sample.PetValidator.g.cs"];
 
         // Validate and IsValid each walk the array.
-        Assert.Empty(result.CompilationErrors);
-        Assert.Equal(2, emitted.Split("value.Toys is { IsDefault: false } itemsToys").Length - 1);
-        Assert.DoesNotContain("value.Toys is { } itemsToys", emitted);
+        result.CompilationErrors.Should().BeEmpty();
+        (emitted.Split("value.Toys is { IsDefault: false } itemsToys").Length - 1).Should().Be(2);
+        emitted.Should().NotContain("value.Toys is { } itemsToys");
     }
 
     /// <summary>
@@ -269,10 +267,10 @@ public partial class ConstraintDiagnosticsTests
 
         var emitted = result.Sources["Sample.PetValidator.g.cs"];
 
-        Assert.Empty(result.Diagnostics);
-        Assert.Empty(result.CompilationErrors);
-        Assert.Equal(2, emitted.Split("value.Toys is { IsDefault: false } itemsToys").Length - 1);
-        Assert.Contains("iToys < itemsToys.Length", emitted);
+        result.Diagnostics.Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
+        (emitted.Split("value.Toys is { IsDefault: false } itemsToys").Length - 1).Should().Be(2);
+        emitted.Should().Contain("iToys < itemsToys.Length");
     }
 
     [VerifyTest]
@@ -328,8 +326,8 @@ public partial class ConstraintDiagnosticsTests
             """
         );
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains(expected, result.Sources["Sample.OrderRules_Rules.g.cs"]);
+        result.CompilationErrors.Should().BeEmpty();
+        result.Sources["Sample.OrderRules_Rules.g.cs"].Should().Contain(expected);
     }
 
     [VerifyTest]
@@ -342,10 +340,7 @@ public partial class ConstraintDiagnosticsTests
             Model("[ItemCount(1, 10)] public string? Name { get; init; }")
         );
 
-        Assert.Contains(
-            "string",
-            Assert.Single(result.Diagnostics, d => d.Id == "VM1002").GetMessage()
-        );
+        Single(result.Diagnostics, d => d.Id == "VM1002").GetMessage().Should().Contain("string");
     }
 
     [VerifyTest]
@@ -356,7 +351,7 @@ public partial class ConstraintDiagnosticsTests
     {
         var result = GeneratorHarness.Run(Model(member));
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM1002");
+        result.Diagnostics.Where(d => d.Id == "VM1002").Should().BeEmpty();
     }
 
     // VM1003 — [Range] on a type that does not compare.
@@ -368,10 +363,9 @@ public partial class ConstraintDiagnosticsTests
     {
         var result = GeneratorHarness.Run(Model(member));
 
-        Assert.Equal(
-            DiagnosticSeverity.Error,
-            Assert.Single(result.Diagnostics, d => d.Id == "VM1003").Severity
-        );
+        Single(result.Diagnostics, d => d.Id == "VM1003")
+            .Severity.Should()
+            .Be(DiagnosticSeverity.Error);
     }
 
     [VerifyTest]
@@ -386,7 +380,7 @@ public partial class ConstraintDiagnosticsTests
     {
         var result = GeneratorHarness.Run(Model(member));
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM1003");
+        result.Diagnostics.Where(d => d.Id == "VM1003").Should().BeEmpty();
     }
 
     // VM1201 — [Required] that can never fail.
@@ -400,10 +394,9 @@ public partial class ConstraintDiagnosticsTests
         // error would break a build over a no-op.
         var result = GeneratorHarness.Run(Model(member));
 
-        Assert.Equal(
-            DiagnosticSeverity.Warning,
-            Assert.Single(result.Diagnostics, d => d.Id == "VM1201").Severity
-        );
+        Single(result.Diagnostics, d => d.Id == "VM1201")
+            .Severity.Should()
+            .Be(DiagnosticSeverity.Warning);
     }
 
     /// <summary>
@@ -427,7 +420,7 @@ public partial class ConstraintDiagnosticsTests
     {
         var result = GeneratorHarness.Run(Model(member));
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM1201");
+        result.Diagnostics.Where(d => d.Id == "VM1201").Should().BeEmpty();
     }
 
     // VM1106 — a pattern the regex engine will not parse.
@@ -443,10 +436,9 @@ public partial class ConstraintDiagnosticsTests
             Model($"[Pattern(\"{pattern}\")] public string? Sku {{ get; init; }}")
         );
 
-        Assert.Equal(
-            DiagnosticSeverity.Error,
-            Assert.Single(result.Diagnostics, d => d.Id == "VM1106").Severity
-        );
+        Single(result.Diagnostics, d => d.Id == "VM1106")
+            .Severity.Should()
+            .Be(DiagnosticSeverity.Error);
     }
 
     [VerifyTest]
@@ -458,9 +450,9 @@ public partial class ConstraintDiagnosticsTests
             Model("[Pattern(\"[\")] public string? Sku { get; init; }")
         );
 
-        var message = Assert.Single(result.Diagnostics, d => d.Id == "VM1106").GetMessage();
-        Assert.Contains("Sku", message);
-        Assert.DoesNotContain("{1}", message);
+        var message = Single(result.Diagnostics, d => d.Id == "VM1106").GetMessage();
+        message.Should().Contain("Sku");
+        message.Should().NotContain("{1}");
     }
 
     [VerifyTest]
@@ -470,7 +462,7 @@ public partial class ConstraintDiagnosticsTests
             Model("[Pattern(\"^[A-Z]{3}$\")] public string? Sku { get; init; }")
         );
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM1106");
+        result.Diagnostics.Where(d => d.Id == "VM1106").Should().BeEmpty();
     }
 
     // VM1101 — bounds that cannot both be satisfied.
@@ -483,10 +475,9 @@ public partial class ConstraintDiagnosticsTests
     {
         var result = GeneratorHarness.Run(Model(member));
 
-        Assert.Equal(
-            DiagnosticSeverity.Error,
-            Assert.Single(result.Diagnostics, d => d.Id == "VM1101").Severity
-        );
+        Single(result.Diagnostics, d => d.Id == "VM1101")
+            .Severity.Should()
+            .Be(DiagnosticSeverity.Error);
     }
 
     [VerifyTest]
@@ -498,7 +489,7 @@ public partial class ConstraintDiagnosticsTests
     {
         var result = GeneratorHarness.Run(Model(member));
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM1101");
+        result.Diagnostics.Where(d => d.Id == "VM1101").Should().BeEmpty();
     }
 
     /// <summary>
@@ -527,10 +518,9 @@ public partial class ConstraintDiagnosticsTests
     {
         var result = GeneratorHarness.Run(Model(member));
 
-        Assert.Equal(
-            DiagnosticSeverity.Error,
-            Assert.Single(result.Diagnostics, d => d.Id == "VM1101").Severity
-        );
+        Single(result.Diagnostics, d => d.Id == "VM1101")
+            .Severity.Should()
+            .Be(DiagnosticSeverity.Error);
     }
 
     /// <summary>
@@ -551,8 +541,8 @@ public partial class ConstraintDiagnosticsTests
     {
         var result = GeneratorHarness.Run(Model(member));
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM1101");
-        Assert.Empty(result.CompilationErrors);
+        result.Diagnostics.Where(d => d.Id == "VM1101").Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -560,11 +550,13 @@ public partial class ConstraintDiagnosticsTests
     {
         var result = GeneratorHarness.Run(Model("[Range(10, 1)] public int Guests { get; init; }"));
 
-        Assert.Equal(
-            "The bounds on 'Guests' are inverted, so the constraint can never be satisfied. The "
-                + "minimum 10 exceeds the maximum 1. Swap the two bounds",
-            Assert.Single(result.Diagnostics, d => d.Id == "VM1101").GetMessage()
-        );
+        Single(result.Diagnostics, d => d.Id == "VM1101")
+            .GetMessage()
+            .Should()
+            .Be(
+                "The bounds on 'Guests' are inverted, so the constraint can never be satisfied. The "
+                    + "minimum 10 exceeds the maximum 1. Swap the two bounds"
+            );
     }
 
     [VerifyTest]
@@ -574,12 +566,14 @@ public partial class ConstraintDiagnosticsTests
             Model("[Range(5, 5, ExclusiveMin = true)] public int Exact { get; init; }")
         );
 
-        Assert.Equal(
-            "The bounds on 'Exact' admit no value, so the constraint can never be satisfied. The "
-                + "minimum and the maximum are both 5, and ExclusiveMin is set. Make both bounds "
-                + "inclusive, or widen the range",
-            Assert.Single(result.Diagnostics, d => d.Id == "VM1101").GetMessage()
-        );
+        Single(result.Diagnostics, d => d.Id == "VM1101")
+            .GetMessage()
+            .Should()
+            .Be(
+                "The bounds on 'Exact' admit no value, so the constraint can never be satisfied. The "
+                    + "minimum and the maximum are both 5, and ExclusiveMin is set. Make both bounds "
+                    + "inclusive, or widen the range"
+            );
     }
 
     // VM1007 — a constrained property the validator cannot read.
@@ -596,10 +590,9 @@ public partial class ConstraintDiagnosticsTests
             )
         );
 
-        Assert.Equal(
-            DiagnosticSeverity.Error,
-            Assert.Single(result.Diagnostics, d => d.Id == "VM1007").Severity
-        );
+        Single(result.Diagnostics, d => d.Id == "VM1007")
+            .Severity.Should()
+            .Be(DiagnosticSeverity.Error);
     }
 
     [VerifyTest]
@@ -614,7 +607,7 @@ public partial class ConstraintDiagnosticsTests
             )
         );
 
-        Assert.Single(result.Diagnostics, d => d.Id == "VM1007");
+        Single(result.Diagnostics, d => d.Id == "VM1007");
     }
 
     [VerifyTest]
@@ -634,11 +627,11 @@ public partial class ConstraintDiagnosticsTests
             )
         );
 
-        Assert.Single(result.Diagnostics, d => d.Id == "VM1007");
+        Single(result.Diagnostics, d => d.Id == "VM1007");
 
         var emitted = result.Sources["Sample.PetValidator.g.cs"];
-        Assert.Contains("\"name\"", emitted);
-        Assert.DoesNotContain("Hidden", emitted);
+        emitted.Should().Contain("\"name\"");
+        emitted.Should().NotContain("Hidden");
     }
 
     [VerifyTest]
@@ -654,7 +647,7 @@ public partial class ConstraintDiagnosticsTests
             )
         );
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM1007");
+        result.Diagnostics.Where(d => d.Id == "VM1007").Should().BeEmpty();
     }
 
     // VM1302 — RegexOptions.Compiled asked for where it means nothing.
@@ -680,19 +673,19 @@ public partial class ConstraintDiagnosticsTests
 
         var result = GeneratorHarness.Run(source);
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM1302");
-        Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
-        Assert.Contains(
-            "point at it: [Pattern(typeof(PetPatterns), nameof(PetPatterns.Sku))]",
-            diagnostic.GetMessage()
-        );
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM1302");
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Warning);
+        diagnostic
+            .GetMessage()
+            .Should()
+            .Contain("point at it: [Pattern(typeof(PetPatterns), nameof(PetPatterns.Sku))]");
 
         // Removed, as the message says, and with nothing else set the single-argument
         // constructor applies.
-        Assert.Contains(
-            "new global::System.Text.RegularExpressions.Regex(\"^[A-Z]{3}$\");",
-            result.Sources["Sample.PetValidator.g.cs"]
-        );
+        result
+            .Sources["Sample.PetValidator.g.cs"]
+            .Should()
+            .Contain("new global::System.Text.RegularExpressions.Regex(\"^[A-Z]{3}$\");");
     }
 
     [VerifyTest]
@@ -713,7 +706,7 @@ public partial class ConstraintDiagnosticsTests
         var emitted = GeneratorHarness.Run(source).Sources["Sample.PetValidator.g.cs"];
 
         // IgnoreCase is 1; with Compiled it would have been 9.
-        Assert.Contains("(global::System.Text.RegularExpressions.RegexOptions)1)", emitted);
+        emitted.Should().Contain("(global::System.Text.RegularExpressions.RegexOptions)1)");
     }
 
     [VerifyTest]
@@ -733,7 +726,7 @@ public partial class ConstraintDiagnosticsTests
 
         var result = GeneratorHarness.Run(source);
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM1302");
+        result.Diagnostics.Where(d => d.Id == "VM1302").Should().BeEmpty();
     }
 
     // VM1011 — a constraint on a field or a static property, which the walk never reads.
@@ -766,27 +759,26 @@ public partial class ConstraintDiagnosticsTests
             .OrderBy(message => message, StringComparer.Ordinal)
             .ToList();
 
-        Assert.Equal(
-            [
+        reported
+            .Should()
+            .Equal([
                 "'Required' on 'Field' is never evaluated, because 'Field' is a field. Constraints "
                     + "apply to instance properties. Declare it as one: "
                     + "public string? Field { get; set; }",
                 "'Required' on 'Shared' is never evaluated, because 'Shared' is a static property. "
                     + "Constraints apply to instance properties. Declare it as one: "
                     + "public string? Shared { get; set; }",
-            ],
-            reported
-        );
-        Assert.All(
-            result.Diagnostics.Where(d => d.Id == "VM1011"),
-            d => Assert.Equal(DiagnosticSeverity.Warning, d.Severity)
-        );
+            ]);
+        result
+            .Diagnostics.Where(d => d.Id == "VM1011")
+            .Should()
+            .OnlyContain(d => d.Severity == DiagnosticSeverity.Warning);
 
         // The instance property beside them is still validated.
-        Assert.Contains(
-            "ReportRequired(ctx, \"property\", value: value.Property)",
-            result.Sources["Sample.FormValidator.g.cs"]
-        );
+        result
+            .Sources["Sample.FormValidator.g.cs"]
+            .Should()
+            .Contain("ReportRequired(ctx, \"property\", value: value.Property)");
     }
 
     [VerifyTest]
@@ -805,11 +797,12 @@ public partial class ConstraintDiagnosticsTests
             """
         );
 
-        Assert.Equal(2, result.Diagnostics.Count(d => d.Id == "VM1011"));
-        Assert.Contains(
-            "public string? Code { get; }",
-            result.Diagnostics.First(d => d.Id == "VM1011").GetMessage()
-        );
+        result.Diagnostics.Count(d => d.Id == "VM1011").Should().Be(2);
+        result
+            .Diagnostics.First(d => d.Id == "VM1011")
+            .GetMessage()
+            .Should()
+            .Contain("public string? Code { get; }");
     }
 
     /// <summary>
@@ -832,9 +825,9 @@ public partial class ConstraintDiagnosticsTests
             """
         );
 
-        Assert.Single(result.Diagnostics, d => d.Id == "VM1011");
-        Assert.DoesNotContain(result.Sources.Keys, key => key.Contains("FormValidator"));
-        Assert.Empty(result.CompilationErrors);
+        Single(result.Diagnostics, d => d.Id == "VM1011");
+        result.Sources.Keys.Where(key => key.Contains("FormValidator")).Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     /// <summary>
@@ -871,14 +864,13 @@ public partial class ConstraintDiagnosticsTests
         var compiled = GeneratorHarness.Run(source);
         var ignored = GeneratorHarness.Run(source, ("ValidationModules_DataAnnotations", "Ignore"));
 
-        Assert.Equal(
-            ["'Required' on 'Annotated'", "'StartsWithA' on 'Custom'"],
-            compiled
-                .Diagnostics.Where(d => d.Id == "VM1011")
-                .Select(d => d.GetMessage().Substring(0, d.GetMessage().IndexOf(" is never")))
-                .OrderBy(prefix => prefix, StringComparer.Ordinal)
-        );
-        Assert.Single(ignored.Diagnostics, d => d.Id == "VM1011");
+        compiled
+            .Diagnostics.Where(d => d.Id == "VM1011")
+            .Select(d => d.GetMessage().Substring(0, d.GetMessage().IndexOf(" is never")))
+            .OrderBy(prefix => prefix, StringComparer.Ordinal)
+            .Should()
+            .Equal(["'Required' on 'Annotated'", "'StartsWithA' on 'Custom'"]);
+        Single(ignored.Diagnostics, d => d.Id == "VM1011");
     }
 
     /// <summary>
@@ -912,21 +904,20 @@ public partial class ConstraintDiagnosticsTests
         var compiled = GeneratorHarness.Run(source);
         var ignored = GeneratorHarness.Run(source, ("ValidationModules_DataAnnotations", "Ignore"));
 
-        Assert.Equal(
-            [
+        compiled
+            .Diagnostics.Where(d => d.Id == "VM1011")
+            .Select(d => d.GetMessage())
+            .OrderBy(message => message, StringComparer.Ordinal)
+            .Should()
+            .Equal([
                 "'CustomValidation' on 'Field' is never evaluated, because 'Field' is a field. "
                     + "Constraints apply to instance properties. Declare it as one: "
                     + "public string? Field { get; set; }",
                 "'CustomValidation' on 'Shared' is never evaluated, because 'Shared' is a static "
                     + "property. Constraints apply to instance properties. Declare it as one: "
                     + "public string? Shared { get; set; }",
-            ],
-            compiled
-                .Diagnostics.Where(d => d.Id == "VM1011")
-                .Select(d => d.GetMessage())
-                .OrderBy(message => message, StringComparer.Ordinal)
-        );
-        Assert.DoesNotContain(ignored.Diagnostics, d => d.Id == "VM1011");
+            ]);
+        ignored.Diagnostics.Where(d => d.Id == "VM1011").Should().BeEmpty();
     }
 
     /// <summary>
@@ -954,7 +945,7 @@ public partial class ConstraintDiagnosticsTests
             """
         );
 
-        Assert.Single(result.Diagnostics, d => d.Id == "VM1011");
+        Single(result.Diagnostics, d => d.Id == "VM1011");
     }
 
     // VM1014 — a constraint on an indexer, which the walk never reads.
@@ -975,22 +966,24 @@ public partial class ConstraintDiagnosticsTests
             """
         );
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM1014");
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM1014");
 
-        Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
-        Assert.Equal(
-            "'Required' on 'M.this[int]' is never evaluated, because an indexer takes an argument "
-                + "and the validator has none to pass. Constraints apply to instance properties that "
-                + "take no arguments. Remove [Required]. To check the values the indexer returns, "
-                + "expose the collection it reads from as an instance property, and check its "
-                + "elements with [ValidateNested] or rules.Each",
-            diagnostic.GetMessage()
-        );
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains(
-            "ReportRequired(ctx, \"name\", value: value.Name)",
-            result.Sources["Sample.MValidator.g.cs"]
-        );
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Warning);
+        diagnostic
+            .GetMessage()
+            .Should()
+            .Be(
+                "'Required' on 'M.this[int]' is never evaluated, because an indexer takes an argument "
+                    + "and the validator has none to pass. Constraints apply to instance properties that "
+                    + "take no arguments. Remove [Required]. To check the values the indexer returns, "
+                    + "expose the collection it reads from as an instance property, and check its "
+                    + "elements with [ValidateNested] or rules.Each"
+            );
+        result.CompilationErrors.Should().BeEmpty();
+        result
+            .Sources["Sample.MValidator.g.cs"]
+            .Should()
+            .Contain("ReportRequired(ctx, \"name\", value: value.Name)");
     }
 
     /// <summary>
@@ -1019,17 +1012,16 @@ public partial class ConstraintDiagnosticsTests
             """
         );
 
-        Assert.Equal(
-            [
+        result
+            .Diagnostics.Where(d => d.Id == "VM1014")
+            .Select(d => d.GetMessage().Substring(0, d.GetMessage().IndexOf(" is never")))
+            .OrderBy(prefix => prefix, StringComparer.Ordinal)
+            .Should()
+            .Equal([
                 "'Required' on 'Base.this[int]'",
                 "'StringLength' on 'Base.this[int]'",
                 "'ValidateNested' on 'Base.this[string]'",
-            ],
-            result
-                .Diagnostics.Where(d => d.Id == "VM1014")
-                .Select(d => d.GetMessage().Substring(0, d.GetMessage().IndexOf(" is never")))
-                .OrderBy(prefix => prefix, StringComparer.Ordinal)
-        );
+            ]);
     }
 
     // VM1008 — a constraint on a record parameter, which binds to the parameter and is never read.
@@ -1051,8 +1043,8 @@ public partial class ConstraintDiagnosticsTests
             """
         );
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM1008");
-        Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM1008");
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Warning);
     }
 
     [VerifyTest]
@@ -1069,10 +1061,10 @@ public partial class ConstraintDiagnosticsTests
         );
 
         // "[property: Required]", not "[property: RequiredAttribute]".
-        Assert.Contains(
-            "[property: Required]",
-            Assert.Single(result.Diagnostics, d => d.Id == "VM1008").GetMessage()
-        );
+        Single(result.Diagnostics, d => d.Id == "VM1008")
+            .GetMessage()
+            .Should()
+            .Contain("[property: Required]");
     }
 
     [VerifyTest]
@@ -1088,7 +1080,7 @@ public partial class ConstraintDiagnosticsTests
             """
         );
 
-        Assert.Equal(3, result.Diagnostics.Count(d => d.Id == "VM1008"));
+        result.Diagnostics.Count(d => d.Id == "VM1008").Should().Be(3);
     }
 
     [VerifyTest]
@@ -1104,11 +1096,13 @@ public partial class ConstraintDiagnosticsTests
             """
         );
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM1008");
-        Assert.Contains(
-            "global::ValidationModules.ValidationContextExtensions.ReportRequired(ctx, \"name\", value: value.Name)",
-            result.Sources["Sample.PetValidator.g.cs"]
-        );
+        result.Diagnostics.Where(d => d.Id == "VM1008").Should().BeEmpty();
+        result
+            .Sources["Sample.PetValidator.g.cs"]
+            .Should()
+            .Contain(
+                "global::ValidationModules.ValidationContextExtensions.ReportRequired(ctx, \"name\", value: value.Name)"
+            );
     }
 
     [VerifyTest]
@@ -1124,10 +1118,10 @@ public partial class ConstraintDiagnosticsTests
             """
         );
 
-        Assert.Contains(
-            "StringLength",
-            Assert.Single(result.Diagnostics, d => d.Id == "VM1008").GetMessage()
-        );
+        Single(result.Diagnostics, d => d.Id == "VM1008")
+            .GetMessage()
+            .Should()
+            .Contain("StringLength");
     }
 
     [VerifyTest]
@@ -1143,7 +1137,7 @@ public partial class ConstraintDiagnosticsTests
             """
         );
 
-        Assert.Single(result.Diagnostics, d => d.Id == "VM1008");
+        Single(result.Diagnostics, d => d.Id == "VM1008");
     }
 
     [VerifyTest]
@@ -1162,7 +1156,7 @@ public partial class ConstraintDiagnosticsTests
             ("ValidationModules_DataAnnotations", "Ignore")
         );
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM1008");
+        result.Diagnostics.Where(d => d.Id == "VM1008").Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -1184,7 +1178,7 @@ public partial class ConstraintDiagnosticsTests
             """
         );
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM1008");
+        result.Diagnostics.Where(d => d.Id == "VM1008").Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -1206,7 +1200,7 @@ public partial class ConstraintDiagnosticsTests
             """
         );
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM1008");
+        result.Diagnostics.Where(d => d.Id == "VM1008").Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -1224,7 +1218,7 @@ public partial class ConstraintDiagnosticsTests
             """
         );
 
-        Assert.DoesNotContain("Sample.PetValidator.g.cs", result.Sources.Keys);
+        result.Sources.Keys.Should().NotContain("Sample.PetValidator.g.cs");
     }
 
     // A model with no mistakes in it produces no diagnostics at all, which is the assertion that
@@ -1272,8 +1266,8 @@ public partial class ConstraintDiagnosticsTests
             """
         );
 
-        Assert.Empty(result.Diagnostics);
-        Assert.Empty(result.CompilationErrors);
+        result.Diagnostics.Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     // VM1004 — [MultipleOf] on a member with no numeric type.
@@ -1287,8 +1281,8 @@ public partial class ConstraintDiagnosticsTests
     {
         var result = GeneratorHarness.Run(Model(member));
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM1004");
-        Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM1004");
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
     }
 
     /// <summary>
@@ -1307,8 +1301,8 @@ public partial class ConstraintDiagnosticsTests
     {
         var result = GeneratorHarness.Run(Model(member));
 
-        Assert.Empty(result.Diagnostics);
-        Assert.Empty(result.CompilationErrors);
+        result.Diagnostics.Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     // VM1104 — a divisor that would divide by zero, or invert the question.
@@ -1322,12 +1316,12 @@ public partial class ConstraintDiagnosticsTests
     {
         var result = GeneratorHarness.Run(Model(member));
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM1104");
-        Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM1104");
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
 
         // The point of the diagnostic: `value % 0` is CS0020 for an integral member, so the
         // constraint has to be dropped rather than emitted.
-        Assert.Empty(result.CompilationErrors);
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     // VM1105 — a divisor with no form the member's type can be checked against.
@@ -1340,9 +1334,9 @@ public partial class ConstraintDiagnosticsTests
     {
         var result = GeneratorHarness.Run(Model(member));
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM1105");
-        Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
-        Assert.Empty(result.CompilationErrors);
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM1105");
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     // VM1005 — [UniqueItems] on something with no elements.
@@ -1354,8 +1348,8 @@ public partial class ConstraintDiagnosticsTests
     {
         var result = GeneratorHarness.Run(Model(member));
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM1005");
-        Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM1005");
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
     }
 
     [VerifyTest]
@@ -1366,8 +1360,8 @@ public partial class ConstraintDiagnosticsTests
     {
         var result = GeneratorHarness.Run(Model(member));
 
-        Assert.Empty(result.Diagnostics);
-        Assert.Empty(result.CompilationErrors);
+        result.Diagnostics.Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     // VM1202 — elements with no equality of their own, which compare by reference.
@@ -1393,9 +1387,9 @@ public partial class ConstraintDiagnosticsTests
             """
         );
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM1202");
-        Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
-        Assert.Contains("Sample.Tag", diagnostic.GetMessage());
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM1202");
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Warning);
+        diagnostic.GetMessage().Should().Contain("Sample.Tag");
     }
 
     /// <summary>
@@ -1429,7 +1423,7 @@ public partial class ConstraintDiagnosticsTests
             """
         );
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM1202");
+        result.Diagnostics.Where(d => d.Id == "VM1202").Should().BeEmpty();
     }
 
     // VM1102 — a [Range] that declares neither bound.
@@ -1439,9 +1433,9 @@ public partial class ConstraintDiagnosticsTests
     {
         var result = GeneratorHarness.Run(Model("[Range] public int Age { get; init; }"));
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM1102");
-        Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
-        Assert.Empty(result.CompilationErrors);
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM1102");
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Warning);
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -1452,8 +1446,8 @@ public partial class ConstraintDiagnosticsTests
     {
         var result = GeneratorHarness.Run(Model(member));
 
-        Assert.Empty(result.Diagnostics);
-        Assert.Empty(result.CompilationErrors);
+        result.Diagnostics.Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     /// <summary>
@@ -1468,8 +1462,8 @@ public partial class ConstraintDiagnosticsTests
             Model("[Range(0.5, 9.99)] public decimal Price { get; init; }")
         );
 
-        Assert.Empty(result.Diagnostics);
-        Assert.Empty(result.CompilationErrors);
+        result.Diagnostics.Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     // ---- a diagnosed constraint must not also break the build it diagnosed ------------------
@@ -1496,8 +1490,8 @@ public partial class ConstraintDiagnosticsTests
     {
         var result = GeneratorHarness.Run(Model(member));
 
-        Assert.Contains(result.Diagnostics, d => d.Id == diagnostic);
-        Assert.Empty(result.CompilationErrors);
+        result.Diagnostics.Should().Contain(d => d.Id == diagnostic);
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     /// <summary>
@@ -1518,15 +1512,13 @@ public partial class ConstraintDiagnosticsTests
             )
         );
 
-        Assert.Contains(result.Diagnostics, d => d.Id == "VM1001");
-        Assert.Empty(result.CompilationErrors);
+        result.Diagnostics.Should().Contain(d => d.Id == "VM1001");
+        result.CompilationErrors.Should().BeEmpty();
 
-        var emitted = Assert
-            .Single(result.Sources, pair => pair.Key.EndsWith("Validator.g.cs"))
-            .Value;
+        var emitted = Single(result.Sources, pair => pair.Key.EndsWith("Validator.g.cs")).Value;
 
-        Assert.Contains("ReportRequired(ctx, \"name\", value: value.Name)", emitted);
-        Assert.DoesNotContain("Quantity", emitted);
+        emitted.Should().Contain("ReportRequired(ctx, \"name\", value: value.Name)");
+        emitted.Should().NotContain("Quantity");
     }
 
     [VerifyTest]
@@ -1536,10 +1528,10 @@ public partial class ConstraintDiagnosticsTests
     {
         var result = GeneratorHarness.Run(Model(member));
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM1006");
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM1006");
 
-        Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
-        Assert.Contains(mentioned, diagnostic.GetMessage());
-        Assert.Empty(result.CompilationErrors);
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
+        diagnostic.GetMessage().Should().Contain(mentioned);
+        result.CompilationErrors.Should().BeEmpty();
     }
 }
