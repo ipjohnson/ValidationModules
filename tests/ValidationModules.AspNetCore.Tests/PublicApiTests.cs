@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Builder;
 using PublicApiGenerator;
-using ValidationModules.Runtime.Tests.Infrastructure;
+using static VerificationGlue.VerifySyntax;
 
 namespace ValidationModules.AspNetCore.Tests;
 
@@ -23,7 +23,7 @@ namespace ValidationModules.AspNetCore.Tests;
 /// </para>
 /// <para>
 /// To accept an intended change:
-/// <c>UPDATE_SNAPSHOTS=1 dotnet test --project tests/ValidationModules.AspNetCore.Tests</c>
+/// <c>VERIFICATIONGLUE_ACCEPT_SNAPSHOTS=1 dotnet test --project tests/ValidationModules.AspNetCore.Tests</c>
 /// </para>
 /// </remarks>
 public partial class PublicApiTests
@@ -31,7 +31,7 @@ public partial class PublicApiTests
     [VerifyTest]
     public void AspNetCoreApi()
     {
-        Snapshot.Match(
+        VerifySnapshot(
             typeof(ValidationProblem).Assembly.GeneratePublicApi(
                 new ApiGeneratorOptions
                 {

@@ -1,5 +1,3 @@
-using ValidationModules.SourceGenerator.Tests.Infrastructure;
-
 namespace ValidationModules.SourceGenerator.Tests;
 
 /// <summary>

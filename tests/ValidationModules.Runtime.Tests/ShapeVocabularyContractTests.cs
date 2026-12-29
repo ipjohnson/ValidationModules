@@ -4,8 +4,8 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
-using ValidationModules.Runtime.Tests.Infrastructure;
 using VerificationGlue.Fluent;
+using static VerificationGlue.VerifySyntax;
 
 namespace ValidationModules.Runtime.Tests;
 
@@ -67,7 +67,7 @@ public partial class ShapeVocabularyContractTests
             builder.Append(key).Append("  ").Append(arity).Append('\n');
         }
 
-        Snapshot.Match(builder.ToString());
+        VerifySnapshot(builder.ToString());
     }
 
     [VerifyTest]
@@ -92,7 +92,7 @@ public partial class ShapeVocabularyContractTests
 
                 If the change is intended:
                   1. set ValidationMessageTemplates.ShapeVocabularyChecksum to "{actual}"
-                  2. run UPDATE_SNAPSHOTS=1 to record the new vocabulary
+                  2. run the tests with VERIFICATIONGLUE_ACCEPT_SNAPSHOTS=1 to record the new vocabulary
                 """
             );
     }

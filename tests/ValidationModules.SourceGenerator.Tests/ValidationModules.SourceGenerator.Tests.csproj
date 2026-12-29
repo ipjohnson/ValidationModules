@@ -26,22 +26,6 @@
               CopyToOutputDirectory="PreserveNewest"/>
     </ItemGroup>
 
-    <!--
-        Golden files for the emitters. Read from the build output so the tests do not depend on
-        source paths, which deterministic builds rewrite to /_/... The source location is injected
-        separately and used only when UPDATE_SNAPSHOTS=1.
-    -->
-    <ItemGroup>
-        <Content Include="Snapshots\**\*.verified.txt" CopyToOutputDirectory="PreserveNewest" LinkBase="Snapshots"/>
-    </ItemGroup>
-
-    <ItemGroup>
-        <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
-            <_Parameter1>SnapshotDirectory</_Parameter1>
-            <_Parameter2>$(MSBuildProjectDirectory)/Snapshots</_Parameter2>
-        </AssemblyAttribute>
-    </ItemGroup>
-
     <ItemGroup>
         <Using Include="VerificationGlue"/>
         <Using Include="VerificationGlue.Fluent"/>

@@ -1,5 +1,5 @@
 using PublicApiGenerator;
-using ValidationModules.Runtime.Tests.Infrastructure;
+using static VerificationGlue.VerifySyntax;
 
 namespace ValidationModules.Runtime.Tests;
 
@@ -13,7 +13,7 @@ namespace ValidationModules.Runtime.Tests;
 ///
 /// A failure here is not automatically a bug. It means the surface moved, and someone has to decide
 /// whether that is intended. To accept a change:
-///     UPDATE_SNAPSHOTS=1 dotnet test --project tests/ValidationModules.Runtime.Tests
+///     VERIFICATIONGLUE_ACCEPT_SNAPSHOTS=1 dotnet test --project tests/ValidationModules.Runtime.Tests
 /// then read the diff before committing it.
 /// </summary>
 public partial class PublicApiTests
@@ -21,7 +21,7 @@ public partial class PublicApiTests
     [VerifyTest]
     public void RuntimeApi()
     {
-        Snapshot.Match(ApiOf(typeof(IValidatorFor<>)));
+        VerifySnapshot(ApiOf(typeof(IValidatorFor<>)));
     }
 
     /// <summary>
@@ -38,7 +38,7 @@ public partial class PublicApiTests
     [VerifyTest]
     public void OptionsApi()
     {
-        Snapshot.Match(
+        VerifySnapshot(
             ApiOf(
                 typeof(Microsoft.Extensions.DependencyInjection.ValidationModulesOptionsExtensions)
             )
