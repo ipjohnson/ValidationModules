@@ -1,6 +1,7 @@
 using SutProject.Declared;
 using ValidationModules;
-using Xunit;
+using VerificationGlue.Fluent;
+using static VerificationGlue.VerifySyntax;
 
 namespace SutProject.Tests;
 
@@ -32,12 +33,11 @@ public partial class LiftedConstantTests
     [VerifyTest]
     public void ADecimalConstantKeepsItsValueToTheLastPlace()
     {
-        Assert.True(Validator.Validate(Valid()).IsValid);
+        Validator.Validate(Valid()).IsValid.Should().BeTrue();
 
-        Assert.Equal(
-            "ceiling",
-            Assert.Single(Validator.Validate(Valid() with { Amount = 1000.51m }).Errors).Code
-        );
+        Single(Validator.Validate(Valid() with { Amount = 1000.51m }).Errors)
+            .Code.Should()
+            .Be("ceiling");
     }
 
     /// <summary>
@@ -46,33 +46,24 @@ public partial class LiftedConstantTests
     [VerifyTest]
     public void ADoubleConstantKeepsEveryDigit()
     {
-        Assert.True(Validator.Validate(Valid()).IsValid);
+        Validator.Validate(Valid()).IsValid.Should().BeTrue();
 
-        Assert.Equal(
-            "ratio",
-            Assert
-                .Single(Validator.Validate(Valid() with { Ratio = 1.2345678901234569 }).Errors)
-                .Code
-        );
+        Single(Validator.Validate(Valid() with { Ratio = 1.2345678901234569 }).Errors)
+            .Code.Should()
+            .Be("ratio");
     }
 
     [VerifyTest]
     public void AnEnumConstantStillNamesItsMember()
     {
         // Restricted is Tier.Premium, so the guarded rule only runs for a premium quote.
-        Assert.True(
-            Validator.Validate(Valid() with { Amount = 0m, Tier = QuoteTier.Standard }).IsValid
-        );
+        Validator
+            .Validate(Valid() with { Amount = 0m, Tier = QuoteTier.Standard })
+            .IsValid.Should()
+            .BeTrue();
 
-        Assert.Equal(
-            "positive",
-            Assert
-                .Single(
-                    Validator
-                        .Validate(Valid() with { Amount = 0m, Tier = QuoteTier.Premium })
-                        .Errors
-                )
-                .Code
-        );
+        Single(Validator.Validate(Valid() with { Amount = 0m, Tier = QuoteTier.Premium }).Errors)
+            .Code.Should()
+            .Be("positive");
     }
 }

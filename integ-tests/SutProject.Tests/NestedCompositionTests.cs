@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using ValidationModules;
-using Xunit;
+using VerificationGlue.Fluent;
+using static VerificationGlue.VerifySyntax;
 
 namespace SutProject.Tests;
 
@@ -83,9 +84,9 @@ public partial class NestedCompositionTests
         var result = Runner(provider)
             .Validate(Valid() with { Home = new Address { PostalCode = "BLOCKED" } });
 
-        var error = Assert.Single(result.Errors);
-        Assert.Equal("home.postal_code", error.Field);
-        Assert.Equal("blocked", error.Code);
+        var error = Single(result.Errors);
+        error.Field.Should().Be("home.postal_code");
+        error.Code.Should().Be("blocked");
     }
 
     [VerifyTest]
@@ -101,9 +102,9 @@ public partial class NestedCompositionTests
                 }
             );
 
-        var error = Assert.Single(result.Errors);
-        Assert.Equal("toys[1].name", error.Field);
-        Assert.Equal("recalled", error.Code);
+        var error = Single(result.Errors);
+        error.Field.Should().Be("toys[1].name");
+        error.Code.Should().Be("recalled");
     }
 
     [VerifyTest]
@@ -116,9 +117,9 @@ public partial class NestedCompositionTests
         var result = Runner(provider)
             .Validate(Valid() with { Home = new Address { PostalCode = null } });
 
-        var error = Assert.Single(result.Errors);
-        Assert.Equal("home.postal_code", error.Field);
-        Assert.Equal(ValidationCodes.Required, error.Code);
+        var error = Single(result.Errors);
+        error.Field.Should().Be("home.postal_code");
+        error.Code.Should().Be(ValidationCodes.Required);
     }
 
     [VerifyTest]
@@ -135,10 +136,11 @@ public partial class NestedCompositionTests
                 }
             );
 
-        Assert.Equal(
-            new[] { "home.postal_code:blocked", "toys[0].name:required", "toys[1].name:recalled" },
-            result.Errors.Select(e => $"{e.Field}:{e.Code}").OrderBy(x => x, StringComparer.Ordinal)
-        );
+        result
+            .Errors.Select(e => $"{e.Field}:{e.Code}")
+            .OrderBy(x => x, StringComparer.Ordinal)
+            .Should()
+            .Equal(["home.postal_code:blocked", "toys[0].name:required", "toys[1].name:recalled"]);
     }
 
     [VerifyTest]
@@ -146,7 +148,7 @@ public partial class NestedCompositionTests
     {
         using var provider = Provider();
 
-        Assert.True(Runner(provider).Validate(Valid()).IsValid);
+        Runner(provider).Validate(Valid()).IsValid.Should().BeTrue();
     }
 
     [VerifyTest]
@@ -159,8 +161,8 @@ public partial class NestedCompositionTests
             Home = new Address { PostalCode = "BLOCKED" },
         };
 
-        Assert.True(new PetValidator().IsValid(pet));
-        Assert.Empty(new PetValidator().Validate(pet).Errors);
+        new PetValidator().IsValid(pet).Should().BeTrue();
+        new PetValidator().Validate(pet).Errors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -169,9 +171,10 @@ public partial class NestedCompositionTests
         // What a unit test does. Composition is a property of having been resolved from a scope.
         var runner = new ValidationRunner<Pet>([new PetValidator()], []);
 
-        Assert.True(
-            runner.Validate(Valid() with { Home = new Address { PostalCode = "BLOCKED" } }).IsValid
-        );
+        runner
+            .Validate(Valid() with { Home = new Address { PostalCode = "BLOCKED" } })
+            .IsValid.Should()
+            .BeTrue();
     }
 
     /// <summary>
@@ -195,8 +198,8 @@ public partial class NestedCompositionTests
             }
         );
 
-        var error = Assert.Single(result.Errors);
-        Assert.Equal(ValidationCodes.Required, error.Code);
+        var error = Single(result.Errors);
+        error.Code.Should().Be(ValidationCodes.Required);
     }
 
     /// <summary>The registered case is unaffected: an injected validator still wins.</summary>
@@ -217,6 +220,6 @@ public partial class NestedCompositionTests
                 }
             );
 
-        Assert.Single(result.Errors);
+        Single(result.Errors);
     }
 }

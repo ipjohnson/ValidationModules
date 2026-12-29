@@ -2,7 +2,8 @@ using System.Globalization;
 using MessagesDemo;
 using Microsoft.Extensions.DependencyInjection;
 using ValidationModules;
-using Xunit;
+using VerificationGlue;
+using VerificationGlue.Fluent;
 
 namespace MessagesDemo.Tests;
 
@@ -20,7 +21,8 @@ namespace MessagesDemo.Tests;
 /// </remarks>
 public partial class AuthoredMessageTests
 {
-    private static Dictionary<string, string> Render<T>(T value, string culture)
+    [VerifyHelper]
+    internal static Dictionary<string, string> Render<T>(T value, string culture)
         where T : class
     {
         using var services = new ServiceCollection()
@@ -31,7 +33,7 @@ public partial class AuthoredMessageTests
         var formatter = services.GetRequiredService<ValidationMessageFormatter>();
         var result = validator.Validate(value);
 
-        Assert.False(result.IsValid);
+        result.IsValid.Should().BeFalse();
 
         var previous = CultureInfo.CurrentUICulture;
 
@@ -56,11 +58,11 @@ public partial class AuthoredMessageTests
         var messages = Render(new Signup { Handle = null, Notes = "ab" }, "de-DE");
 
         // The de pack carries a bare `required` key; the override still wins.
-        Assert.Equal("pick a handle", messages["handle"]);
+        messages["handle"].Should().Be("pick a handle");
 
         // It carries only string_length.* shape keys; the override wins here too, now by rule
         // rather than by accident.
-        Assert.Equal("keep notes between 3 and 120 characters", messages["notes"]);
+        messages["notes"].Should().Be("keep notes between 3 and 120 characters");
     }
 
     [VerifyTest]
@@ -69,6 +71,6 @@ public partial class AuthoredMessageTests
         // The counterpart claim: dropping the Message hands the text back to the packs.
         var messages = Render(new Reservation { Name = null, PartySize = 4 }, "de-DE");
 
-        Assert.Equal("name ist erforderlich.", messages["name"]);
+        messages["name"].Should().Be("name ist erforderlich.");
     }
 }

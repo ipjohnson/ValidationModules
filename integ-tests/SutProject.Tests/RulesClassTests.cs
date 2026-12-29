@@ -1,6 +1,7 @@
 using SutProject.Declared;
 using ValidationModules;
-using Xunit;
+using VerificationGlue.Fluent;
+using static VerificationGlue.VerifySyntax;
 
 namespace SutProject.Tests;
 
@@ -34,7 +35,7 @@ public partial class RulesClassTests
     [VerifyTest]
     public void Validate_OnAValidValue_ReportsNothing()
     {
-        Assert.True(Validator.Validate(Valid()).IsValid);
+        Validator.Validate(Valid()).IsValid.Should().BeTrue();
     }
 
     /// <summary>
@@ -44,14 +45,14 @@ public partial class RulesClassTests
     [VerifyTest]
     public void Validate_EnforcesTheOneSidedRangeTheMultipleAndTheUniqueness()
     {
-        Assert.True(Validator.Validate(Valid() with { Guests = 1 }).IsValid);
-        Assert.False(Validator.Validate(Valid() with { Guests = 0 }).IsValid);
+        Validator.Validate(Valid() with { Guests = 1 }).IsValid.Should().BeTrue();
+        Validator.Validate(Valid() with { Guests = 0 }).IsValid.Should().BeFalse();
 
-        Assert.True(Validator.Validate(Valid() with { Deposit = 0.05m }).IsValid);
-        Assert.False(Validator.Validate(Valid() with { Deposit = 0.03m }).IsValid);
+        Validator.Validate(Valid() with { Deposit = 0.05m }).IsValid.Should().BeTrue();
+        Validator.Validate(Valid() with { Deposit = 0.03m }).IsValid.Should().BeFalse();
 
-        Assert.True(Validator.Validate(Valid() with { Rooms = ["a", "b"] }).IsValid);
-        Assert.False(Validator.Validate(Valid() with { Rooms = ["a", "a"] }).IsValid);
+        Validator.Validate(Valid() with { Rooms = ["a", "b"] }).IsValid.Should().BeTrue();
+        Validator.Validate(Valid() with { Rooms = ["a", "a"] }).IsValid.Should().BeFalse();
     }
 
     [VerifyTest]
@@ -59,10 +60,10 @@ public partial class RulesClassTests
     {
         var result = Validator.Validate(Valid() with { End = new DateOnly(2025, 1, 1) });
 
-        var error = Assert.Single(result.Errors);
-        Assert.Equal("start", error.Field);
-        Assert.Equal("start_less_than_end", error.Code);
-        Assert.Equal("start < end.", error.Message);
+        var error = Single(result.Errors);
+        error.Field.Should().Be("start");
+        error.Code.Should().Be("start_less_than_end");
+        error.Message.Should().Be("start < end.");
     }
 
     [VerifyTest]
@@ -75,15 +76,13 @@ public partial class RulesClassTests
             static (in ValidationError _) => "la date de début doit précéder la date de fin."
         );
 
-        var derived = Assert.Single(
+        var derived = Single(
             Validator.Validate(Valid() with { End = new DateOnly(2025, 1, 1) }).Errors
         );
-        var other = Assert.Single(
-            Validator.Validate(Valid() with { Nights = 20, Notes = null }).Errors
-        );
+        var other = Single(Validator.Validate(Valid() with { Nights = 20, Notes = null }).Errors);
 
-        Assert.Equal("la date de début doit précéder la date de fin.", derived.ToMessage(french));
-        Assert.Equal(other.Message, other.ToMessage(french));
+        derived.ToMessage(french).Should().Be("la date de début doit précéder la date de fin.");
+        other.ToMessage(french).Should().Be(other.Message);
     }
 
     [VerifyTest]
@@ -91,8 +90,8 @@ public partial class RulesClassTests
     {
         var result = Validator.Validate(Valid() with { Nights = 20, Notes = null });
 
-        var error = Assert.Single(result.Errors);
-        Assert.Equal("long_stay_needs_notes", error.Code);
+        var error = Single(result.Errors);
+        error.Code.Should().Be("long_stay_needs_notes");
     }
 
     [VerifyTest]
@@ -103,10 +102,10 @@ public partial class RulesClassTests
         // failure on the anchor says nothing about it.
         var result = Validator.Validate(Valid() with { Nights = 99, Notes = null });
 
-        Assert.Equal(
-            [ValidationCodes.Range, "long_stay_needs_notes"],
-            result.Errors.Select(error => error.Code)
-        );
+        result
+            .Errors.Select(error => error.Code)
+            .Should()
+            .Equal([ValidationCodes.Range, "long_stay_needs_notes"]);
     }
 
     [VerifyTest]
@@ -114,8 +113,8 @@ public partial class RulesClassTests
     {
         var result = Validator.Validate(Valid() with { Guest = "Zed" });
 
-        var error = Assert.Single(result.Errors);
-        Assert.Equal("guest_initial", error.Code);
+        var error = Single(result.Errors);
+        error.Code.Should().Be("guest_initial");
     }
 
     [VerifyTest]
@@ -125,8 +124,8 @@ public partial class RulesClassTests
         // guest. The applied rule reports against `reference` and is meant to survive.
         var result = Validator.Validate(Valid() with { Guest = "  " });
 
-        var error = Assert.Single(result.Errors, error => error.Field == "guest");
-        Assert.Equal(ValidationCodes.Required, error.Code);
+        var error = Single(result.Errors, error => error.Field == "guest");
+        error.Code.Should().Be(ValidationCodes.Required);
     }
 
     /// <summary>
@@ -136,28 +135,28 @@ public partial class RulesClassTests
     [VerifyTest]
     public void Validate_ReportsInBodyOrder()
     {
-        Assert.Equal(
-            [
+        Validator
+            .Validate(new Reservation())
+            .Errors.Select(error => (error.Field, error.Code))
+            .Should()
+            .Equal([
                 ("guest", ValidationCodes.Required),
                 ("nights", ValidationCodes.Range),
                 ("guests", ValidationCodes.Range),
                 ("start", "start_less_than_end"),
-            ],
-            Validator.Validate(new Reservation()).Errors.Select(error => (error.Field, error.Code))
-        );
+            ]);
 
-        Assert.Equal(
-            [
+        Validator
+            .Validate(Valid() with { Guest = "A", Reference = "nope", Nights = 99 })
+            .Errors.Select(error => (error.Field, error.Code))
+            .Should()
+            .Equal([
                 ("guest", ValidationCodes.StringLength),
                 ("reference", ValidationCodes.Pattern),
                 ("nights", ValidationCodes.Range),
                 ("nights", "long_stay_needs_notes"),
                 ("reference", "guest_initial"),
-            ],
-            Validator
-                .Validate(Valid() with { Guest = "A", Reference = "nope", Nights = 99 })
-                .Errors.Select(error => (error.Field, error.Code))
-        );
+            ]);
     }
 
     /// <summary>
@@ -177,9 +176,9 @@ public partial class RulesClassTests
 
         var result = new FilingValidator().Validate(filing);
 
-        var error = Assert.Single(result.Errors);
-        Assert.Equal("attachment", error.Field);
-        Assert.Equal("attachment_required", error.Code);
+        var error = Single(result.Errors);
+        error.Field.Should().Be("attachment");
+        error.Code.Should().Be("attachment_required");
     }
 
     /// <summary>
@@ -198,12 +197,12 @@ public partial class RulesClassTests
 
         var result = new FilingValidator().Validate(filing);
 
-        var error = Assert.Single(result.Errors);
-        Assert.Equal(ValidationSeverity.Warning, error.Severity);
-        Assert.Equal("daysLate", error.Field);
+        var error = Single(result.Errors);
+        error.Severity.Should().Be(ValidationSeverity.Warning);
+        error.Field.Should().Be("daysLate");
 
-        Assert.True(result.IsValid);
-        Assert.True(result.HasErrors);
+        result.IsValid.Should().BeTrue();
+        result.HasErrors.Should().BeTrue();
     }
 
     /// <summary>
@@ -212,8 +211,8 @@ public partial class RulesClassTests
     /// </summary>
     [VerifyTest]
     public void IsValid_IgnoresAWarning() =>
-        Assert.True(
-            new FilingValidator().IsValid(
+        new FilingValidator()
+            .IsValid(
                 new Filing
                 {
                     Reference = "R-1",
@@ -221,7 +220,8 @@ public partial class RulesClassTests
                     DaysLate = 45,
                 }
             )
-        );
+            .Should()
+            .BeTrue();
 
     // ---- [EnumDefined] ----------------------------------------------------------------------
 
@@ -236,10 +236,10 @@ public partial class RulesClassTests
             new SutProject.Nesting.Payment { Method = (SutProject.Nesting.PaymentMethod)99 }
         );
 
-        var error = Assert.Single(result.Errors);
-        Assert.Equal("method", error.Field);
-        Assert.Equal(ValidationCodes.Enum, error.Code);
-        Assert.Contains("Card, Cash, Transfer", error.Message);
+        var error = Single(result.Errors);
+        error.Field.Should().Be("method");
+        error.Code.Should().Be(ValidationCodes.Enum);
+        error.Message.Should().Contain("Card, Cash, Transfer");
     }
 
     [VerifyTest]
@@ -247,11 +247,10 @@ public partial class RulesClassTests
     {
         foreach (var method in Enum.GetValues<SutProject.Nesting.PaymentMethod>())
         {
-            Assert.True(
-                new SutProject.Nesting.PaymentValidator().IsValid(
-                    new SutProject.Nesting.Payment { Method = method }
-                )
-            );
+            new SutProject.Nesting.PaymentValidator()
+                .IsValid(new SutProject.Nesting.Payment { Method = method })
+                .Should()
+                .BeTrue();
         }
     }
 
@@ -267,31 +266,29 @@ public partial class RulesClassTests
             Rights = SutProject.Nesting.Access.Read | SutProject.Nesting.Access.Delete,
         };
 
-        Assert.True(new SutProject.Nesting.PaymentValidator().IsValid(combination));
+        new SutProject.Nesting.PaymentValidator().IsValid(combination).Should().BeTrue();
 
         var undeclared = new SutProject.Nesting.Payment { Rights = (SutProject.Nesting.Access)64 };
-        var error = Assert.Single(
-            new SutProject.Nesting.PaymentValidator().Validate(undeclared).Errors
-        );
+        var error = Single(new SutProject.Nesting.PaymentValidator().Validate(undeclared).Errors);
 
-        Assert.Equal("rights", error.Field);
-        Assert.Contains("combination of", error.Message);
+        error.Field.Should().Be("rights");
+        error.Message.Should().Contain("combination of");
     }
 
     /// <summary>Absent is not undefined: [EnumDefined] does not imply [Required].</summary>
     [VerifyTest]
     public void EnumDefined_OnANullable_AcceptsNullAndChecksAValue()
     {
-        Assert.True(
-            new SutProject.Nesting.PaymentValidator().IsValid(
-                new SutProject.Nesting.Payment { Fallback = null }
-            )
-        );
+        new SutProject.Nesting.PaymentValidator()
+            .IsValid(new SutProject.Nesting.Payment { Fallback = null })
+            .Should()
+            .BeTrue();
 
-        Assert.False(
-            new SutProject.Nesting.PaymentValidator().IsValid(
+        new SutProject.Nesting.PaymentValidator()
+            .IsValid(
                 new SutProject.Nesting.Payment { Fallback = (SutProject.Nesting.PaymentMethod)77 }
             )
-        );
+            .Should()
+            .BeFalse();
     }
 }

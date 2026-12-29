@@ -1,6 +1,6 @@
 using SutProject.Declared;
 using ValidationModules;
-using Xunit;
+using VerificationGlue.Fluent;
 
 namespace SutProject.Tests;
 
@@ -13,12 +13,14 @@ public partial class MultiTargetRulesTests
     [VerifyTest]
     public void EachTarget_GetsItsOwnValidator()
     {
-        Assert.True(new InvoiceValidator().Validate(new Invoice { Number = "1234567890" }).IsValid);
-        Assert.True(
-            new CreditNoteValidator()
-                .Validate(new CreditNote { Number = "1234567890", Amount = 5m })
-                .IsValid
-        );
+        new InvoiceValidator()
+            .Validate(new Invoice { Number = "1234567890" })
+            .IsValid.Should()
+            .BeTrue();
+        new CreditNoteValidator()
+            .Validate(new CreditNote { Number = "1234567890", Amount = 5m })
+            .IsValid.Should()
+            .BeTrue();
     }
 
     [VerifyTest]
@@ -26,19 +28,19 @@ public partial class MultiTargetRulesTests
     {
         var invoice = new InvoiceValidator().Validate(new Invoice { Number = "short" });
 
-        Assert.Equal(
-            [("number", ValidationCodes.StringLength)],
-            invoice.Errors.Select(error => (error.Field, error.Code))
-        );
+        invoice
+            .Errors.Select(error => (error.Field, error.Code))
+            .Should()
+            .Equal([("number", ValidationCodes.StringLength)]);
 
         var creditNote = new CreditNoteValidator().Validate(
             new CreditNote { Number = "short", Amount = 0m }
         );
 
-        Assert.Equal(
-            [("number", ValidationCodes.StringLength), ("amount", "positive")],
-            creditNote.Errors.Select(error => (error.Field, error.Code))
-        );
+        creditNote
+            .Errors.Select(error => (error.Field, error.Code))
+            .Should()
+            .Equal([("number", ValidationCodes.StringLength), ("amount", "positive")]);
     }
 
     /// <summary>
@@ -48,9 +50,10 @@ public partial class MultiTargetRulesTests
     [VerifyTest]
     public void TheSharedConstant_GovernsBothTargets()
     {
-        Assert.False(new InvoiceValidator().IsValid(new Invoice { Number = "123456789" }));
-        Assert.False(
-            new CreditNoteValidator().IsValid(new CreditNote { Number = "123456789", Amount = 5m })
-        );
+        new InvoiceValidator().IsValid(new Invoice { Number = "123456789" }).Should().BeFalse();
+        new CreditNoteValidator()
+            .IsValid(new CreditNote { Number = "123456789", Amount = 5m })
+            .Should()
+            .BeFalse();
     }
 }

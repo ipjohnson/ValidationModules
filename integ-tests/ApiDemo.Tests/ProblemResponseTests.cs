@@ -3,7 +3,9 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Xunit;
+using VerificationGlue;
+using VerificationGlue.Fluent;
+using static VerificationGlue.VerifySyntax;
 
 namespace ApiDemo.Tests;
 
@@ -36,16 +38,19 @@ public partial class ProblemResponseTests
     private static StringContent Malformed() =>
         new("{\"reference\": \"ORD-1\", \"quantity\": ", Encoding.UTF8, "application/json");
 
+    [VerifyHelper]
     private static string[] CodesFor(Problem problem, string field)
     {
-        Assert.NotNull(problem.ValidationCodes);
-        return Assert.Contains(field, problem.ValidationCodes);
+        var codes = NotNull(problem.ValidationCodes);
+        codes.Should().ContainKey(field);
+        return codes[field];
     }
 
+    [VerifyHelper]
     private static async Task<Problem> ProblemFrom(HttpResponseMessage response)
     {
         var body = await response.Content.ReadAsStringAsync(Ct);
-        Assert.False(string.IsNullOrWhiteSpace(body), "the response carried no body at all.");
+        body.Should().NotBeNullOrWhiteSpace("the response carried no body at all.");
         return JsonSerializer.Deserialize<Problem>(body, Json)
             ?? throw new InvalidOperationException($"not a problem document: {body}");
     }
@@ -60,7 +65,7 @@ public partial class ProblemResponseTests
 
         var response = await client.PostAsJsonAsync("/orders", Valid(), Ct);
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     [VerifyTest]
@@ -81,15 +86,15 @@ public partial class ProblemResponseTests
             Ct
         );
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (response.Content.Headers.ContentType?.MediaType).Should().Be("application/problem+json");
 
         var problem = await ProblemFrom(response);
-        Assert.Equal(400, problem.Status);
-        Assert.Contains("reference", problem.Errors.Keys);
-        Assert.Contains("shipTo.postcode", problem.Errors.Keys);
-        Assert.Contains("lines[0].sku", problem.Errors.Keys);
-        Assert.Equal(["required"], CodesFor(problem, "shipTo.postcode"));
+        problem.Status.Should().Be(400);
+        problem.Errors.Should().ContainKey("reference");
+        problem.Errors.Should().ContainKey("shipTo.postcode");
+        problem.Errors.Should().ContainKey("lines[0].sku");
+        CodesFor(problem, "shipTo.postcode").Should().Equal(["required"]);
     }
 
     /// <summary>
@@ -108,18 +113,18 @@ public partial class ProblemResponseTests
         var wide = await client.PostAsJsonAsync("/orders", invalid, Ct);
         var strict = await client.PostAsJsonAsync("/orders/strict", invalid, Ct);
 
-        Assert.Equal(HttpStatusCode.BadRequest, wide.StatusCode);
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, strict.StatusCode);
+        wide.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        strict.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
 
         var wideProblem = await ProblemFrom(wide);
-        Assert.Equal(400, wideProblem.Status);
-        Assert.Equal("https://tools.ietf.org/html/rfc9110#section-15.5.1", wideProblem.Type);
+        wideProblem.Status.Should().Be(400);
+        wideProblem.Type.Should().Be("https://tools.ietf.org/html/rfc9110#section-15.5.1");
 
         var strictProblem = await ProblemFrom(strict);
-        Assert.Equal(422, strictProblem.Status);
-        Assert.Equal("https://tools.ietf.org/html/rfc9110#section-15.5.21", strictProblem.Type);
-        Assert.Contains("reference", strictProblem.Errors.Keys);
-        Assert.Equal(["string_length"], CodesFor(strictProblem, "reference"));
+        strictProblem.Status.Should().Be(422);
+        strictProblem.Type.Should().Be("https://tools.ietf.org/html/rfc9110#section-15.5.21");
+        strictProblem.Errors.Should().ContainKey("reference");
+        CodesFor(strictProblem, "reference").Should().Equal(["string_length"]);
     }
 
     /// <summary>
@@ -142,11 +147,11 @@ public partial class ProblemResponseTests
             Ct
         );
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
         var problem = await ProblemFrom(response);
-        Assert.Contains("", problem.Errors.Keys);
-        Assert.Equal(["bulk_needs_lines"], CodesFor(problem, ""));
+        problem.Errors.Should().ContainKey("");
+        CodesFor(problem, "").Should().Equal(["bulk_needs_lines"]);
     }
 
     // ---- the thrown path ------------------------------------------------------------------
@@ -163,11 +168,11 @@ public partial class ProblemResponseTests
             Ct
         );
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (response.Content.Headers.ContentType?.MediaType).Should().Be("application/problem+json");
 
         var problem = await ProblemFrom(response);
-        Assert.Contains("reference", problem.Errors.Keys);
+        problem.Errors.Should().ContainKey("reference");
     }
 
     // ---- the paths the recipe used to break ------------------------------------------------
@@ -186,11 +191,11 @@ public partial class ProblemResponseTests
 
         var response = await client.PostAsync("/orders", Malformed(), Ct);
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (response.Content.Headers.ContentType?.MediaType).Should().Be("application/problem+json");
 
         var problem = await ProblemFrom(response);
-        Assert.Equal(400, problem.Status);
+        problem.Status.Should().Be(400);
     }
 
     /// <summary>
@@ -207,14 +212,14 @@ public partial class ProblemResponseTests
 
         var response = await client.GetAsync("/boom", Ct);
 
-        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+        response.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
 
         var problem = await ProblemFrom(response);
-        Assert.Equal(500, problem.Status);
-        Assert.Empty(problem.Errors);
+        problem.Status.Should().Be(500);
+        problem.Errors.Should().BeEmpty();
     }
 
-    private sealed record Problem
+    internal sealed record Problem
     {
         public string? Type { get; init; }
         public string? Title { get; init; }

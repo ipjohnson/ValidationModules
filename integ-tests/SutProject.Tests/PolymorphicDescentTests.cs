@@ -1,6 +1,7 @@
 using SutProject.Polymorphic;
 using ValidationModules;
-using Xunit;
+using VerificationGlue.Fluent;
+using static VerificationGlue.VerifySyntax;
 
 namespace SutProject.Tests;
 
@@ -24,10 +25,10 @@ public partial class PolymorphicDescentTests
             Payment = new Card { Currency = "GBP", Pan = "123" },
         };
 
-        var error = Assert.Single(Dispatching.Validate(checkout).Errors);
+        var error = Single(Dispatching.Validate(checkout).Errors);
 
-        Assert.Equal("payment.pan", error.Field);
-        Assert.Equal(ValidationCodes.StringLength, error.Code);
+        error.Field.Should().Be("payment.pan");
+        error.Code.Should().Be(ValidationCodes.StringLength);
     }
 
     /// <summary>
@@ -42,7 +43,7 @@ public partial class PolymorphicDescentTests
             Payment = new Card { Currency = "GBP", Pan = "123" },
         };
 
-        Assert.True(Declared.Validate(checkout).IsValid);
+        Declared.Validate(checkout).IsValid.Should().BeTrue();
     }
 
     /// <summary>
@@ -57,10 +58,7 @@ public partial class PolymorphicDescentTests
             Payment = new Card { Currency = null, Pan = "1234567890123456" },
         };
 
-        Assert.Equal(
-            ValidationCodes.Required,
-            Assert.Single(Dispatching.Validate(checkout).Errors).Code
-        );
+        Single(Dispatching.Validate(checkout).Errors).Code.Should().Be(ValidationCodes.Required);
     }
 
     /// <summary>
@@ -79,10 +77,7 @@ public partial class PolymorphicDescentTests
             },
         };
 
-        Assert.Equal(
-            "payment.concierge",
-            Assert.Single(Dispatching.Validate(checkout).Errors).Field
-        );
+        Single(Dispatching.Validate(checkout).Errors).Field.Should().Be("payment.concierge");
     }
 
     [VerifyTest]
@@ -93,7 +88,7 @@ public partial class PolymorphicDescentTests
             Payment = new Bank { Currency = "GBP", Iban = null },
         };
 
-        Assert.Equal("payment.iban", Assert.Single(Dispatching.Validate(checkout).Errors).Field);
+        Single(Dispatching.Validate(checkout).Errors).Field.Should().Be("payment.iban");
     }
 
     [VerifyTest]
@@ -109,8 +104,8 @@ public partial class PolymorphicDescentTests
             },
         };
 
-        Assert.True(Dispatching.Validate(checkout).IsValid);
-        Assert.True(Dispatching.IsValid(checkout));
+        Dispatching.Validate(checkout).IsValid.Should().BeTrue();
+        Dispatching.IsValid(checkout).Should().BeTrue();
     }
 
     [VerifyTest]
@@ -121,7 +116,7 @@ public partial class PolymorphicDescentTests
             Payment = new Card { Currency = "GBP", Pan = "123" },
         };
 
-        Assert.False(Dispatching.IsValid(checkout));
+        Dispatching.IsValid(checkout).Should().BeFalse();
     }
 
     [VerifyTest]
@@ -136,9 +131,10 @@ public partial class PolymorphicDescentTests
             },
         };
 
-        Assert.Equal(
-            ["payments[0].pan", "payments[1].iban"],
-            new BasketfulValidator().Validate(basket).Errors.Select(error => error.Field)
-        );
+        new BasketfulValidator()
+            .Validate(basket)
+            .Errors.Select(error => error.Field)
+            .Should()
+            .Equal(["payments[0].pan", "payments[1].iban"]);
     }
 }

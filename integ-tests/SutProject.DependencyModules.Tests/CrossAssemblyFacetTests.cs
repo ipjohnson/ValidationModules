@@ -2,7 +2,8 @@ using DependencyModules.Runtime;
 using Microsoft.Extensions.DependencyInjection;
 using SutProject.Dm;
 using ValidationModules;
-using Xunit;
+using VerificationGlue.Fluent;
+using static VerificationGlue.VerifySyntax;
 
 namespace SutProject.DependencyModules.Tests;
 
@@ -51,10 +52,10 @@ public partial class CrossAssemblyFacetTests
 
         var result = Validate(provider, new Deployment { Environment = "prod", Version = 0 });
 
-        Assert.Equal(
-            [("createdBy", ValidationCodes.Required), ("version", ValidationCodes.Range)],
-            result.Errors.Select(error => (error.Field, error.Code))
-        );
+        result
+            .Errors.Select(error => (error.Field, error.Code))
+            .Should()
+            .Equal([("createdBy", ValidationCodes.Required), ("version", ValidationCodes.Range)]);
     }
 
     /// <summary>
@@ -104,10 +105,10 @@ public partial class CrossAssemblyFacetTests
 
         var result = Validate(provider, BySystemAtVersionZero());
 
-        Assert.Equal(
-            [("version", ValidationCodes.Range), ("createdBy", "reserved")],
-            result.Errors.Select(error => (error.Field, error.Code))
-        );
+        result
+            .Errors.Select(error => (error.Field, error.Code))
+            .Should()
+            .Equal([("version", ValidationCodes.Range), ("createdBy", "reserved")]);
     }
 
     /// <summary>
@@ -126,7 +127,7 @@ public partial class CrossAssemblyFacetTests
 
         new DeploymentValidator().ValidateInto(collector, BySystemAtVersionZero());
 
-        Assert.Equal(["version"], collector.ToResult().Errors.Select(error => error.Field));
+        collector.ToResult().Errors.Select(error => error.Field).Should().Equal(["version"]);
     }
 
     [VerifyTest]
@@ -144,7 +145,7 @@ public partial class CrossAssemblyFacetTests
             }
         );
 
-        Assert.True(result.IsValid);
+        result.IsValid.Should().BeTrue();
     }
 
     /// <summary>
@@ -156,7 +157,7 @@ public partial class CrossAssemblyFacetTests
     {
         using var provider = BuildProvider(composeSutProject: false);
 
-        var thrown = Assert.Throws<InvalidOperationException>(() =>
+        var thrown = ThrowsExactly<InvalidOperationException>(() =>
             Validate(
                 provider,
                 new Deployment
@@ -168,8 +169,8 @@ public partial class CrossAssemblyFacetTests
             )
         );
 
-        Assert.Contains("AddSutProjectValidators()", thrown.Message);
-        Assert.Contains("IValidatorFor<IAudited>", thrown.Message);
+        thrown.Message.Should().Contain("AddSutProjectValidators()");
+        thrown.Message.Should().Contain("IValidatorFor<IAudited>");
     }
 
     /// <summary>A collector started without services at all gets the same answer.</summary>
@@ -187,10 +188,10 @@ public partial class CrossAssemblyFacetTests
             Environment = "prod",
         };
 
-        var thrown = Assert.Throws<InvalidOperationException>(() =>
+        var thrown = ThrowsExactly<InvalidOperationException>(() =>
             validator.Validate(ref context, deployment)
         );
 
-        Assert.Contains("AddSutProjectValidators()", thrown.Message);
+        thrown.Message.Should().Contain("AddSutProjectValidators()");
     }
 }

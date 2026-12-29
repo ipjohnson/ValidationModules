@@ -1,7 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using SutProject.Nesting;
 using ValidationModules;
-using Xunit;
+using VerificationGlue.Fluent;
+using static VerificationGlue.VerifySyntax;
 
 namespace SutProject.Tests;
 
@@ -36,7 +37,7 @@ public partial class RecursiveModelTests
     {
         using var provider = Provider();
 
-        Assert.NotNull(provider.GetRequiredService<IValidatorFor<Node>>());
+        provider.GetRequiredService<IValidatorFor<Node>>().Should().NotBeNull();
     }
 
     [VerifyTest]
@@ -54,7 +55,7 @@ public partial class RecursiveModelTests
             Child = new Node { Label = "b", Child = new Node() },
         };
 
-        Assert.Equal("child.child.label", Assert.Single(validator.Validate(node).Errors).Field);
+        Single(validator.Validate(node).Errors).Field.Should().Be("child.child.label");
     }
 
     [VerifyTest]
@@ -64,8 +65,8 @@ public partial class RecursiveModelTests
         // self-reference by identity would have fixed the shape that was reported and left this one.
         using var provider = Provider();
 
-        Assert.NotNull(provider.GetRequiredService<IValidatorFor<Author>>());
-        Assert.NotNull(provider.GetRequiredService<IValidatorFor<Book>>());
+        provider.GetRequiredService<IValidatorFor<Author>>().Should().NotBeNull();
+        provider.GetRequiredService<IValidatorFor<Book>>().Should().NotBeNull();
     }
 
     [VerifyTest]
@@ -75,14 +76,9 @@ public partial class RecursiveModelTests
 
         var author = new Author { Name = "Le Guin", Latest = new Book() };
 
-        Assert.Equal(
-            "latest.title",
-            Assert
-                .Single(
-                    provider.GetRequiredService<IValidatorFor<Author>>().Validate(author).Errors
-                )
-                .Field
-        );
+        Single(provider.GetRequiredService<IValidatorFor<Author>>().Validate(author).Errors)
+            .Field.Should()
+            .Be("latest.title");
     }
 
     [VerifyTest]
@@ -94,10 +90,10 @@ public partial class RecursiveModelTests
         author.Latest = book;
         book.Writer = author;
 
-        var exception = Assert.Throws<InvalidOperationException>(() =>
+        var exception = ThrowsExactly<InvalidOperationException>(() =>
             new AuthorValidator().IsValid(author)
         );
 
-        Assert.Contains("cycle", exception.Message);
+        exception.Message.Should().Contain("cycle");
     }
 }

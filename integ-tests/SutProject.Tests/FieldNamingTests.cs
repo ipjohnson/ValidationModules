@@ -1,7 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using SutProject.FieldNaming;
 using ValidationModules;
-using Xunit;
+using VerificationGlue.Fluent;
+using static VerificationGlue.VerifySyntax;
 
 namespace SutProject.Tests;
 
@@ -30,23 +31,23 @@ public partial class FieldNamingTests
     [VerifyTest]
     public void ADisplayName_LabelsTheMessage_AndTheFieldIsTheWireName()
     {
-        var error = Assert.Single(
+        var error = Single(
             new ContactValidator().Validate(Contact() with { PostalCode = null }).Errors
         );
 
-        Assert.Equal("postalCode", error.Field);
-        Assert.Equal("Postal code is required.", error.Message);
+        error.Field.Should().Be("postalCode");
+        error.Message.Should().Be("Postal code is required.");
     }
 
     [VerifyTest]
     public void AnAuthoredMessage_NamesTheFieldByItsLabel()
     {
-        var error = Assert.Single(
+        var error = Single(
             new ContactValidator().Validate(Contact() with { Nickname = null }).Errors
         );
 
-        Assert.Equal("nickname", error.Field);
-        Assert.Equal("Nick name needs a value.", error.Message);
+        error.Field.Should().Be("nickname");
+        error.Message.Should().Be("Nick name needs a value.");
     }
 
     [VerifyTest]
@@ -57,24 +58,24 @@ public partial class FieldNamingTests
         var direct = new ContactValidator().Validate(empty).Errors.Select(e => e.Field);
         var runner = ThroughTheRunner(empty).Errors.Select(e => e.Field);
 
-        Assert.Equal(["postalCode", "GivenName", "family_name", "nickname"], direct);
-        Assert.Equal(direct, runner);
+        direct.Should().Equal(["postalCode", "GivenName", "family_name", "nickname"]);
+        runner.Should().Equal(direct);
     }
 
     [VerifyTest]
     public void AValidatableObjectsMemberName_TakesTheResolvedFieldName()
     {
-        var error = Assert.Single(ThroughTheRunner(new Registrant()).Errors);
+        var error = Single(ThroughTheRunner(new Registrant()).Errors);
 
-        Assert.Equal("given_name", error.Field);
+        error.Field.Should().Be("given_name");
     }
 
     [VerifyTest]
     public void ACustomValidationResultsMemberName_TakesTheResolvedFieldName()
     {
-        var error = Assert.Single(ThroughTheRunner(new Applicant { FamilyName = "x" }).Errors);
+        var error = Single(ThroughTheRunner(new Applicant { FamilyName = "x" }).Errors);
 
-        Assert.Equal("family_name", error.Field);
+        error.Field.Should().Be("family_name");
     }
 
     [VerifyTest]
@@ -84,10 +85,9 @@ public partial class FieldNamingTests
             .Validate(new Signatory())
             .Errors.Select(e => (e.Field, e.Message));
 
-        Assert.Equal(
-            [("lastName", "LastName is missing"), ("firstName", "First name is missing")],
-            messages
-        );
+        messages
+            .Should()
+            .Equal([("lastName", "LastName is missing"), ("firstName", "First name is missing")]);
     }
 
     [VerifyTest]
@@ -99,24 +99,24 @@ public partial class FieldNamingTests
             EndDate = new DateOnly(2024, 5, 1),
         };
 
-        var error = Assert.Single(new StayValidator().Validate(stay).Errors);
+        var error = Single(new StayValidator().Validate(stay).Errors);
 
-        Assert.Equal("start_date", error.Field);
-        Assert.Equal("start_date_less_than_end_date", error.Code);
-        Assert.Equal("start_date < end_date.", error.Message);
+        error.Field.Should().Be("start_date");
+        error.Code.Should().Be("start_date_less_than_end_date");
+        error.Message.Should().Be("start_date < end_date.");
     }
 
     [VerifyTest]
     public void ARulesClassRule_LabelsItsMessageToo()
     {
-        var missing = Assert.Single(new ParcelValidator().Validate(new Parcel()).Errors);
-        var tooShort = Assert.Single(
+        var missing = Single(new ParcelValidator().Validate(new Parcel()).Errors);
+        var tooShort = Single(
             new ParcelValidator().Validate(new Parcel { TrackingNumber = "AB" }).Errors
         );
 
-        Assert.Equal("trackingNumber", missing.Field);
-        Assert.Equal("Tracking number is required.", missing.Message);
-        Assert.Equal("Tracking number must be between 5 and 20 characters.", tooShort.Message);
+        missing.Field.Should().Be("trackingNumber");
+        missing.Message.Should().Be("Tracking number is required.");
+        tooShort.Message.Should().Be("Tracking number must be between 5 and 20 characters.");
     }
 
     private static Contact Contact() =>

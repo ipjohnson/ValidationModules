@@ -1,5 +1,6 @@
 using ValidationModules;
-using Xunit;
+using VerificationGlue.Fluent;
+using static VerificationGlue.VerifySyntax;
 
 namespace SutProject.Tests;
 
@@ -46,8 +47,11 @@ public partial class EntryPointTests
     {
         // IsValid stops as soon as it knows, so it is the one entry point that does not build the
         // whole list. That is only safe if it reaches the same verdict.
-        Assert.Equal(expected, new PetValidator().IsValid(pet));
-        Assert.Equal(expected, new PetValidator().Validate(pet).IsValid);
+        new PetValidator()
+            .IsValid(pet)
+            .Should()
+            .Be(expected);
+        new PetValidator().Validate(pet).IsValid.Should().Be(expected);
     }
 
     [VerifyTest]
@@ -67,11 +71,11 @@ public partial class EntryPointTests
 
         if (expected)
         {
-            Assert.Null(exception);
+            exception.Should().BeNull();
         }
         else
         {
-            Assert.IsType<ValidationException>(exception);
+            IsExactly<ValidationException>(exception);
         }
     }
 
@@ -83,8 +87,8 @@ public partial class EntryPointTests
 
         new PetValidator().ValidateInto(collector, pet);
 
-        Assert.Equal(expected, collector.ToResult().IsValid);
-        Assert.Equal(new PetValidator().Validate(pet).Errors, collector.ToResult().Errors);
+        collector.ToResult().IsValid.Should().Be(expected);
+        collector.ToResult().Errors.Should().Equal(new PetValidator().Validate(pet).Errors);
     }
 
     [VerifyTest]
@@ -92,11 +96,11 @@ public partial class EntryPointTests
     {
         var pet = Valid() with { Name = null, Age = 99 };
 
-        var exception = Assert.Throws<ValidationException>(() =>
+        var exception = ThrowsExactly<ValidationException>(() =>
             new PetValidator().ValidateAndThrow(pet)
         );
 
-        Assert.Equal(new PetValidator().Validate(pet).Errors, exception.Result.Errors);
+        exception.Result.Errors.Should().Equal(new PetValidator().Validate(pet).Errors);
     }
 
     [VerifyTest]
@@ -109,7 +113,7 @@ public partial class EntryPointTests
         new PetValidator().ValidateInto(collector, Valid() with { Name = null });
         new PetValidator().ValidateInto(collector, Valid() with { Age = 99 });
 
-        Assert.Equal(2, collector.Count);
+        collector.Count.Should().Be(2);
     }
 
     [VerifyTest]
@@ -121,8 +125,8 @@ public partial class EntryPointTests
         collector.Reset();
         new PetValidator().ValidateInto(collector, Valid());
 
-        Assert.True(collector.ToResult().IsValid);
-        Assert.Equal(0, collector.Count);
+        collector.ToResult().IsValid.Should().BeTrue();
+        collector.Count.Should().Be(0);
     }
 
     [VerifyTest]
@@ -142,7 +146,7 @@ public partial class EntryPointTests
             }
         );
 
-        Assert.Equal(ValidationCodes.StringLength, Assert.Single(collector.ToResult().Errors).Code);
+        Single(collector.ToResult().Errors).Code.Should().Be(ValidationCodes.StringLength);
     }
 
     [VerifyTest]
@@ -153,15 +157,18 @@ public partial class EntryPointTests
         var first = new PetValidator().Validate(pet);
         var second = new PetValidator().Validate(pet);
 
-        Assert.NotSame(first, second);
-        Assert.Equal(first.Errors, second.Errors);
+        second.Should().NotBeSameAs(first);
+        second.Errors.Should().Equal(first.Errors);
     }
 
     [VerifyTest]
     public void Validate_OnACleanValue_ReturnsTheSharedValidResult()
     {
         // Safe only because ValidationResult is immutable — there is no AddError to poison it with.
-        Assert.Same(ValidationResult.Valid, new PetValidator().Validate(Valid()));
+        new PetValidator()
+            .Validate(Valid())
+            .Should()
+            .BeSameAs(ValidationResult.Valid);
     }
 
     [VerifyTest]
@@ -172,9 +179,9 @@ public partial class EntryPointTests
 
         var merged = first.Merge(second);
 
-        Assert.Equal(2, merged.Errors.Count);
-        Assert.Single(first.Errors);
-        Assert.Single(second.Errors);
+        merged.Errors.Should().HaveCount(2);
+        Single(first.Errors);
+        Single(second.Errors);
     }
 
     [VerifyTest]
@@ -182,7 +189,7 @@ public partial class EntryPointTests
     {
         var failing = new PetValidator().Validate(Valid() with { Name = null });
 
-        Assert.Single(failing.Merge(ValidationResult.Valid).Errors);
-        Assert.Single(ValidationResult.Valid.Merge(failing).Errors);
+        Single(failing.Merge(ValidationResult.Valid).Errors);
+        Single(ValidationResult.Valid.Merge(failing).Errors);
     }
 }

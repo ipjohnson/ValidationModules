@@ -1,7 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using SutProject;
 using ValidationModules;
-using Xunit;
+using VerificationGlue.Fluent;
+using static VerificationGlue.VerifySyntax;
 
 namespace SutProject.Tests;
 
@@ -84,11 +85,11 @@ public partial class RunnerFieldSpellingTests
         // The async failure on the same property, from the hand-written nameof.
         var business = await runner.ValidateAsync(CleanPet(), Ct);
 
-        var structuralField = Assert.Single(structural.Errors, e => e.Code == "required").Field;
-        var businessField = Assert.Single(business.Errors, e => e.Code == "name_taken").Field;
+        var structuralField = Single(structural.Errors, e => e.Code == "required").Field;
+        var businessField = Single(business.Errors, e => e.Code == "name_taken").Field;
 
-        Assert.Equal("name", structuralField);
-        Assert.Equal(structuralField, businessField);
+        structuralField.Should().Be("name");
+        businessField.Should().Be(structuralField);
     }
 
     [VerifyTest]
@@ -100,6 +101,6 @@ public partial class RunnerFieldSpellingTests
 
         var result = await runner.ValidateAsync(CleanPet(), Ct);
 
-        Assert.Equal("steps[0]", Assert.Single(result.Errors, e => e.Code == "step_wrong").Field);
+        Single(result.Errors, e => e.Code == "step_wrong").Field.Should().Be("steps[0]");
     }
 }

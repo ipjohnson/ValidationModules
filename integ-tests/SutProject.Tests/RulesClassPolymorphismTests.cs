@@ -1,7 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using SutProject.Polymorphic;
 using ValidationModules;
-using Xunit;
+using VerificationGlue.Fluent;
+using static VerificationGlue.VerifySyntax;
 
 namespace SutProject.Tests;
 
@@ -24,10 +25,10 @@ public partial class RulesClassPolymorphismTests
             Pet = new Dog { Name = "Rex", Breed = null },
         };
 
-        var error = Assert.Single(Dispatching.Validate(household).Errors);
+        var error = Single(Dispatching.Validate(household).Errors);
 
-        Assert.Equal("pet.breed", error.Field);
-        Assert.Equal(ValidationCodes.Required, error.Code);
+        error.Field.Should().Be("pet.breed");
+        error.Code.Should().Be(ValidationCodes.Required);
     }
 
     [VerifyTest]
@@ -35,7 +36,7 @@ public partial class RulesClassPolymorphismTests
     {
         var household = new Household { Pet = new Animal { Name = null } };
 
-        Assert.Equal("pet.name", Assert.Single(Dispatching.Validate(household).Errors).Field);
+        Single(Dispatching.Validate(household).Errors).Field.Should().Be("pet.name");
     }
 
     /// <summary>
@@ -49,7 +50,7 @@ public partial class RulesClassPolymorphismTests
             Pet = new Dog { Name = null, Breed = "Collie" },
         };
 
-        Assert.Equal("pet.name", Assert.Single(Dispatching.Validate(household).Errors).Field);
+        Single(Dispatching.Validate(household).Errors).Field.Should().Be("pet.name");
     }
 
     [VerifyTest]
@@ -65,10 +66,11 @@ public partial class RulesClassPolymorphismTests
             },
         };
 
-        Assert.Equal(
-            ["pets[0].breed", "pets[1].name"],
-            Dispatching.Validate(household).Errors.Select(error => error.Field)
-        );
+        Dispatching
+            .Validate(household)
+            .Errors.Select(error => error.Field)
+            .Should()
+            .Equal(["pets[0].breed", "pets[1].name"]);
     }
 
     [VerifyTest]
@@ -84,8 +86,8 @@ public partial class RulesClassPolymorphismTests
             },
         };
 
-        Assert.True(Dispatching.Validate(household).IsValid);
-        Assert.True(Dispatching.IsValid(household));
+        Dispatching.Validate(household).IsValid.Should().BeTrue();
+        Dispatching.IsValid(household).Should().BeTrue();
     }
 
     // -- Runtime --------------------------------------------------------------------------------
@@ -123,7 +125,7 @@ public partial class RulesClassPolymorphismTests
             }
         );
 
-        Assert.Equal("pet.breed", Assert.Single(result.Errors).Field);
+        Single(result.Errors).Field.Should().Be("pet.breed");
     }
 
     [VerifyTest]
@@ -140,7 +142,10 @@ public partial class RulesClassPolymorphismTests
             }
         );
 
-        Assert.Equal(["pets[0].breed", "pets[1].name"], result.Errors.Select(error => error.Field));
+        result
+            .Errors.Select(error => error.Field)
+            .Should()
+            .Equal(["pets[0].breed", "pets[1].name"]);
     }
 
     /// <summary>
@@ -157,15 +162,14 @@ public partial class RulesClassPolymorphismTests
             Pet = new Dog { Name = "Rex", Breed = null },
         };
 
-        var thrown = Assert.Throws<InvalidOperationException>(() =>
+        var thrown = ThrowsExactly<InvalidOperationException>(() =>
             validator.Validate(ref context, household)
         );
 
-        Assert.Contains(
-            "'pet' on DynamicHousehold descends with Polymorphism.Runtime",
-            thrown.Message
-        );
-        Assert.Contains("Polymorphism.CompileTime", thrown.Message);
+        thrown
+            .Message.Should()
+            .Contain("'pet' on DynamicHousehold descends with Polymorphism.Runtime");
+        thrown.Message.Should().Contain("Polymorphism.CompileTime");
     }
 
     /// <summary>
@@ -183,7 +187,7 @@ public partial class RulesClassPolymorphismTests
             services => services.AddSingleton<IValidatorFor<Dog>, KnownBreeds>()
         );
 
-        Assert.Equal("pet.breed", Assert.Single(result.Errors).Field);
+        Single(result.Errors).Field.Should().Be("pet.breed");
     }
 
     private sealed class KnownBreeds : IValidatorFor<Dog>

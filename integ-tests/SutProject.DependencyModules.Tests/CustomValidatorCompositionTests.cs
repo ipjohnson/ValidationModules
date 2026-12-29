@@ -2,7 +2,8 @@ using DependencyModules.Runtime;
 using Microsoft.Extensions.DependencyInjection;
 using SutProject.Dm;
 using ValidationModules;
-using Xunit;
+using VerificationGlue.Fluent;
+using static VerificationGlue.VerifySyntax;
 
 namespace SutProject.DependencyModules.Tests;
 
@@ -36,10 +37,10 @@ public partial class CustomValidatorCompositionTests
     {
         using var provider = BuildProvider();
 
-        Assert.Contains(
-            provider.GetServices<IValidatorFor<Account>>(),
-            validator => validator is AccountValidator
-        );
+        provider
+            .GetServices<IValidatorFor<Account>>()
+            .Should()
+            .Contain(validator => validator is AccountValidator);
     }
 
     [VerifyTest]
@@ -49,8 +50,8 @@ public partial class CustomValidatorCompositionTests
 
         var validators = provider.GetServices<IValidatorFor<Account>>().ToArray();
 
-        Assert.Contains(validators, v => v is AccountValidator);
-        Assert.Contains(validators, v => v is AccountReservedHandleValidator);
+        validators.Should().Contain(v => v is AccountValidator);
+        validators.Should().Contain(v => v is AccountReservedHandleValidator);
     }
 
     [VerifyTest]
@@ -65,7 +66,7 @@ public partial class CustomValidatorCompositionTests
 
         var result = runner.Validate(new Account { Handle = "admin", Age = 30 });
 
-        Assert.Equal("reserved", Assert.Single(result.Errors).Code);
+        Single(result.Errors).Code.Should().Be("reserved");
     }
 
     [VerifyTest]
@@ -80,7 +81,7 @@ public partial class CustomValidatorCompositionTests
 
         // Generated string_length and range both survive; a hand-written validator cannot make a
         // structural constraint disappear.
-        Assert.Equal(new[] { "string_length", "range" }, result.Errors.Select(error => error.Code));
+        result.Errors.Select(error => error.Code).Should().Equal(["string_length", "range"]);
     }
 
     [VerifyTest]
@@ -98,7 +99,7 @@ public partial class CustomValidatorCompositionTests
             cancellationToken: cancellationToken
         );
 
-        Assert.Equal("duplicate", Assert.Single(result.Errors).Code);
+        Single(result.Errors).Code.Should().Be("duplicate");
     }
 
     [VerifyTest]
@@ -117,7 +118,7 @@ public partial class CustomValidatorCompositionTests
             cancellationToken: cancellationToken
         );
 
-        Assert.Equal("required", Assert.Single(result.Errors).Code);
+        Single(result.Errors).Code.Should().Be("required");
     }
 
     [VerifyTest]
@@ -133,7 +134,7 @@ public partial class CustomValidatorCompositionTests
             cancellationToken: cancellationToken
         );
 
-        Assert.True(result.IsValid);
+        result.IsValid.Should().BeTrue();
     }
 
     private static ServiceProvider BuildProvider()

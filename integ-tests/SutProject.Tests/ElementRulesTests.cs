@@ -1,6 +1,7 @@
 using SutProject.Declared;
 using ValidationModules;
-using Xunit;
+using VerificationGlue.Fluent;
+using static VerificationGlue.VerifySyntax;
 
 namespace SutProject.Tests;
 
@@ -23,11 +24,11 @@ public partial class ElementRulesTests
     {
         var result = Validate(new Procedure { Steps = ["ok", "this step is long enough to pass"] });
 
-        var error = Assert.Single(result.Errors);
+        var error = Single(result.Errors);
 
-        Assert.Equal("steps[0]", error.Field);
-        Assert.Equal(ValidationCodes.StringLength, error.Code);
-        Assert.Contains("steps[0]", error.Message);
+        error.Field.Should().Be("steps[0]");
+        error.Code.Should().Be(ValidationCodes.StringLength);
+        error.Message.Should().Contain("steps[0]");
     }
 
     [VerifyTest]
@@ -37,7 +38,7 @@ public partial class ElementRulesTests
             new Procedure { Steps = ["ok", "this step is long enough to pass", "no"] }
         );
 
-        Assert.Equal(["steps[0]", "steps[2]"], result.Errors.Select(e => e.Field).ToArray());
+        result.Errors.Select(e => e.Field).ToArray().Should().Equal(["steps[0]", "steps[2]"]);
     }
 
     [VerifyTest]
@@ -47,10 +48,10 @@ public partial class ElementRulesTests
         // statement and one suppression unit.
         var result = Validate(new Procedure { Steps = [] });
 
-        var error = Assert.Single(result.Errors);
+        var error = Single(result.Errors);
 
-        Assert.Equal("steps", error.Field);
-        Assert.Equal(ValidationCodes.ArrayBounds, error.Code);
+        error.Field.Should().Be("steps");
+        error.Code.Should().Be(ValidationCodes.ArrayBounds);
     }
 
     [VerifyTest]
@@ -60,9 +61,9 @@ public partial class ElementRulesTests
             new Procedure { Steps = ["a step long enough to pass"], Tags = ["x", "reasonable"] }
         );
 
-        var error = Assert.Single(result.Errors);
+        var error = Single(result.Errors);
 
-        Assert.Equal("tags[0]", error.Field);
+        error.Field.Should().Be("tags[0]");
     }
 
     [VerifyTest]
@@ -76,6 +77,6 @@ public partial class ElementRulesTests
             }
         );
 
-        Assert.True(result.IsValid);
+        result.IsValid.Should().BeTrue();
     }
 }

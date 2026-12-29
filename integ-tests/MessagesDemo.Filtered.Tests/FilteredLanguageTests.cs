@@ -2,7 +2,8 @@ using System.Globalization;
 using MessagesDemo;
 using Microsoft.Extensions.DependencyInjection;
 using ValidationModules;
-using Xunit;
+using VerificationGlue.Fluent;
+using static VerificationGlue.VerifySyntax;
 
 namespace MessagesDemo.Filtered.Tests;
 
@@ -22,9 +23,9 @@ public partial class FilteredLanguageTests
     {
         using var services = Services();
 
-        var pack = Assert.Single(services.GetServices<IValidationLanguagePack>());
+        var pack = Single(services.GetServices<IValidationLanguagePack>());
 
-        Assert.Equal("fr", pack.Culture);
+        pack.Culture.Should().Be("fr");
     }
 
     [VerifyTest]
@@ -50,10 +51,10 @@ public partial class FilteredLanguageTests
         try
         {
             CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("fr");
-            Assert.Equal("partySize doit être compris entre 1 et 8.", error.ToMessage(formatter));
+            error.ToMessage(formatter).Should().Be("partySize doit être compris entre 1 et 8.");
 
             CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("de");
-            Assert.Equal("partySize must be between 1 and 8.", error.ToMessage(formatter));
+            error.ToMessage(formatter).Should().Be("partySize must be between 1 and 8.");
         }
         finally
         {

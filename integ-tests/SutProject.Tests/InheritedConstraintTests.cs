@@ -1,6 +1,7 @@
 using SutProject.Inheritance;
 using ValidationModules;
-using Xunit;
+using VerificationGlue.Fluent;
+using static VerificationGlue.VerifySyntax;
 
 namespace SutProject.Tests;
 
@@ -19,7 +20,7 @@ public partial class InheritedConstraintTests
     {
         var errors = new CreateOrderValidator().Validate(new CreateOrder()).Errors;
 
-        Assert.Equal(["correlationId", "tenantId", "sku"], errors.Select(error => error.Field));
+        errors.Select(error => error.Field).Should().Equal(["correlationId", "tenantId", "sku"]);
     }
 
     [VerifyTest]
@@ -27,7 +28,7 @@ public partial class InheritedConstraintTests
     {
         var errors = new DocumentValidator().Validate(new Document()).Errors;
 
-        Assert.Equal(["title", "modifiedBy"], errors.Select(error => error.Field));
+        errors.Select(error => error.Field).Should().Equal(["title", "modifiedBy"]);
     }
 
     [VerifyTest]
@@ -35,7 +36,7 @@ public partial class InheritedConstraintTests
     {
         var errors = new DerivedDtoValidator().Validate(new DerivedDto()).Errors;
 
-        Assert.Equal(["a", "b"], errors.Select(error => error.Field));
+        errors.Select(error => error.Field).Should().Equal(["a", "b"]);
     }
 
     [VerifyTest]
@@ -43,7 +44,7 @@ public partial class InheritedConstraintTests
     {
         var errors = new PingValidator().Validate(new Ping()).Errors;
 
-        Assert.Equal(["correlationId", "tenantId"], errors.Select(error => error.Field));
+        errors.Select(error => error.Field).Should().Equal(["correlationId", "tenantId"]);
     }
 
     /// <summary>
@@ -54,17 +55,15 @@ public partial class InheritedConstraintTests
     {
         var validator = new EnvelopeValidator();
 
-        Assert.Equal(
-            ValidationCodes.Required,
-            Assert.Single(validator.Validate(new Envelope()).Errors).Code
-        );
+        Single(validator.Validate(new Envelope()).Errors)
+            .Code.Should()
+            .Be(ValidationCodes.Required);
 
-        Assert.Equal(
-            ValidationCodes.StringLength,
-            Assert.Single(validator.Validate(new Envelope { Stamp = "ab" }).Errors).Code
-        );
+        Single(validator.Validate(new Envelope { Stamp = "ab" }).Errors)
+            .Code.Should()
+            .Be(ValidationCodes.StringLength);
 
-        Assert.True(validator.Validate(new Envelope { Stamp = "abcd" }).IsValid);
+        validator.Validate(new Envelope { Stamp = "abcd" }).IsValid.Should().BeTrue();
     }
 
     /// <summary>
@@ -76,8 +75,8 @@ public partial class InheritedConstraintTests
     {
         var errors = new CreateOrderValidator().Validate(new CreateOrder()).Errors;
 
-        Assert.Equal("correlationId", errors[0].Field);
-        Assert.Equal("sku", errors[^1].Field);
+        errors[0].Field.Should().Be("correlationId");
+        errors[^1].Field.Should().Be("sku");
     }
 
     [VerifyTest]
@@ -85,9 +84,9 @@ public partial class InheritedConstraintTests
     {
         var validator = new CreateOrderValidator();
 
-        Assert.False(validator.IsValid(new CreateOrder { Sku = "X" }));
-        Assert.True(
-            validator.IsValid(
+        validator.IsValid(new CreateOrder { Sku = "X" }).Should().BeFalse();
+        validator
+            .IsValid(
                 new CreateOrder
                 {
                     CorrelationId = "c",
@@ -95,6 +94,7 @@ public partial class InheritedConstraintTests
                     Sku = "X",
                 }
             )
-        );
+            .Should()
+            .BeTrue();
     }
 }

@@ -1,7 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using SutProject.Polymorphic;
 using ValidationModules;
-using Xunit;
+using VerificationGlue.Fluent;
+using static VerificationGlue.VerifySyntax;
 
 namespace SutProject.Tests;
 
@@ -39,10 +40,10 @@ public partial class RuntimePolymorphismTests
             }
         );
 
-        var error = Assert.Single(result.Errors);
+        var error = Single(result.Errors);
 
-        Assert.Equal("payment.pan", error.Field);
-        Assert.Equal(ValidationCodes.StringLength, error.Code);
+        error.Field.Should().Be("payment.pan");
+        error.Code.Should().Be(ValidationCodes.StringLength);
     }
 
     /// <summary>
@@ -68,7 +69,7 @@ public partial class RuntimePolymorphismTests
             }
         );
 
-        Assert.Equal("payment.concierge", Assert.Single(result.Errors).Field);
+        Single(result.Errors).Field.Should().Be("payment.concierge");
     }
 
     [VerifyTest]
@@ -79,16 +80,15 @@ public partial class RuntimePolymorphismTests
 
         var runner = scope.ServiceProvider.GetRequiredService<ValidationRunner<DynamicCheckout>>();
 
-        Assert.True(
-            runner
-                .Validate(
-                    new DynamicCheckout
-                    {
-                        Payment = new Bank { Currency = "GBP", Iban = "GB00" },
-                    }
-                )
-                .IsValid
-        );
+        runner
+            .Validate(
+                new DynamicCheckout
+                {
+                    Payment = new Bank { Currency = "GBP", Iban = "GB00" },
+                }
+            )
+            .IsValid.Should()
+            .BeTrue();
     }
 
     /// <summary>
@@ -107,12 +107,12 @@ public partial class RuntimePolymorphismTests
             Payment = new Card { Currency = "GBP", Pan = "123" },
         };
 
-        var thrown = Assert.Throws<InvalidOperationException>(() =>
+        var thrown = ThrowsExactly<InvalidOperationException>(() =>
             validator.Validate(ref context, checkout)
         );
 
-        Assert.Contains("payment", thrown.Message);
-        Assert.Contains("Polymorphism.CompileTime", thrown.Message);
+        thrown.Message.Should().Contain("payment");
+        thrown.Message.Should().Contain("Polymorphism.CompileTime");
     }
 
     /// <summary>
@@ -127,10 +127,10 @@ public partial class RuntimePolymorphismTests
 
         var registry = provider.GetRequiredService<DynamicValidatorRegistry>();
 
-        Assert.NotNull(registry.Find(typeof(Card)));
-        Assert.NotNull(registry.Find(typeof(Premium)));
-        Assert.NotNull(registry.Find(typeof(Bank)));
-        Assert.Null(registry.Find(typeof(string)));
+        registry.Find(typeof(Card)).Should().NotBeNull();
+        registry.Find(typeof(Premium)).Should().NotBeNull();
+        registry.Find(typeof(Bank)).Should().NotBeNull();
+        registry.Find(typeof(string)).Should().BeNull();
     }
 
     /// <summary>
@@ -156,7 +156,7 @@ public partial class RuntimePolymorphismTests
             }
         );
 
-        Assert.Equal("payment.pan", Assert.Single(result.Errors).Field);
+        Single(result.Errors).Field.Should().Be("payment.pan");
     }
 
     private sealed class ExtraCardRule : IValidatorFor<Card>

@@ -1,5 +1,5 @@
 using ValidationModules;
-using Xunit;
+using VerificationGlue.Fluent;
 
 namespace SutProject.Tests;
 
@@ -18,7 +18,7 @@ public partial class AllowedValuesTests
     {
         var result = new SubscriptionValidator().Validate(new Subscription { Status = status });
 
-        Assert.Equal(expected, result.IsValid);
+        result.IsValid.Should().Be(expected);
     }
 
     [VerifyTest]
@@ -28,11 +28,13 @@ public partial class AllowedValuesTests
             new PlanChange { Plan = Tier.Free, Downgrade = Tier.Free }
         );
 
-        Assert.Collection(
-            result.Errors,
-            error => Assert.Equal("plan must be one of: Pro, Enterprise.", error.Message),
-            error => Assert.Equal("downgrade must not be one of: Free.", error.Message)
-        );
+        result
+            .Errors.Select(error => error.Message)
+            .Should()
+            .Equal([
+                "plan must be one of: Pro, Enterprise.",
+                "downgrade must not be one of: Free.",
+            ]);
     }
 
     [VerifyTest]
@@ -40,8 +42,11 @@ public partial class AllowedValuesTests
     {
         IValidatorFor<Consignment> validator = new ConsignmentValidator();
 
-        Assert.True(validator.Validate(new Consignment()).IsValid);
-        Assert.True(validator.Validate(new Consignment { Kind = "pallet", Mode = "rail" }).IsValid);
+        validator.Validate(new Consignment()).IsValid.Should().BeTrue();
+        validator
+            .Validate(new Consignment { Kind = "pallet", Mode = "rail" })
+            .IsValid.Should()
+            .BeTrue();
 
         var result = validator.Validate(
             new Consignment
@@ -52,11 +57,13 @@ public partial class AllowedValuesTests
             }
         );
 
-        Assert.Collection(
-            result.Errors,
-            error => Assert.Equal("kind must be one of: parcel, pallet.", error.Message),
-            error => Assert.Equal("mode must be one of: road, rail.", error.Message),
-            error => Assert.Equal("tier must be one of: Pro, Enterprise.", error.Message)
-        );
+        result
+            .Errors.Select(error => error.Message)
+            .Should()
+            .Equal([
+                "kind must be one of: parcel, pallet.",
+                "mode must be one of: road, rail.",
+                "tier must be one of: Pro, Enterprise.",
+            ]);
     }
 }

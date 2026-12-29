@@ -3,7 +3,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using OptionsDemo;
-using Xunit;
+using VerificationGlue.Fluent;
+using static VerificationGlue.VerifySyntax;
 
 namespace OptionsDemo.Tests;
 
@@ -48,10 +49,10 @@ public partial class OptionsStartupTests
     {
         using var host = Host("appsettings.bad.json");
 
-        var error = await Assert.ThrowsAsync<OptionsValidationException>(() => host.StartAsync(Ct));
+        var error = await ThrowsExactlyAsync<OptionsValidationException>(() => host.StartAsync(Ct));
 
-        Assert.Contains("hubName [string_length]", error.Message);
-        Assert.Contains("maxBatchSize [range]", error.Message);
+        error.Message.Should().Contain("hubName [string_length]");
+        error.Message.Should().Contain("maxBatchSize [range]");
     }
 
     [VerifyTest]
@@ -63,8 +64,8 @@ public partial class OptionsStartupTests
 
         var options = host.Services.GetRequiredService<IOptions<HubOptions>>().Value;
 
-        Assert.Equal("main-hub", options.HubName);
-        Assert.Equal(100, options.MaxBatchSize);
+        options.HubName.Should().Be("main-hub");
+        options.MaxBatchSize.Should().Be(100);
 
         await host.StopAsync(Ct);
     }
@@ -76,8 +77,8 @@ public partial class OptionsStartupTests
         // class of failure this whole release removes.
         using var host = Host("appsettings.good.json", registerValidators: false);
 
-        var error = await Assert.ThrowsAsync<OptionsValidationException>(() => host.StartAsync(Ct));
+        var error = await ThrowsExactlyAsync<OptionsValidationException>(() => host.StartAsync(Ct));
 
-        Assert.Contains("No IValidatorFor<HubOptions>", error.Message);
+        error.Message.Should().Contain("No IValidatorFor<HubOptions>");
     }
 }

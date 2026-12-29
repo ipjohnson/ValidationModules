@@ -1,5 +1,6 @@
 using ValidationModules;
-using Xunit;
+using VerificationGlue.Fluent;
+using static VerificationGlue.VerifySyntax;
 
 namespace SutProject.Tests;
 
@@ -26,7 +27,7 @@ public partial class RangeBoundsTests
     [VerifyTest]
     public void CleanValue_IsValid()
     {
-        Assert.True(new BookingValidator().IsValid(Valid()));
+        new BookingValidator().IsValid(Valid()).Should().BeTrue();
     }
 
     /// <summary>
@@ -47,7 +48,7 @@ public partial class RangeBoundsTests
             Fractional = 1m,
         };
 
-        Assert.Equal(expected, new AllocationValidator().IsValid(allocation));
+        new AllocationValidator().IsValid(allocation).Should().Be(expected);
     }
 
     [VerifyTest]
@@ -63,7 +64,7 @@ public partial class RangeBoundsTests
             Fractional = 1m,
         };
 
-        Assert.Equal(expected, new AllocationValidator().IsValid(allocation));
+        new AllocationValidator().IsValid(allocation).Should().Be(expected);
     }
 
     [VerifyTest]
@@ -78,9 +79,9 @@ public partial class RangeBoundsTests
             }
         );
 
-        var error = Assert.Single(result.Errors);
-        Assert.Equal(ValidationCodes.Range, error.Code);
-        Assert.Equal("atLeastOne must be at least 1.", error.Message);
+        var error = Single(result.Errors);
+        error.Code.Should().Be(ValidationCodes.Range);
+        error.Message.Should().Be("atLeastOne must be at least 1.");
     }
 
     /// <summary>
@@ -105,7 +106,7 @@ public partial class RangeBoundsTests
             Fractional = decimal.Parse(value, System.Globalization.CultureInfo.InvariantCulture),
         };
 
-        Assert.Equal(expected, new AllocationValidator().IsValid(allocation));
+        new AllocationValidator().IsValid(allocation).Should().Be(expected);
     }
 
     [VerifyTest]
@@ -127,7 +128,7 @@ public partial class RangeBoundsTests
             Starts = new DateOnly(year, month, day),
         };
 
-        Assert.Equal(expected, new BookingValidator().IsValid(booking));
+        new BookingValidator().IsValid(booking).Should().Be(expected);
     }
 
     [VerifyTest]
@@ -143,7 +144,7 @@ public partial class RangeBoundsTests
             Price = decimal.Parse(price, System.Globalization.CultureInfo.InvariantCulture),
         };
 
-        Assert.Equal(expected, new BookingValidator().IsValid(booking));
+        new BookingValidator().IsValid(booking).Should().Be(expected);
     }
 
     [VerifyTest]
@@ -155,18 +156,20 @@ public partial class RangeBoundsTests
     {
         var booking = Valid() with { Window = TimeSpan.FromSeconds(seconds) };
 
-        Assert.Equal(expected, new BookingValidator().IsValid(booking));
+        new BookingValidator().IsValid(booking).Should().Be(expected);
     }
 
     [VerifyTest]
     public void ExclusiveUpperBound_RejectsTheBoundItself()
     {
-        Assert.False(
-            new BookingValidator().IsValid(Valid() with { Effective = new DateTime(2100, 1, 1) })
-        );
-        Assert.True(
-            new BookingValidator().IsValid(Valid() with { Effective = new DateTime(2099, 12, 31) })
-        );
+        new BookingValidator()
+            .IsValid(Valid() with { Effective = new DateTime(2100, 1, 1) })
+            .Should()
+            .BeFalse();
+        new BookingValidator()
+            .IsValid(Valid() with { Effective = new DateTime(2099, 12, 31) })
+            .Should()
+            .BeTrue();
     }
 
     [VerifyTest]
@@ -179,9 +182,9 @@ public partial class RangeBoundsTests
             }
         );
 
-        var error = Assert.Single(result.Errors);
-        Assert.Equal(ValidationCodes.Range, error.Code);
-        Assert.Equal("starts", error.Field);
+        var error = Single(result.Errors);
+        error.Code.Should().Be(ValidationCodes.Range);
+        error.Field.Should().Be("starts");
     }
 
     [VerifyTest]
@@ -196,10 +199,10 @@ public partial class RangeBoundsTests
             }
         );
 
-        var message = Assert.Single(result.Errors).Message;
+        var message = Single(result.Errors).Message;
 
-        Assert.Contains("2000", message);
-        Assert.Contains("2100", message);
+        message.Should().Contain("2000");
+        message.Should().Contain("2100");
     }
 
     [VerifyTest]
@@ -215,7 +218,7 @@ public partial class RangeBoundsTests
 
         var result = new BookingValidator().Validate(booking);
 
-        Assert.Equal(4, result.Errors.Count);
-        Assert.All(result.Errors, error => Assert.Equal(ValidationCodes.Range, error.Code));
+        result.Errors.Should().HaveCount(4);
+        result.Errors.Should().OnlyContain(error => error.Code == ValidationCodes.Range);
     }
 }

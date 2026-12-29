@@ -1,5 +1,6 @@
 using ValidationModules;
-using Xunit;
+using VerificationGlue.Fluent;
+using static VerificationGlue.VerifySyntax;
 
 namespace SutProject.Tests;
 
@@ -27,7 +28,7 @@ public partial class ConstraintInterfaceTests
     [VerifyTest]
     public void Validate_CleanValue_IsValid()
     {
-        Assert.True(new BulletinValidator().IsValid(Valid()));
+        new BulletinValidator().IsValid(Valid()).Should().BeTrue();
     }
 
     [VerifyTest]
@@ -37,11 +38,11 @@ public partial class ConstraintInterfaceTests
 
         new BulletinValidator().ValidateInto(collector, Valid() with { Channel = "fax" });
 
-        var error = Assert.Single(collector.ToResult().Errors);
+        var error = Single(collector.ToResult().Errors);
 
-        Assert.Equal("channel", error.Field);
-        Assert.Equal("channel", error.Code);
-        Assert.Equal("channel must be one of: email, sms.", error.Message);
+        error.Field.Should().Be("channel");
+        error.Code.Should().Be("channel");
+        error.Message.Should().Be("channel must be one of: email, sms.");
     }
 
     [VerifyTest]
@@ -51,9 +52,9 @@ public partial class ConstraintInterfaceTests
 
         new BulletinValidator().ValidateInto(collector, Valid() with { Channel = null });
 
-        var error = Assert.Single(collector.ToResult().Errors);
+        var error = Single(collector.ToResult().Errors);
 
-        Assert.Equal(ValidationCodes.Required, error.Code);
+        error.Code.Should().Be(ValidationCodes.Required);
     }
 
     [VerifyTest]
@@ -63,11 +64,11 @@ public partial class ConstraintInterfaceTests
 
         new BulletinValidator().ValidateInto(collector, Valid() with { Batch = 3 });
 
-        var error = Assert.Single(collector.ToResult().Errors);
+        var error = Single(collector.ToResult().Errors);
 
-        Assert.Equal("batch", error.Field);
-        Assert.Equal("pair", error.Code);
-        Assert.Equal("batch must come in pairs", error.Message);
+        error.Field.Should().Be("batch");
+        error.Code.Should().Be("pair");
+        error.Message.Should().Be("batch must come in pairs");
     }
 
     [VerifyTest]
@@ -77,7 +78,7 @@ public partial class ConstraintInterfaceTests
         var value = Valid();
 
         // First pass triggers the static initializer that builds the shared instance.
-        Assert.True(validator.IsValid(value));
+        validator.IsValid(value).Should().BeTrue();
 
         var constructed = ChannelAttribute.Constructions;
 
@@ -86,8 +87,8 @@ public partial class ConstraintInterfaceTests
             validator.IsValid(value);
         }
 
-        Assert.Equal(constructed, ChannelAttribute.Constructions);
-        Assert.Equal(1, constructed);
+        ChannelAttribute.Constructions.Should().Be(constructed);
+        constructed.Should().Be(1);
     }
 
     [VerifyTest]
@@ -101,6 +102,6 @@ public partial class ConstraintInterfaceTests
         validator.IsValid(value);
         validator.IsValid(value);
 
-        Assert.Equal(constructed + 3, StampedAttribute.Constructions);
+        StampedAttribute.Constructions.Should().Be(constructed + 3);
     }
 }

@@ -1,6 +1,7 @@
 using SutProject.Conditions;
 using ValidationModules;
-using Xunit;
+using VerificationGlue.Fluent;
+using static VerificationGlue.VerifySyntax;
 
 namespace SutProject.Tests;
 
@@ -17,7 +18,7 @@ public partial class AttributeConditionTests
     [VerifyTest]
     public void ConditionFalse_SkipsTheConstraint()
     {
-        Assert.True(Validator.Validate(Quiet()).IsValid);
+        Validator.Validate(Quiet()).IsValid.Should().BeTrue();
     }
 
     [VerifyTest]
@@ -25,22 +26,23 @@ public partial class AttributeConditionTests
     {
         var errors = Validator.Validate(Quiet() with { IsAuto = true }).Errors;
 
-        Assert.Contains(errors, error => error.Field == "plateNumber");
-        Assert.Contains(errors, error => error.Field == "policyNumber");
+        errors.Should().Contain(error => error.Field == "plateNumber");
+        errors.Should().Contain(error => error.Field == "policyNumber");
     }
 
     [VerifyTest]
     public void Unless_IsTheNegation()
     {
-        Assert.Contains(
-            Validator.Validate(new Claim()).Errors,
-            error => error.Field == "reference"
-        );
+        Validator
+            .Validate(new Claim())
+            .Errors.Should()
+            .Contain(error => error.Field == "reference");
 
-        Assert.DoesNotContain(
-            Validator.Validate(new Claim { IsDraft = true }).Errors,
-            error => error.Field == "reference"
-        );
+        Validator
+            .Validate(new Claim { IsDraft = true })
+            .Errors.Select(error => error.Field)
+            .Should()
+            .NotContain("reference");
     }
 
     /// <summary>
@@ -52,10 +54,9 @@ public partial class AttributeConditionTests
     {
         var errors = Validator.Validate(Quiet() with { PolicyNumber = "X" }).Errors;
 
-        Assert.Equal(
-            ValidationCodes.StringLength,
-            Assert.Single(errors, error => error.Field == "policyNumber").Code
-        );
+        Single(errors, error => error.Field == "policyNumber")
+            .Code.Should()
+            .Be(ValidationCodes.StringLength);
     }
 
     /// <summary>
@@ -66,10 +67,9 @@ public partial class AttributeConditionTests
     {
         var errors = Validator.Validate(Quiet() with { IsAuto = true, PolicyNumber = null }).Errors;
 
-        Assert.Equal(
-            ValidationCodes.Required,
-            Assert.Single(errors, error => error.Field == "policyNumber").Code
-        );
+        Single(errors, error => error.Field == "policyNumber")
+            .Code.Should()
+            .Be(ValidationCodes.Required);
     }
 
     [VerifyTest]
@@ -82,7 +82,7 @@ public partial class AttributeConditionTests
             Auto = new AutoDetail(),
         };
 
-        Assert.True(Validator.Validate(claim).IsValid);
+        Validator.Validate(claim).IsValid.Should().BeTrue();
 
         // Switching the discriminator on satisfies the other two conditions as well, so those are
         // supplied rather than left to report alongside the descent.
@@ -93,14 +93,14 @@ public partial class AttributeConditionTests
             PolicyNumber = "P-1234",
         };
 
-        Assert.Equal("auto.vin", Assert.Single(Validator.Validate(auto).Errors).Field);
+        Single(Validator.Validate(auto).Errors).Field.Should().Be("auto.vin");
     }
 
     [VerifyTest]
     public void IsValid_AgreesWithValidateUnderConditions()
     {
-        Assert.True(Validator.IsValid(Quiet()));
-        Assert.False(Validator.IsValid(Quiet() with { IsAuto = true }));
+        Validator.IsValid(Quiet()).Should().BeTrue();
+        Validator.IsValid(Quiet() with { IsAuto = true }).Should().BeFalse();
     }
 
     /// <summary>
@@ -119,7 +119,7 @@ public partial class AttributeConditionTests
         Counted.Evaluations = 0;
         validator.Validate(new Counted { Gate = gate });
 
-        Assert.Equal(1, Counted.Evaluations);
+        Counted.Evaluations.Should().Be(1);
     }
 
     [VerifyTest]
@@ -131,6 +131,6 @@ public partial class AttributeConditionTests
         Counted.Evaluations = 0;
         validator.IsValid(new Counted { Gate = false });
 
-        Assert.Equal(1, Counted.Evaluations);
+        Counted.Evaluations.Should().Be(1);
     }
 }
