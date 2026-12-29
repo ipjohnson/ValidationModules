@@ -1,5 +1,6 @@
 using ValidationModules.Runtime.Tests.Infrastructure;
-using Xunit;
+using VerificationGlue.Fluent;
+using static VerificationGlue.VerifySyntax;
 
 namespace ValidationModules.Runtime.Tests;
 
@@ -10,7 +11,7 @@ public partial class ValidationErrorCollectorTests
     {
         var collector = new ValidationErrorCollector();
 
-        Assert.Same(ValidationResult.Valid, collector.ToResult());
+        collector.ToResult().Should().BeSameAs(ValidationResult.Valid);
     }
 
     [VerifyTest]
@@ -22,7 +23,7 @@ public partial class ValidationErrorCollectorTests
         collector.Reset();
         new ValidationContext(collector).Push("work").Report("postalCode", "required", "x");
 
-        Assert.Equal("work.postalCode", Assert.Single(collector.ToResult().Errors).Field);
+        Single(collector.ToResult().Errors).Field.Should().Be("work.postalCode");
     }
 
     [VerifyTest]
@@ -37,10 +38,7 @@ public partial class ValidationErrorCollectorTests
             var context = new ValidationContext(collector);
             context.PushIndex("toys", pass).Push("owner").Report("name", "required", "x");
 
-            Assert.Equal(
-                $"toys[{pass}].owner.name",
-                Assert.Single(collector.ToResult().Errors).Field
-            );
+            Single(collector.ToResult().Errors).Field.Should().Be($"toys[{pass}].owner.name");
         }
     }
 
@@ -58,11 +56,11 @@ public partial class ValidationErrorCollectorTests
 
         collector.Reset();
 
-        Assert.False(context.HasBlockingErrorsSince(mark));
+        context.HasBlockingErrorsSince(mark).Should().BeFalse();
 
         context.Report("name", "required", "x");
 
-        Assert.True(context.HasBlockingErrorsSince(mark));
+        context.HasBlockingErrorsSince(mark).Should().BeTrue();
     }
 
     [VerifyTest]
@@ -76,7 +74,7 @@ public partial class ValidationErrorCollectorTests
         var result = collector.ToResult();
         collector.Reset();
 
-        Assert.Single(result.Errors);
+        Single(result.Errors);
     }
 
     [VerifyTest]
@@ -94,8 +92,8 @@ public partial class ValidationErrorCollectorTests
 
         var fields = collector.ToResult().Errors.Select(error => error.Field).ToArray();
 
-        Assert.Equal(100, fields.Length);
-        Assert.Equal(Enumerable.Range(0, 100).Select(i => $"toys[{i}].name"), fields);
+        fields.Should().HaveCount(100);
+        fields.Should().Equal(Enumerable.Range(0, 100).Select(i => $"toys[{i}].name"));
     }
 
     [VerifyTest]
@@ -118,12 +116,15 @@ public partial class ValidationErrorCollectorTests
 
             var errors = collector.ToResult().Errors;
 
-            Assert.Equal(4 + pass, errors.Count);
-            Assert.Equal(
-                Enumerable.Range(0, 4 + pass).Select(i => $"field{i}"),
-                errors.Select(error => error.Field)
-            );
-            Assert.All(errors, error => Assert.Equal($"pass {pass}", error.Message));
+            errors.Should().HaveCount(4 + pass);
+            errors
+                .Select(error => error.Field)
+                .Should()
+                .Equal(Enumerable.Range(0, 4 + pass).Select(i => $"field{i}"));
+            foreach (var error in errors)
+            {
+                error.Message.Should().Be($"pass {pass}");
+            }
         }
     }
 
@@ -141,8 +142,8 @@ public partial class ValidationErrorCollectorTests
         collector.Reset();
         new ValidationContext(collector).Report("only", "required", "x");
 
-        Assert.Equal("only", Assert.Single(collector.ToResult().Errors).Field);
-        Assert.Equal(1, collector.Count);
+        Single(collector.ToResult().Errors).Field.Should().Be("only");
+        collector.Count.Should().Be(1);
     }
 
     [VerifyTest]
@@ -152,7 +153,7 @@ public partial class ValidationErrorCollectorTests
 
         collector.Add(new ValidationError("Home.PostalCode", "required", "x"));
 
-        Assert.Equal("Home.PostalCode", Assert.Single(collector.ToResult().Errors).Field);
+        Single(collector.ToResult().Errors).Field.Should().Be("Home.PostalCode");
     }
 
     [VerifyTest]
@@ -192,7 +193,7 @@ public partial class ValidationErrorCollectorTests
             .Select(error => error.Field)
             .ToArray();
 
-        Assert.Equal(branches, fields.Length);
-        Assert.Equal(branches, fields.Distinct().Count());
+        fields.Should().HaveCount(branches);
+        fields.Distinct().Should().HaveCount(branches);
     }
 }

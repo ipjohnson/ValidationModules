@@ -1,4 +1,5 @@
-using Xunit;
+using VerificationGlue.Fluent;
+using static VerificationGlue.VerifySyntax;
 
 namespace ValidationModules.Runtime.Tests;
 
@@ -7,9 +8,9 @@ public partial class ValidationResultTests
     [VerifyTest]
     public void Valid_HasNoErrorsAndIsValid()
     {
-        Assert.True(ValidationResult.Valid.IsValid);
-        Assert.False(ValidationResult.Valid.HasErrors);
-        Assert.Empty(ValidationResult.Valid.Errors);
+        ValidationResult.Valid.IsValid.Should().BeTrue();
+        ValidationResult.Valid.HasErrors.Should().BeFalse();
+        ValidationResult.Valid.Errors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -23,7 +24,7 @@ public partial class ValidationResultTests
             .Where(method => method.Name is "AddError" or "Add" or "Clear")
             .ToArray();
 
-        Assert.Empty(mutators);
+        mutators.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -37,8 +38,8 @@ public partial class ValidationResultTests
             new ValidationError("tag", "note", "x") { Severity = ValidationSeverity.Info },
         ]);
 
-        Assert.True(warnings.IsValid);
-        Assert.True(warnings.HasErrors);
+        warnings.IsValid.Should().BeTrue();
+        warnings.HasErrors.Should().BeTrue();
     }
 
     [VerifyTest]
@@ -46,14 +47,14 @@ public partial class ValidationResultTests
     {
         var error = new ValidationError("name", "required", "x");
 
-        Assert.Equal(ValidationSeverity.Error, error.Severity);
-        Assert.False(ValidationResult.FromErrors([error]).IsValid);
+        error.Severity.Should().Be(ValidationSeverity.Error);
+        ValidationResult.FromErrors([error]).IsValid.Should().BeFalse();
     }
 
     [VerifyTest]
     public void FromErrors_Empty_ReturnsTheSharedValidInstance()
     {
-        Assert.Same(ValidationResult.Valid, ValidationResult.FromErrors([]));
+        ValidationResult.FromErrors([]).Should().BeSameAs(ValidationResult.Valid);
     }
 
     [VerifyTest]
@@ -62,7 +63,7 @@ public partial class ValidationResultTests
         var first = ValidationResult.FromErrors([new ValidationError("a", "required", "x")]);
         var second = ValidationResult.FromErrors([new ValidationError("b", "required", "x")]);
 
-        Assert.Equal(["a", "b"], first.Merge(second).Errors.Select(error => error.Field));
+        first.Merge(second).Errors.Select(error => error.Field).Should().Equal(["a", "b"]);
     }
 
     [VerifyTest]
@@ -73,8 +74,8 @@ public partial class ValidationResultTests
 
         first.Merge(second);
 
-        Assert.Single(first.Errors);
-        Assert.Single(second.Errors);
+        Single(first.Errors);
+        Single(second.Errors);
     }
 
     [VerifyTest]
@@ -82,8 +83,8 @@ public partial class ValidationResultTests
     {
         var errors = ValidationResult.FromErrors([new ValidationError("a", "required", "x")]);
 
-        Assert.Same(errors, errors.Merge(ValidationResult.Valid));
-        Assert.Same(errors, ValidationResult.Valid.Merge(errors));
+        errors.Merge(ValidationResult.Valid).Should().BeSameAs(errors);
+        ValidationResult.Valid.Merge(errors).Should().BeSameAs(errors);
     }
 
     [VerifyTest]
@@ -93,7 +94,7 @@ public partial class ValidationResultTests
 
         var exception = new ValidationException(result);
 
-        Assert.Same(result, exception.Result);
-        Assert.Contains("name", exception.Message);
+        exception.Result.Should().BeSameAs(result);
+        exception.Message.Should().Contain("name");
     }
 }

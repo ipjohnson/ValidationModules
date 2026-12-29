@@ -1,5 +1,6 @@
 using ValidationModules.AspNetCore;
-using Xunit;
+using VerificationGlue.Fluent;
+using static VerificationGlue.VerifySyntax;
 
 namespace ValidationModules.AspNetCore.Tests;
 
@@ -26,11 +27,8 @@ public partial class ValidationProblemFormatterTests
     {
         var errors = ValidationProblem.ToDictionary(TwoFailures());
 
-        Assert.Equal("name is required.", Assert.Single(errors["name"]));
-        Assert.Equal(
-            "nickname must be between 1 and 20 characters.",
-            Assert.Single(errors["nickname"])
-        );
+        Single(errors["name"]).Should().Be("name is required.");
+        Single(errors["nickname"]).Should().Be("nickname must be between 1 and 20 characters.");
     }
 
     [VerifyTest]
@@ -48,14 +46,11 @@ public partial class ValidationProblemFormatterTests
         var errors = ValidationProblem.ToDictionary(result, options);
         var codes = ValidationProblem.ToCodeDictionary(result, options);
 
-        Assert.Equal("name est obligatoire.", Assert.Single(errors["name"]));
+        Single(errors["name"]).Should().Be("name est obligatoire.");
         // Unmapped codes keep the default render, per the map's fallback.
-        Assert.Equal(
-            "nickname must be between 1 and 20 characters.",
-            Assert.Single(errors["nickname"])
-        );
-        Assert.Equal("required", Assert.Single(codes["name"]));
-        Assert.Equal("string_length", Assert.Single(codes["nickname"]));
+        Single(errors["nickname"]).Should().Be("nickname must be between 1 and 20 characters.");
+        Single(codes["name"]).Should().Be("required");
+        Single(codes["nickname"]).Should().Be("string_length");
     }
 
     [VerifyTest]
@@ -71,17 +66,13 @@ public partial class ValidationProblemFormatterTests
 
         var errors = ValidationProblem.ToDictionary(TwoFailures(), options);
 
-        Assert.Equal(
-            "'much-too-long-for-anyone' does not fit nickname.",
-            Assert.Single(errors["nickname"])
-        );
+        Single(errors["nickname"]).Should().Be("'much-too-long-for-anyone' does not fit nickname.");
 
         // And without that deliberate opt-in, the value appears nowhere in a body.
         var defaults = ValidationProblem.ToDictionary(TwoFailures());
-        Assert.All(
-            defaults.Values,
-            messages =>
-                Assert.All(messages, message => Assert.DoesNotContain("much-too-long", message))
-        );
+        foreach (var message in defaults.Values.SelectMany(messages => messages))
+        {
+            message.Should().NotContain("much-too-long");
+        }
     }
 }

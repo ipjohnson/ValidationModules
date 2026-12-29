@@ -1,5 +1,6 @@
 using System.Globalization;
-using Xunit;
+using VerificationGlue.Fluent;
+using static VerificationGlue.VerifySyntax;
 
 namespace ValidationModules.Runtime.Tests;
 
@@ -32,8 +33,8 @@ public partial class ConstraintForTests
 
         var flow = even.Validate(ref context, 4, "count");
 
-        Assert.Equal(ValidationFlow.Continue, flow);
-        Assert.Empty(collector.ToResult().Errors);
+        flow.Should().Be(ValidationFlow.Continue);
+        collector.ToResult().Errors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -41,9 +42,9 @@ public partial class ConstraintForTests
     {
         var error = Single(new BareEvenAttribute(), 3);
 
-        Assert.Equal(ValidationCodes.Custom, error.Code);
-        Assert.Equal("count is invalid.", error.Message);
-        Assert.Equal("count", error.Field);
+        error.Code.Should().Be(ValidationCodes.Custom);
+        error.Message.Should().Be("count is invalid.");
+        error.Field.Should().Be("count");
     }
 
     [VerifyTest]
@@ -51,8 +52,8 @@ public partial class ConstraintForTests
     {
         var error = Single(new KnobbedEvenAttribute { Code = "pair" }, 3);
 
-        Assert.Equal("pair", error.Code);
-        Assert.Equal("count is invalid.", error.Message);
+        error.Code.Should().Be("pair");
+        error.Message.Should().Be("count is invalid.");
     }
 
     [VerifyTest]
@@ -62,8 +63,8 @@ public partial class ConstraintForTests
         // shared across every field it is declared on, so the message cannot be baked to one.
         var error = Single(new KnobbedEvenAttribute { Message = "{field} must come in pairs" }, 3);
 
-        Assert.Equal(ValidationCodes.Custom, error.Code);
-        Assert.Equal("count must come in pairs", error.Message);
+        error.Code.Should().Be(ValidationCodes.Custom);
+        error.Message.Should().Be("count must come in pairs");
     }
 
     [VerifyTest]
@@ -71,8 +72,8 @@ public partial class ConstraintForTests
     {
         var error = Single(new KnobbedEvenAttribute { Code = "pair", Message = "unpaired" }, 3);
 
-        Assert.Equal("pair", error.Code);
-        Assert.Equal("unpaired", error.Message);
+        error.Code.Should().Be("pair");
+        error.Message.Should().Be("unpaired");
     }
 
     /// <summary>
@@ -84,11 +85,10 @@ public partial class ConstraintForTests
     {
         var error = Single(new KnobbedEvenAttribute { Message = "{field} must come in pairs." }, 3);
 
-        Assert.True(error.MessageIsAuthored);
-        Assert.Equal(
-            "count must come in pairs.",
-            InFrench(error, ValidationCodes.Custom, "{field} n'est pas valide.")
-        );
+        error.MessageIsAuthored.Should().BeTrue();
+        InFrench(error, ValidationCodes.Custom, "{field} n'est pas valide.")
+            .Should()
+            .Be("count must come in pairs.");
     }
 
     /// <summary>
@@ -100,8 +100,8 @@ public partial class ConstraintForTests
     {
         var error = Single(new KnobbedEvenAttribute { Code = "pair" }, 3);
 
-        Assert.False(error.MessageIsAuthored);
-        Assert.Equal("count n'est pas pair.", InFrench(error, "pair", "{field} n'est pas pair."));
+        error.MessageIsAuthored.Should().BeFalse();
+        InFrench(error, "pair", "{field} n'est pas pair.").Should().Be("count n'est pas pair.");
     }
 
     private static string InFrench(in ValidationError error, string key, string template)
@@ -136,6 +136,6 @@ public partial class ConstraintForTests
 
         constraint.Validate(ref context, value, "count");
 
-        return Assert.Single(collector.ToResult().Errors);
+        return collector.ToResult().Errors.Should().ContainSingle().Which;
     }
 }

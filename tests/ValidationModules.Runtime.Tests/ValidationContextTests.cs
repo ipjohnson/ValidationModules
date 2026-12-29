@@ -1,5 +1,6 @@
 using ValidationModules.Runtime.Tests.Infrastructure;
-using Xunit;
+using VerificationGlue.Fluent;
+using static VerificationGlue.VerifySyntax;
 
 namespace ValidationModules.Runtime.Tests;
 
@@ -14,7 +15,7 @@ public partial class ValidationContextTests
     public void TheResolvedFieldNamesFlag_TakesPaddingTheStructAlreadyHad()
     {
         // Every descent copies the context, so a field that grew it would cost on every Push.
-        Assert.Equal(32, System.Runtime.CompilerServices.Unsafe.SizeOf<ValidationContext>());
+        System.Runtime.CompilerServices.Unsafe.SizeOf<ValidationContext>().Should().Be(32);
     }
 
     [VerifyTest]
@@ -22,7 +23,7 @@ public partial class ValidationContextTests
     {
         var result = PetValidator.Instance.Validate(new Pet { Toys = [new Toy { Name = "ball" }] });
 
-        Assert.Equal("name", result.Errors[0].Field);
+        result.Errors[0].Field.Should().Be("name");
     }
 
     [VerifyTest]
@@ -32,7 +33,7 @@ public partial class ValidationContextTests
 
         var result = PetValidator.Instance.Validate(pet);
 
-        Assert.Contains(result.Errors, error => error.Field == "home.postalCode");
+        result.Errors.Should().Contain(error => error.Field == "home.postalCode");
     }
 
     [VerifyTest]
@@ -42,7 +43,7 @@ public partial class ValidationContextTests
 
         var result = PetValidator.Instance.Validate(pet);
 
-        Assert.Equal("toys[1].name", Assert.Single(result.Errors).Field);
+        Single(result.Errors).Field.Should().Be("toys[1].name");
     }
 
     [VerifyTest]
@@ -64,10 +65,11 @@ public partial class ValidationContextTests
             work.Report("postalCode", "required", "x");
         }
 
-        Assert.Equal(
-            ["home.postalCode", "work.postalCode"],
-            collector.ToResult().Errors.Select(error => error.Field)
-        );
+        collector
+            .ToResult()
+            .Errors.Select(error => error.Field)
+            .Should()
+            .Equal(["home.postalCode", "work.postalCode"]);
     }
 
     [VerifyTest]
@@ -83,10 +85,11 @@ public partial class ValidationContextTests
         context.PushIndex("toys", 7).Report("name", "required", "x");
         context.Report("id", "required", "x");
 
-        Assert.Equal(
-            ["home.postalCode", "toys[7].name", "id"],
-            collector.ToResult().Errors.Select(error => error.Field)
-        );
+        collector
+            .ToResult()
+            .Errors.Select(error => error.Field)
+            .Should()
+            .Equal(["home.postalCode", "toys[7].name", "id"]);
     }
 
     [VerifyTest]
@@ -97,7 +100,7 @@ public partial class ValidationContextTests
 
         context.Push("home").ReportHere("incomplete", "address is incomplete.");
 
-        Assert.Equal("home", Assert.Single(collector.ToResult().Errors).Field);
+        Single(collector.ToResult().Errors).Field.Should().Be("home");
     }
 
     [VerifyTest]
@@ -112,7 +115,7 @@ public partial class ValidationContextTests
             .PushIndex("lines", 3)
             .Report("sku", "required", "x");
 
-        Assert.Equal("body.lines[3].sku", Assert.Single(collector.ToResult().Errors).Field);
+        Single(collector.ToResult().Errors).Field.Should().Be("body.lines[3].sku");
     }
 
     [VerifyTest]
@@ -126,7 +129,7 @@ public partial class ValidationContextTests
             .Push("address")
             .Report("postalCode", "required", "x");
 
-        Assert.Equal("body...address.postalCode", Assert.Single(collector.ToResult().Errors).Field);
+        Single(collector.ToResult().Errors).Field.Should().Be("body...address.postalCode");
     }
 
     [VerifyTest]
@@ -142,7 +145,7 @@ public partial class ValidationContextTests
 
         context.Report("name", "required", "x");
 
-        Assert.Equal("body...level19.name", Assert.Single(collector.ToResult().Errors).Field);
+        Single(collector.ToResult().Errors).Field.Should().Be("body...level19.name");
     }
 
     [VerifyTest]
@@ -157,7 +160,7 @@ public partial class ValidationContextTests
             .Push("owner")
             .Report("name", "required", "x");
 
-        Assert.Equal("toys[3].owner.name", Assert.Single(collector.ToResult().Errors).Field);
+        Single(collector.ToResult().Errors).Field.Should().Be("toys[3].owner.name");
     }
 
     [VerifyTest]
@@ -171,7 +174,7 @@ public partial class ValidationContextTests
             .PushKey("tags", "a")
             .Report("value", "required", "x");
 
-        Assert.Equal("lines[2]...tags[a].value", Assert.Single(collector.ToResult().Errors).Field);
+        Single(collector.ToResult().Errors).Field.Should().Be("lines[2]...tags[a].value");
     }
 
     [VerifyTest]
@@ -185,7 +188,7 @@ public partial class ValidationContextTests
             .PushIndex("lines", 4)
             .ReportHere("incomplete", "line is incomplete.");
 
-        Assert.Equal("body...lines[4]", Assert.Single(collector.ToResult().Errors).Field);
+        Single(collector.ToResult().Errors).Field.Should().Be("body...lines[4]");
     }
 
     [VerifyTest]
@@ -198,9 +201,9 @@ public partial class ValidationContextTests
             context = context.Push("child");
         }
 
-        var exception = Assert.Throws<InvalidOperationException>(() => context.Push("child"));
+        var exception = ThrowsExactly<InvalidOperationException>(() => context.Push("child"));
 
-        Assert.Contains("cycle", exception.Message);
+        exception.Message.Should().Contain("cycle");
     }
 
     [VerifyTest]
@@ -210,10 +213,10 @@ public partial class ValidationContextTests
 
         var result = PetValidator.Instance.Validate(pet);
 
-        Assert.Equal(
-            ["name", "home.postalCode", "toys[0].name"],
-            result.Errors.Select(error => error.Field)
-        );
+        result
+            .Errors.Select(error => error.Field)
+            .Should()
+            .Equal(["name", "home.postalCode", "toys[0].name"]);
     }
 
     [VerifyTest]
@@ -223,8 +226,8 @@ public partial class ValidationContextTests
 
         var result = PetValidator.Instance.Validate(pet);
 
-        var error = Assert.Single(result.Errors);
-        Assert.Equal("required", error.Code);
+        var error = Single(result.Errors);
+        error.Code.Should().Be("required");
     }
 
     [VerifyTest]
@@ -234,7 +237,7 @@ public partial class ValidationContextTests
 
         var result = PetValidator.Instance.Validate(pet);
 
-        Assert.Equal(4, result.Errors.Count);
+        result.Errors.Should().HaveCount(4);
     }
 
     [VerifyTest]
@@ -247,8 +250,8 @@ public partial class ValidationContextTests
         context.Report("name", "required", "x");
         var after = context.ErrorCount;
 
-        Assert.Equal(0, before);
-        Assert.Equal(1, after);
+        before.Should().Be(0);
+        after.Should().Be(1);
     }
 
     [VerifyTest]
@@ -260,16 +263,16 @@ public partial class ValidationContextTests
 
         var mark = context.Mark();
 
-        Assert.False(context.HasBlockingErrorsSince(mark));
+        context.HasBlockingErrorsSince(mark).Should().BeFalse();
 
         context.Report("note", "advisory", "x", ValidationSeverity.Warning);
         context.Report("note", "fyi", "x", ValidationSeverity.Info);
 
-        Assert.False(context.HasBlockingErrorsSince(mark));
+        context.HasBlockingErrorsSince(mark).Should().BeFalse();
 
         context.Push("home").Report("postalCode", "required", "x");
 
-        Assert.True(context.HasBlockingErrorsSince(mark));
+        context.HasBlockingErrorsSince(mark).Should().BeTrue();
     }
 
     [VerifyTest]
@@ -277,11 +280,11 @@ public partial class ValidationContextTests
     {
         var context = new ValidationContext(new ValidationErrorCollector());
 
-        Assert.False(context.HasBlockingErrorsSince(default));
+        context.HasBlockingErrorsSince(default).Should().BeFalse();
 
         context.Report("name", "required", "x");
 
-        Assert.True(context.HasBlockingErrorsSince(default));
+        context.HasBlockingErrorsSince(default).Should().BeTrue();
     }
 
     [VerifyTest]
@@ -301,14 +304,14 @@ public partial class ValidationContextTests
             blocked |= context.HasBlockingErrorsSince(context.Mark());
         }
 
-        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - before);
-        Assert.False(blocked);
+        (GC.GetAllocatedBytesForCurrentThread() - before).Should().Be(0);
+        blocked.Should().BeFalse();
     }
 
     [VerifyTest]
     public void Constructor_NullCollector_Throws()
     {
-        Assert.Throws<ArgumentNullException>(() => new ValidationContext(null!));
+        ThrowsExactly<ArgumentNullException>(() => new ValidationContext(null!));
     }
 
     private static Pet ValidPet() =>
@@ -330,7 +333,7 @@ public partial class ValidationContextTests
 
         context.Push("body").Push("order").Push("address").Report("postalCode", "required", "x");
 
-        Assert.Equal("body...address.postalCode", Assert.Single(collector.ToResult().Errors).Field);
+        Single(collector.ToResult().Errors).Field.Should().Be("body...address.postalCode");
     }
 
     [VerifyTest]
@@ -341,10 +344,7 @@ public partial class ValidationContextTests
 
         context.Push("body").Push("order").Push("address").Report("postalCode", "required", "x");
 
-        Assert.Equal(
-            "body.order.address.postalCode",
-            Assert.Single(collector.ToResult().Errors).Field
-        );
+        Single(collector.ToResult().Errors).Field.Should().Be("body.order.address.postalCode");
     }
 
     [VerifyTest]
@@ -359,10 +359,9 @@ public partial class ValidationContextTests
             .PushKey("labels", "app")
             .Report("value", "required", "x");
 
-        Assert.Equal(
-            "spec.containers[2].labels[app].value",
-            Assert.Single(collector.ToResult().Errors).Field
-        );
+        Single(collector.ToResult().Errors)
+            .Field.Should()
+            .Be("spec.containers[2].labels[app].value");
     }
 
     [VerifyTest]
@@ -374,10 +373,10 @@ public partial class ValidationContextTests
         context.Report("id", "required", "x");
         context.Push("home").Report("postalCode", "required", "x");
 
-        Assert.Equal(
-            ["id", "home.postalCode"],
-            full.ToResult().Errors.Select(error => error.Field)
-        );
+        full.ToResult()
+            .Errors.Select(error => error.Field)
+            .Should()
+            .Equal(["id", "home.postalCode"]);
     }
 
     [VerifyTest]
@@ -388,7 +387,7 @@ public partial class ValidationContextTests
 
         context.Push("body").PushIndex("lines", 4).ReportHere("invalid", "x");
 
-        Assert.Equal("body.lines[4]", Assert.Single(collector.ToResult().Errors).Field);
+        Single(collector.ToResult().Errors).Field.Should().Be("body.lines[4]");
     }
 
     // ---- depth-first contract ------------------------------------------------------------
@@ -406,11 +405,11 @@ public partial class ValidationContextTests
 
         // `first` now describes a segment that has been overwritten. Reporting it would attribute
         // the error to "work", so it fails instead.
-        var exception = Assert.Throws<InvalidOperationException>(() =>
+        var exception = ThrowsExactly<InvalidOperationException>(() =>
             first.Report("postalCode", "required", "x")
         );
 
-        Assert.Contains("no longer describes where it was created", exception.Message);
+        exception.Message.Should().Contain("no longer describes where it was created");
     }
 
     [VerifyTest]
@@ -424,10 +423,11 @@ public partial class ValidationContextTests
         body.Push("address").Report("postalCode", "required", "x");
         body.Report("id", "required", "x");
 
-        Assert.Equal(
-            ["body.address.postalCode", "body.id"],
-            collector.ToResult().Errors.Select(error => error.Field)
-        );
+        collector
+            .ToResult()
+            .Errors.Select(error => error.Field)
+            .Should()
+            .Equal(["body.address.postalCode", "body.id"]);
     }
 
     [VerifyTest]
@@ -441,6 +441,6 @@ public partial class ValidationContextTests
             context.PushIndex("toys", i).Push("owner").Report("name", "required", "x");
         }
 
-        Assert.Equal(50, collector.ToResult().Errors.Count);
+        collector.ToResult().Errors.Should().HaveCount(50);
     }
 }

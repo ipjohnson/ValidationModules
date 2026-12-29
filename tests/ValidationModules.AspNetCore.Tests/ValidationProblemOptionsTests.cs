@@ -1,5 +1,5 @@
 using ValidationModules.AspNetCore;
-using Xunit;
+using VerificationGlue.Fluent;
 
 namespace ValidationModules.AspNetCore.Tests;
 
@@ -13,10 +13,9 @@ public partial class ValidationProblemOptionsTests
     [VerifyTest]
     public void DefaultType_IsTheBadRequestSection()
     {
-        Assert.Equal(
-            "https://tools.ietf.org/html/rfc9110#section-15.5.1",
-            new ValidationProblemOptions().Type
-        );
+        new ValidationProblemOptions()
+            .Type.Should()
+            .Be("https://tools.ietf.org/html/rfc9110#section-15.5.1");
     }
 
     [VerifyTest]
@@ -24,7 +23,7 @@ public partial class ValidationProblemOptionsTests
     {
         var options = new ValidationProblemOptions { StatusCode = 422 };
 
-        Assert.Equal("https://tools.ietf.org/html/rfc9110#section-15.5.21", options.Type);
+        options.Type.Should().Be("https://tools.ietf.org/html/rfc9110#section-15.5.21");
     }
 
     [VerifyTest]
@@ -36,7 +35,7 @@ public partial class ValidationProblemOptionsTests
             StatusCode = 422,
         };
 
-        Assert.Equal("https://example.test/problems/order", options.Type);
+        options.Type.Should().Be("https://example.test/problems/order");
     }
 
     /// <summary>
@@ -46,7 +45,9 @@ public partial class ValidationProblemOptionsTests
     [VerifyTest]
     public void UnknownStatus_FallsBackToAboutBlank()
     {
-        Assert.Equal("about:blank", new ValidationProblemOptions { StatusCode = 499 }.Type);
+        new ValidationProblemOptions { StatusCode = 499 }
+            .Type.Should()
+            .Be("about:blank");
     }
 
     [VerifyTest]
@@ -61,7 +62,7 @@ public partial class ValidationProblemOptionsTests
             new ValidationProblemOptions { StatusCode = 422 }
         );
 
-        Assert.Equal(422, problem.Status);
-        Assert.Equal("https://tools.ietf.org/html/rfc9110#section-15.5.21", problem.Type);
+        problem.Status.Should().Be(422);
+        problem.Type.Should().Be("https://tools.ietf.org/html/rfc9110#section-15.5.21");
     }
 }

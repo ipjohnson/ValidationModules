@@ -1,5 +1,6 @@
 using ValidationModules.Runtime.Tests.Infrastructure;
-using Xunit;
+using VerificationGlue.Fluent;
+using static VerificationGlue.VerifySyntax;
 
 namespace ValidationModules.Runtime.Tests;
 
@@ -13,19 +14,15 @@ public partial class ValidationContextExtensionsTests
     [VerifyTest]
     public void AddRequired_ComposesTheStandardMessage()
     {
-        Assert.Equal(
-            "name is required.",
-            Single(context => context.ReportRequired("name")).Message
-        );
+        Single(context => context.ReportRequired("name")).Message.Should().Be("name is required.");
     }
 
     [VerifyTest]
     public void AddRequired_UsesTheSharedCode()
     {
-        Assert.Equal(
-            ValidationCodes.Required,
-            Single(context => context.ReportRequired("name")).Code
-        );
+        Single(context => context.ReportRequired("name"))
+            .Code.Should()
+            .Be(ValidationCodes.Required);
     }
 
     [VerifyTest]
@@ -36,10 +33,9 @@ public partial class ValidationContextExtensionsTests
     [Row(1, int.MaxValue, "name must be at least 1 character.")]
     public void AddStringLength_ComposesByWhichBoundsAreSet(int min, int max, string expected)
     {
-        Assert.Equal(
-            expected,
-            Single(context => context.ReportStringLength("name", min, max)).Message
-        );
+        Single(context => context.ReportStringLength("name", min, max))
+            .Message.Should()
+            .Be(expected);
     }
 
     [VerifyTest]
@@ -48,19 +44,15 @@ public partial class ValidationContextExtensionsTests
     [Row(1, 3, "toys must be between 1 and 3 items.")]
     public void AddItemCount_ComposesByWhichBoundsAreSet(int min, int max, string expected)
     {
-        Assert.Equal(
-            expected,
-            Single(context => context.ReportItemCount("toys", min, max)).Message
-        );
+        Single(context => context.ReportItemCount("toys", min, max)).Message.Should().Be(expected);
     }
 
     [VerifyTest]
     public void AddRange_FormatsBothBounds()
     {
-        Assert.Equal(
-            "age must be between 0 and 30.",
-            Single(context => context.ReportRange("age", 0, 30)).Message
-        );
+        Single(context => context.ReportRange("age", 0, 30))
+            .Message.Should()
+            .Be("age must be between 0 and 30.");
     }
 
     [VerifyTest]
@@ -74,10 +66,9 @@ public partial class ValidationContextExtensionsTests
         {
             Thread.CurrentThread.CurrentCulture = new System.Globalization.CultureInfo("de-DE");
 
-            Assert.Equal(
-                "ratio must be between 0.5 and 1.5.",
-                Single(context => context.ReportRange("ratio", 0.5, 1.5)).Message
-            );
+            Single(context => context.ReportRange("ratio", 0.5, 1.5))
+                .Message.Should()
+                .Be("ratio must be between 0.5 and 1.5.");
         }
         finally
         {
@@ -93,33 +84,29 @@ public partial class ValidationContextExtensionsTests
     [VerifyTest]
     public void AddRangeAtLeast_NamesOnlyTheBoundThatWasDeclared()
     {
-        Assert.Equal(
-            "age must be at least 1.",
-            Single(context => context.ReportRangeAtLeast("age", 1)).Message
-        );
+        Single(context => context.ReportRangeAtLeast("age", 1))
+            .Message.Should()
+            .Be("age must be at least 1.");
     }
 
     [VerifyTest]
     public void AddRangeAtMost_NamesOnlyTheBoundThatWasDeclared()
     {
-        Assert.Equal(
-            "age must be at most 99.",
-            Single(context => context.ReportRangeAtMost("age", 99)).Message
-        );
+        Single(context => context.ReportRangeAtMost("age", 99))
+            .Message.Should()
+            .Be("age must be at most 99.");
     }
 
     [VerifyTest]
     public void AddRangeAtLeastAndAtMost_ShareTheRangeCode()
     {
         // One code for the shape, because the failure is the same one a client already handles.
-        Assert.Equal(
-            ValidationCodes.Range,
-            Single(context => context.ReportRangeAtLeast("age", 1)).Code
-        );
-        Assert.Equal(
-            ValidationCodes.Range,
-            Single(context => context.ReportRangeAtMost("age", 99)).Code
-        );
+        Single(context => context.ReportRangeAtLeast("age", 1))
+            .Code.Should()
+            .Be(ValidationCodes.Range);
+        Single(context => context.ReportRangeAtMost("age", 99))
+            .Code.Should()
+            .Be(ValidationCodes.Range);
     }
 
     [VerifyTest]
@@ -127,19 +114,17 @@ public partial class ValidationContextExtensionsTests
     [Row(0.05, "quantity must be a multiple of 0.05.")]
     public void AddMultipleOf_NamesTheDivisor(double divisor, string expected)
     {
-        Assert.Equal(
-            expected,
-            Single(context => context.ReportMultipleOf("quantity", (decimal)divisor)).Message
-        );
+        Single(context => context.ReportMultipleOf("quantity", (decimal)divisor))
+            .Message.Should()
+            .Be(expected);
     }
 
     [VerifyTest]
     public void AddMultipleOf_UsesItsOwnCode()
     {
-        Assert.Equal(
-            ValidationCodes.MultipleOf,
-            Single(context => context.ReportMultipleOf("quantity", 5m)).Code
-        );
+        Single(context => context.ReportMultipleOf("quantity", 5m))
+            .Code.Should()
+            .Be(ValidationCodes.MultipleOf);
     }
 
     [VerifyTest]
@@ -147,8 +132,8 @@ public partial class ValidationContextExtensionsTests
     {
         var error = Single(context => context.ReportUniqueItems("tags"));
 
-        Assert.Equal("tags must not contain duplicate items.", error.Message);
-        Assert.Equal(ValidationCodes.UniqueItems, error.Code);
+        error.Message.Should().Be("tags must not contain duplicate items.");
+        error.Code.Should().Be(ValidationCodes.UniqueItems);
     }
 
     [VerifyTest]
@@ -156,18 +141,15 @@ public partial class ValidationContextExtensionsTests
     {
         var error = Single(context => context.ReportPattern("sku"));
 
-        Assert.Equal("sku is not in the required format.", error.Message);
+        error.Message.Should().Be("sku is not in the required format.");
     }
 
     [VerifyTest]
     public void AddAllowedValues_ListsThePermittedSet()
     {
-        Assert.Equal(
-            "status must be one of: available, pending, sold.",
-            Single(context =>
-                context.ReportAllowedValues("status", "available, pending, sold")
-            ).Message
-        );
+        Single(context => context.ReportAllowedValues("status", "available, pending, sold"))
+            .Message.Should()
+            .Be("status must be one of: available, pending, sold.");
     }
 
     [VerifyTest]
@@ -179,7 +161,12 @@ public partial class ValidationContextExtensionsTests
 
         new ValidationContext(collector).Push("home").ReportRequired("postalCode");
 
-        Assert.Equal("home.postalCode", Assert.Single(collector.ToResult().Errors).Field);
+        collector
+            .ToResult()
+            .Errors.Should()
+            .ContainSingle()
+            .Which.Field.Should()
+            .Be("home.postalCode");
     }
 
     [VerifyTest]
@@ -189,9 +176,9 @@ public partial class ValidationContextExtensionsTests
 
         new ValidationContext(collector).PushIndex("toys", 3).ReportStringLength("name", max: 10);
 
-        var error = Assert.Single(collector.ToResult().Errors);
-        Assert.Equal("toys[3].name", error.Field);
-        Assert.Equal("name must be at most 10 characters.", error.Message);
+        var error = collector.ToResult().Errors.Should().ContainSingle().Which;
+        error.Field.Should().Be("toys[3].name");
+        error.Message.Should().Be("name must be at most 10 characters.");
     }
 
     [VerifyTest]
@@ -199,7 +186,7 @@ public partial class ValidationContextExtensionsTests
     {
         var error = Single(context => context.ReportRequired("name", ValidationSeverity.Warning));
 
-        Assert.Equal(ValidationSeverity.Warning, error.Severity);
+        error.Severity.Should().Be(ValidationSeverity.Warning);
     }
 
     [VerifyTest]
@@ -209,10 +196,10 @@ public partial class ValidationContextExtensionsTests
         // rather than being a second wording of the same rule.
         var result = ExtensionUsingValidator.Instance.Validate(new Pet());
 
-        Assert.Equal(
-            ["name is required.", "toys must be at least 1 item."],
-            result.Errors.Select(error => error.Message)
-        );
+        result
+            .Errors.Select(error => error.Message)
+            .Should()
+            .Equal(["name is required.", "toys must be at least 1 item."]);
     }
 
     // The format family: message and code per helper, the same two pins the rest of the file makes.
@@ -222,8 +209,8 @@ public partial class ValidationContextExtensionsTests
     {
         var error = Single(context => context.ReportEmail("email"));
 
-        Assert.Equal("email is not a valid email address.", error.Message);
-        Assert.Equal(ValidationCodes.Email, error.Code);
+        error.Message.Should().Be("email is not a valid email address.");
+        error.Code.Should().Be(ValidationCodes.Email);
     }
 
     [VerifyTest]
@@ -231,8 +218,8 @@ public partial class ValidationContextExtensionsTests
     {
         var error = Single(context => context.ReportPhone("mobile"));
 
-        Assert.Equal("mobile is not a valid phone number.", error.Message);
-        Assert.Equal(ValidationCodes.Phone, error.Code);
+        error.Message.Should().Be("mobile is not a valid phone number.");
+        error.Code.Should().Be(ValidationCodes.Phone);
     }
 
     [VerifyTest]
@@ -240,8 +227,8 @@ public partial class ValidationContextExtensionsTests
     {
         var error = Single(context => context.ReportUrl("homepage"));
 
-        Assert.Equal("homepage is not a valid http, https or ftp URL.", error.Message);
-        Assert.Equal(ValidationCodes.Url, error.Code);
+        error.Message.Should().Be("homepage is not a valid http, https or ftp URL.");
+        error.Code.Should().Be(ValidationCodes.Url);
     }
 
     [VerifyTest]
@@ -249,8 +236,8 @@ public partial class ValidationContextExtensionsTests
     {
         var error = Single(context => context.ReportCreditCard("card"));
 
-        Assert.Equal("card is not a valid credit card number.", error.Message);
-        Assert.Equal(ValidationCodes.CreditCard, error.Code);
+        error.Message.Should().Be("card is not a valid credit card number.");
+        error.Code.Should().Be(ValidationCodes.CreditCard);
     }
 
     [VerifyTest]
@@ -258,8 +245,8 @@ public partial class ValidationContextExtensionsTests
     {
         var error = Single(context => context.ReportBase64("payload"));
 
-        Assert.Equal("payload is not a valid Base64 string.", error.Message);
-        Assert.Equal(ValidationCodes.Base64, error.Code);
+        error.Message.Should().Be("payload is not a valid Base64 string.");
+        error.Code.Should().Be(ValidationCodes.Base64);
     }
 
     [VerifyTest]
@@ -267,8 +254,8 @@ public partial class ValidationContextExtensionsTests
     {
         var error = Single(context => context.ReportFileExtension("avatar", ".png, .jpg"));
 
-        Assert.Equal("avatar must have one of these file extensions: .png, .jpg.", error.Message);
-        Assert.Equal(ValidationCodes.FileExtension, error.Code);
+        error.Message.Should().Be("avatar must have one of these file extensions: .png, .jpg.");
+        error.Code.Should().Be(ValidationCodes.FileExtension);
     }
 
     [VerifyTest]
@@ -276,8 +263,8 @@ public partial class ValidationContextExtensionsTests
     {
         var error = Single(context => context.ReportCustom("sku"));
 
-        Assert.Equal("sku is invalid.", error.Message);
-        Assert.Equal(ValidationCodes.Custom, error.Code);
+        error.Message.Should().Be("sku is invalid.");
+        error.Code.Should().Be(ValidationCodes.Custom);
     }
 
     [VerifyTest]
@@ -285,8 +272,8 @@ public partial class ValidationContextExtensionsTests
     {
         var error = Single(context => context.ReportEmail("email", code: "contact_email"));
 
-        Assert.Equal("contact_email", error.Code);
-        Assert.Equal("email is not a valid email address.", error.Message);
+        error.Code.Should().Be("contact_email");
+        error.Message.Should().Be("email is not a valid email address.");
     }
 
     private static ValidationError Single(Action<ValidationContext> act)
@@ -295,7 +282,7 @@ public partial class ValidationContextExtensionsTests
 
         act(new ValidationContext(collector));
 
-        return Assert.Single(collector.ToResult().Errors);
+        return collector.ToResult().Errors.Should().ContainSingle().Which;
     }
 
     private sealed class ExtensionUsingValidator : IValidatorFor<Pet>

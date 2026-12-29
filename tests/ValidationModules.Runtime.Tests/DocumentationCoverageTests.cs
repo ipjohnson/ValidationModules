@@ -1,6 +1,6 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
-using Xunit;
+using VerificationGlue.Fluent;
 
 namespace ValidationModules.Runtime.Tests;
 
@@ -72,11 +72,12 @@ public partial class DocumentationCoverageTests
             }
         }
 
-        Assert.True(
-            missing.Count == 0,
-            "Public types no page under website/ names (document them, or add them to the "
-                + $"allow-list with a reason):{Environment.NewLine}  {string.Join(Environment.NewLine + "  ", missing)}"
-        );
+        missing
+            .Should()
+            .BeEmpty(
+                "Public types no page under website/ names (document them, or add them to the "
+                    + $"allow-list with a reason):{Environment.NewLine}  {string.Join(Environment.NewLine + "  ", missing)}"
+            );
     }
 
     /// <summary>
@@ -102,10 +103,11 @@ public partial class DocumentationCoverageTests
             }
         }
 
-        Assert.True(
-            stale.Count == 0,
-            $"Stale allow-list entries:{Environment.NewLine}  {string.Join(Environment.NewLine + "  ", stale)}"
-        );
+        stale
+            .Should()
+            .BeEmpty(
+                $"Stale allow-list entries:{Environment.NewLine}  {string.Join(Environment.NewLine + "  ", stale)}"
+            );
     }
 
     // ---- W0.2: the reference tables are complete ------------------------------------------
@@ -137,11 +139,12 @@ public partial class DocumentationCoverageTests
             }
         }
 
-        Assert.True(
-            missing.Count == 0,
-            "Constraint attributes with no section in reference/attributes.md:"
-                + $"{Environment.NewLine}  {string.Join(Environment.NewLine + "  ", missing)}"
-        );
+        missing
+            .Should()
+            .BeEmpty(
+                "Constraint attributes with no section in reference/attributes.md:"
+                    + $"{Environment.NewLine}  {string.Join(Environment.NewLine + "  ", missing)}"
+            );
     }
 
     [VerifyTest]
@@ -165,10 +168,11 @@ public partial class DocumentationCoverageTests
             }
         }
 
-        Assert.True(
-            missing.Count == 0,
-            $"Codes missing from reference/codes.md:{Environment.NewLine}  {string.Join(Environment.NewLine + "  ", missing)}"
-        );
+        missing
+            .Should()
+            .BeEmpty(
+                $"Codes missing from reference/codes.md:{Environment.NewLine}  {string.Join(Environment.NewLine + "  ", missing)}"
+            );
     }
 
     // ---- parsing --------------------------------------------------------------------------

@@ -7,7 +7,7 @@ using System.Text;
 using ValidationModules.Naming;
 using ValidationModules.Rules;
 using ValidationModules.Runtime.Tests.Infrastructure;
-using Xunit;
+using VerificationGlue.Fluent;
 
 namespace ValidationModules.Runtime.Tests;
 
@@ -139,24 +139,23 @@ public partial class CodeDerivationContractTests
     {
         var actual = Checksum(Derived().Select(entry => entry.Predicate + "=" + entry.Code));
 
-        Assert.True(
-            actual == RuleText.CodeDerivationChecksum,
-            $"""
-            The derived codes moved.
+        actual
+            .Should()
+            .Be(
+                RuleText.CodeDerivationChecksum,
+                $"""
+                The derived codes moved.
 
-            Every code here is a wire contract: a client switches on it and a translation
-            catalogue is keyed by it, so moving one reaches applications this repository
-            cannot see. Accepting the snapshot is deliberately not enough.
+                Every code here is a wire contract: a client switches on it and a translation
+                catalogue is keyed by it, so moving one reaches applications this repository
+                cannot see. Accepting the snapshot is deliberately not enough.
 
-            If the change is intended, and this is a major release or 1.0.0 has not shipped:
-              1. set RuleText.CodeDerivationChecksum to "{actual}"
-              2. bump RuleText.CodeDerivationContract if any previously-derived code changed
-              3. run UPDATE_SNAPSHOTS=1 to record the new corpus
-
-            expected {RuleText.CodeDerivationChecksum}
-            actual   {actual}
-            """
-        );
+                If the change is intended, and this is a major release or 1.0.0 has not shipped:
+                  1. set RuleText.CodeDerivationChecksum to "{actual}"
+                  2. bump RuleText.CodeDerivationContract if any previously-derived code changed
+                  3. run UPDATE_SNAPSHOTS=1 to record the new corpus
+                """
+            );
     }
 
     [VerifyTest]
@@ -164,7 +163,7 @@ public partial class CodeDerivationContractTests
     {
         // A null here means the caller falls back to the generic code, which for a real condition
         // would be the collision this whole change exists to remove.
-        Assert.All(Derived(), entry => Assert.NotEqual("(none)", entry.Code));
+        Derived().Should().OnlyContain(entry => entry.Code != "(none)");
     }
 
     /// <summary>
@@ -215,10 +214,9 @@ public partial class CodeDerivationContractTests
             )
             .ToList();
 
-        Assert.True(
-            collisions.Count == 0,
-            "Distinct predicates share a code:\n  " + string.Join("\n  ", collisions)
-        );
+        collisions
+            .Should()
+            .BeEmpty("Distinct predicates share a code:\n  " + string.Join("\n  ", collisions));
     }
 
     private static string Checksum(IEnumerable<string> lines)

@@ -1,5 +1,6 @@
 using ValidationModules.Naming;
-using Xunit;
+using VerificationGlue.Fluent;
+using static VerificationGlue.VerifySyntax;
 
 namespace ValidationModules.Runtime.Tests;
 
@@ -39,7 +40,7 @@ public partial class ReportFieldNormalizationTests
     {
         var result = Report("DeviceId", CamelCaseFieldNamer.Instance);
 
-        Assert.Equal("deviceId", Assert.Single(result.Errors).Field);
+        Single(result.Errors).Field.Should().Be("deviceId");
     }
 
     [VerifyTest]
@@ -47,7 +48,7 @@ public partial class ReportFieldNormalizationTests
     {
         var result = Report("DeviceId", SnakeCaseFieldNamer.Instance);
 
-        Assert.Equal("device_id", Assert.Single(result.Errors).Field);
+        Single(result.Errors).Field.Should().Be("device_id");
     }
 
     [VerifyTest]
@@ -55,7 +56,7 @@ public partial class ReportFieldNormalizationTests
     {
         var result = Report("steps[0]", CamelCaseFieldNamer.Instance);
 
-        Assert.Equal("steps[0]", Assert.Single(result.Errors).Field);
+        Single(result.Errors).Field.Should().Be("steps[0]");
     }
 
     [VerifyTest]
@@ -63,7 +64,7 @@ public partial class ReportFieldNormalizationTests
     {
         var result = Report("Owner.Name", CamelCaseFieldNamer.Instance);
 
-        Assert.Equal("Owner.Name", Assert.Single(result.Errors).Field);
+        Single(result.Errors).Field.Should().Be("Owner.Name");
     }
 
     [VerifyTest]
@@ -73,7 +74,7 @@ public partial class ReportFieldNormalizationTests
         // fields rewritten by a guessed default.
         var result = Report("DeviceId");
 
-        Assert.Equal("DeviceId", Assert.Single(result.Errors).Field);
+        Single(result.Errors).Field.Should().Be("DeviceId");
     }
 
     [VerifyTest]
@@ -91,7 +92,7 @@ public partial class ReportFieldNormalizationTests
             new ValidationMessageInfo("{field} is wrong.")
         );
 
-        Assert.Equal("deviceId", Assert.Single(collector.ToResult().Errors).Field);
+        Single(collector.ToResult().Errors).Field.Should().Be("deviceId");
     }
 
     [VerifyTest]
@@ -113,10 +114,11 @@ public partial class ReportFieldNormalizationTests
             new ValidationMessageInfo("{field} is wrong.")
         );
 
-        Assert.Equal(
-            ["GivenName", "FamilyName", "Nickname"],
-            collector.ToResult().Errors.Select(error => error.Field)
-        );
+        collector
+            .ToResult()
+            .Errors.Select(error => error.Field)
+            .Should()
+            .Equal(["GivenName", "FamilyName", "Nickname"]);
     }
 
     [VerifyTest]
@@ -131,7 +133,7 @@ public partial class ReportFieldNormalizationTests
 
         context.Push("order").Report("DeviceId", "code", "message");
 
-        Assert.Equal("order.deviceId", Assert.Single(collector.ToResult().Errors).Field);
+        Single(collector.ToResult().Errors).Field.Should().Be("order.deviceId");
     }
 
     [VerifyTest]
@@ -146,7 +148,7 @@ public partial class ReportFieldNormalizationTests
 
         context.Report("DeviceId", "code", "message");
 
-        Assert.Equal("deviceId", Assert.Single(collector.ToResult().Errors).Field);
+        Single(collector.ToResult().Errors).Field.Should().Be("deviceId");
     }
 
     [VerifyTest]
@@ -160,6 +162,6 @@ public partial class ReportFieldNormalizationTests
 
         nested.Report("DeviceId", "code", "message");
 
-        Assert.Equal("order.deviceId", Assert.Single(collector.ToResult().Errors).Field);
+        Single(collector.ToResult().Errors).Field.Should().Be("order.deviceId");
     }
 }

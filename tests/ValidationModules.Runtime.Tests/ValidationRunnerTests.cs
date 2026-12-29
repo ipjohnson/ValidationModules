@@ -1,5 +1,6 @@
 using ValidationModules.Runtime.Tests.Infrastructure;
-using Xunit;
+using VerificationGlue.Fluent;
+using static VerificationGlue.VerifySyntax;
 
 namespace ValidationModules.Runtime.Tests;
 
@@ -21,7 +22,7 @@ public partial class ValidationRunnerTests
         var result = runner.Validate(new Pet { Name = "Rex", Toys = [new Toy { Name = "ball" }] });
 
         // toys passes; the two validators disagree only about Tag, and both verdicts survive.
-        Assert.Equal(["tag"], result.Errors.Select(error => error.Field));
+        result.Errors.Select(error => error.Field).Should().Equal(["tag"]);
     }
 
     [VerifyTest]
@@ -36,7 +37,7 @@ public partial class ValidationRunnerTests
 
         var result = await runner.ValidateAsync(ValidPet(), cancellationToken: cancellationToken);
 
-        Assert.Equal("duplicate", Assert.Single(result.Errors).Code);
+        Single(result.Errors).Code.Should().Be("duplicate");
     }
 
     [VerifyTest]
@@ -53,8 +54,8 @@ public partial class ValidationRunnerTests
             cancellationToken: cancellationToken
         );
 
-        Assert.False(business.WasCalled);
-        Assert.Equal("required", Assert.Single(result.Errors).Code);
+        business.WasCalled.Should().BeFalse();
+        Single(result.Errors).Code.Should().Be("required");
     }
 
     [VerifyTest]
@@ -66,7 +67,7 @@ public partial class ValidationRunnerTests
 
         var result = await runner.ValidateAsync(ValidPet(), cancellationToken: cancellationToken);
 
-        Assert.Equal("home.postalCode", Assert.Single(result.Errors).Field);
+        Single(result.Errors).Field.Should().Be("home.postalCode");
     }
 
     [VerifyTest]
@@ -81,7 +82,7 @@ public partial class ValidationRunnerTests
 
         var result = await runner.ValidateAsync(ValidPet(), cancellationToken: cancellationToken);
 
-        Assert.Equal(["first", "second"], result.Errors.Select(error => error.Code));
+        result.Errors.Select(error => error.Code).Should().Equal(["first", "second"]);
     }
 
     [VerifyTest]
@@ -89,7 +90,7 @@ public partial class ValidationRunnerTests
     {
         var runner = new ValidationRunner<Pet>([PetValidator.Instance], []);
 
-        Assert.Same(ValidationResult.Valid, runner.Validate(ValidPet()));
+        runner.Validate(ValidPet()).Should().BeSameAs(ValidationResult.Valid);
     }
 
     private static Pet ValidPet() =>
@@ -110,19 +111,15 @@ public partial class ValidationRunnerTests
     {
         var runner = new ValidationRunner<Pet>([PetValidator.Instance], []);
 
-        Assert.Equal(
-            "value",
-            Assert.Throws<ArgumentNullException>(() => runner.Validate(null!)).ParamName
-        );
-        Assert.Equal(
-            "value",
-            Assert
-                .Throws<ArgumentNullException>(() =>
-                {
-                    _ = runner.ValidateAsync(null!, cancellationToken);
-                })
-                .ParamName
-        );
+        ThrowsExactly<ArgumentNullException>(() => runner.Validate(null!))
+            .ParamName.Should()
+            .Be("value");
+        ThrowsExactly<ArgumentNullException>(() =>
+        {
+            _ = runner.ValidateAsync(null!, cancellationToken);
+        })
+            .ParamName.Should()
+            .Be("value");
     }
 
     private sealed class RecordingAsyncValidator : IAsyncValidatorFor<Pet>
@@ -179,7 +176,7 @@ public partial class ValidationRunnerTests
         // took it from 48 to 56. Constructor-only is what makes that field the scope's, so a
         // collector cannot be re-armed for a different one. What must not be here is a per-call
         // enumerator on top of it, or the path buffer - that is rented, not allocated.
-        Assert.Equal(56 * 500, best);
+        best.Should().Be(56 * 500);
     }
 
     /// <summary>A validator that finds nothing, so the pass stays on its clean path.</summary>
@@ -235,8 +232,8 @@ public partial class ValidationRunnerTests
 
         var result = await runner.ValidateAsync(ValidPet(), cancellationToken);
 
-        Assert.Contains(result.Errors, error => error.Code == "async_ran");
-        Assert.True(result.IsValid is false || result.Errors.Count > 0);
+        result.Errors.Should().Contain(error => error.Code == "async_ran");
+        (result.IsValid is false || result.Errors.Count > 0).Should().BeTrue();
     }
 
     /// <summary>A blocking error still short-circuits: that gate is the point.</summary>
@@ -249,7 +246,7 @@ public partial class ValidationRunnerTests
 
         var result = await runner.ValidateAsync(ValidPet(), cancellationToken);
 
-        Assert.DoesNotContain(result.Errors, error => error.Code == "async_ran");
+        result.Errors.Where(error => error.Code == "async_ran").Should().BeEmpty();
     }
 
     private sealed class WarnsOnly : IValidatorFor<Pet>

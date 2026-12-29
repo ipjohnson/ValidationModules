@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using ValidationModules.Constraints;
-using Xunit;
+using VerificationGlue.Fluent;
+using static VerificationGlue.VerifySyntax;
 
 namespace ValidationModules.Runtime.Tests;
 
@@ -30,9 +31,11 @@ public partial class ConstraintAttributeTests
         // DataAnnotations' reading, so [StringLength(50)] means the same under either using.
         var attribute = new StringLengthAttribute(50);
 
-        Assert.Equal(0, attribute.Min);
-        Assert.Equal(50, attribute.Max);
-        Assert.Equal(1, new StringLengthAttribute(50) { Min = 1 }.Min);
+        attribute.Min.Should().Be(0);
+        attribute.Max.Should().Be(50);
+        new StringLengthAttribute(50) { Min = 1 }
+            .Min.Should()
+            .Be(1);
     }
 
     [VerifyTest]
@@ -40,10 +43,11 @@ public partial class ConstraintAttributeTests
     {
         // The (min, max) order is what used to make [StringLength(50)] a minimum. Kept, it would
         // go on compiling with that order beside a one-argument form that now means the maximum.
-        Assert.DoesNotContain(
-            typeof(StringLengthAttribute).GetConstructors(),
-            constructor => constructor.GetParameters().Length > 1
-        );
+        typeof(StringLengthAttribute)
+            .GetConstructors()
+            .Where(constructor => constructor.GetParameters().Length > 1)
+            .Should()
+            .BeEmpty();
     }
 
     [VerifyTest]
@@ -52,15 +56,19 @@ public partial class ConstraintAttributeTests
         // What makes [StringLength(Max = 500)] readable: the other bound stays out of the way.
         var attribute = new StringLengthAttribute();
 
-        Assert.Equal(0, attribute.Min);
-        Assert.Equal(int.MaxValue, attribute.Max);
+        attribute.Min.Should().Be(0);
+        attribute.Max.Should().Be(int.MaxValue);
     }
 
     [VerifyTest]
     public void StringLength_NamedBoundsOverrideTheDefaults()
     {
-        Assert.Equal(500, new StringLengthAttribute { Max = 500 }.Max);
-        Assert.Equal(0, new StringLengthAttribute { Max = 500 }.Min);
+        new StringLengthAttribute { Max = 500 }
+            .Max.Should()
+            .Be(500);
+        new StringLengthAttribute { Max = 500 }
+            .Min.Should()
+            .Be(0);
     }
 
     [VerifyTest]
@@ -71,18 +79,22 @@ public partial class ConstraintAttributeTests
         // Length(min, max).
         var attribute = new ItemCountAttribute();
 
-        Assert.Equal(0, attribute.Min);
-        Assert.Equal(int.MaxValue, attribute.Max);
-        Assert.Equal(1, new ItemCountAttribute(1, 10).Min);
-        Assert.Equal(10, new ItemCountAttribute(1, 10).Max);
+        attribute.Min.Should().Be(0);
+        attribute.Max.Should().Be(int.MaxValue);
+        new ItemCountAttribute(1, 10).Min.Should().Be(1);
+        new ItemCountAttribute(1, 10).Max.Should().Be(10);
     }
 
     [VerifyTest]
     public void Required_DoesNotAllowEmptyStringsByDefault()
     {
         // Plan §12 Q5 — still open as policy, pinned here as behaviour so a change is deliberate.
-        Assert.False(new RequiredAttribute().AllowEmptyStrings);
-        Assert.True(new RequiredAttribute { AllowEmptyStrings = true }.AllowEmptyStrings);
+        new RequiredAttribute()
+            .AllowEmptyStrings.Should()
+            .BeFalse();
+        new RequiredAttribute { AllowEmptyStrings = true }
+            .AllowEmptyStrings.Should()
+            .BeTrue();
     }
 
     [VerifyTest]
@@ -92,8 +104,8 @@ public partial class ConstraintAttributeTests
     {
         var attribute = new RangeAttribute(min, max);
 
-        Assert.Equal(min, attribute.Min);
-        Assert.Equal(max, attribute.Max);
+        attribute.Min.Should().Be(min);
+        attribute.Max.Should().Be(max);
     }
 
     [VerifyTest]
@@ -102,18 +114,22 @@ public partial class ConstraintAttributeTests
         // int, long, double and string, because a constant of the remaining useful types cannot be
         // written in metadata at all. The string overload is the one RangeStringBoundsTests in the
         // generator project records as unimplemented downstream.
-        Assert.Equal(0, new RangeAttribute(0, 30).Min);
-        Assert.Equal(0L, new RangeAttribute(0L, 30L).Min);
-        Assert.Equal(0.0, new RangeAttribute(0.0, 1.0).Min);
-        Assert.Equal("2000-01-01", new RangeAttribute("2000-01-01", "2100-01-01").Min);
+        new RangeAttribute(0, 30)
+            .Min.Should()
+            .Be(0);
+        new RangeAttribute(0L, 30L).Min.Should().Be(0L);
+        new RangeAttribute(0.0, 1.0).Min.Should().Be(0.0);
+        new RangeAttribute("2000-01-01", "2100-01-01").Min.Should().Be("2000-01-01");
     }
 
     [VerifyTest]
     public void Range_BoundsAreInclusiveUnlessMadeExclusive()
     {
-        Assert.False(new RangeAttribute(0, 30).ExclusiveMin);
-        Assert.False(new RangeAttribute(0, 30).ExclusiveMax);
-        Assert.True(new RangeAttribute(0.0, 1.0) { ExclusiveMax = true }.ExclusiveMax);
+        new RangeAttribute(0, 30).ExclusiveMin.Should().BeFalse();
+        new RangeAttribute(0, 30).ExclusiveMax.Should().BeFalse();
+        new RangeAttribute(0.0, 1.0) { ExclusiveMax = true }
+            .ExclusiveMax.Should()
+            .BeTrue();
     }
 
     /// <summary>
@@ -125,17 +141,25 @@ public partial class ConstraintAttributeTests
     {
         var attribute = new RangeAttribute();
 
-        Assert.Null(attribute.Min);
-        Assert.Null(attribute.Max);
+        attribute.Min.Should().BeNull();
+        attribute.Max.Should().BeNull();
     }
 
     [VerifyTest]
     public void Range_NamedBoundsStandAlone()
     {
-        Assert.Equal(1, new RangeAttribute { Min = 1 }.Min);
-        Assert.Null(new RangeAttribute { Min = 1 }.Max);
-        Assert.Equal(99, new RangeAttribute { Max = 99 }.Max);
-        Assert.Null(new RangeAttribute { Max = 99 }.Min);
+        new RangeAttribute { Min = 1 }
+            .Min.Should()
+            .Be(1);
+        new RangeAttribute { Min = 1 }
+            .Max.Should()
+            .BeNull();
+        new RangeAttribute { Max = 99 }
+            .Max.Should()
+            .Be(99);
+        new RangeAttribute { Max = 99 }
+            .Min.Should()
+            .BeNull();
     }
 
     [VerifyTest]
@@ -143,17 +167,19 @@ public partial class ConstraintAttributeTests
     {
         // The string overload is decimal's, which has no constant form in metadata - the same
         // arrangement [Range] has and for the same reason.
-        Assert.Equal(5, new MultipleOfAttribute(5).Divisor);
-        Assert.Equal(5L, new MultipleOfAttribute(5L).Divisor);
-        Assert.Equal(0.01, new MultipleOfAttribute(0.01).Divisor);
-        Assert.Equal("0.05", new MultipleOfAttribute("0.05").Divisor);
+        new MultipleOfAttribute(5)
+            .Divisor.Should()
+            .Be(5);
+        new MultipleOfAttribute(5L).Divisor.Should().Be(5L);
+        new MultipleOfAttribute(0.01).Divisor.Should().Be(0.01);
+        new MultipleOfAttribute("0.05").Divisor.Should().Be("0.05");
     }
 
     [VerifyTest]
     public void UniqueItems_TakesNoArguments()
     {
         // Presence is the constraint; there is nothing for a reader to read but the type.
-        Assert.Empty(typeof(UniqueItemsAttribute).GetConstructors()[0].GetParameters());
+        typeof(UniqueItemsAttribute).GetConstructors()[0].GetParameters().Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -161,9 +187,9 @@ public partial class ConstraintAttributeTests
     {
         var attribute = new PatternAttribute("^[A-Z]{3}$");
 
-        Assert.Equal("^[A-Z]{3}$", attribute.Pattern);
-        Assert.Null(attribute.RegexProvider);
-        Assert.Null(attribute.RegexMember);
+        attribute.Pattern.Should().Be("^[A-Z]{3}$");
+        attribute.RegexProvider.Should().BeNull();
+        attribute.RegexMember.Should().BeNull();
     }
 
     [VerifyTest]
@@ -173,15 +199,15 @@ public partial class ConstraintAttributeTests
         // so the regex parser is never rooted.
         var attribute = new PatternAttribute(typeof(SamplePatterns), nameof(SamplePatterns.Sku));
 
-        Assert.Null(attribute.Pattern);
-        Assert.Equal(typeof(SamplePatterns), attribute.RegexProvider);
-        Assert.Equal(nameof(SamplePatterns.Sku), attribute.RegexMember);
+        attribute.Pattern.Should().BeNull();
+        attribute.RegexProvider.Should().Be(typeof(SamplePatterns));
+        attribute.RegexMember.Should().Be(nameof(SamplePatterns.Sku));
     }
 
     [VerifyTest]
     public void Pattern_HasNoRegexOptionsByDefault()
     {
-        Assert.Equal(default, new PatternAttribute("^a$").Options);
+        new PatternAttribute("^a$").Options.Should().Be(default);
     }
 
     [VerifyTest]
@@ -190,13 +216,13 @@ public partial class ConstraintAttributeTests
         // Order is what the message renders, so it is part of what a caller reads back.
         var attribute = new AllowedValuesAttribute("available", "pending", "sold");
 
-        Assert.Equal(new object[] { "available", "pending", "sold" }, attribute.Values);
+        attribute.Values.Should().Equal(["available", "pending", "sold"]);
     }
 
     [VerifyTest]
     public void AllowedValues_ComparesOrdinallyByDefault()
     {
-        Assert.Equal(StringComparison.Ordinal, new AllowedValuesAttribute("a").Comparison);
+        new AllowedValuesAttribute("a").Comparison.Should().Be(StringComparison.Ordinal);
     }
 
     [VerifyTest]
@@ -220,11 +246,11 @@ public partial class ConstraintAttributeTests
             var usage = (AttributeUsageAttribute?)
                 Attribute.GetCustomAttribute(type, typeof(AttributeUsageAttribute));
 
-            Assert.NotNull(usage);
-            Assert.True(
-                usage.ValidOn.HasFlag(AttributeTargets.Property),
-                $"{type.Name} does not target properties"
-            );
+            NotNull(usage);
+            usage
+                .ValidOn.HasFlag(AttributeTargets.Property)
+                .Should()
+                .BeTrue($"{type.Name} does not target properties");
         }
     }
 
@@ -244,10 +270,10 @@ public partial class ConstraintAttributeTests
             }
         )
         {
-            Assert.True(
-                typeof(ValidationConstraintAttribute).IsAssignableFrom(type),
-                $"{type.Name} does not"
-            );
+            typeof(ValidationConstraintAttribute)
+                .IsAssignableFrom(type)
+                .Should()
+                .BeTrue($"{type.Name} does not");
         }
     }
 

@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using ValidationModules.Naming;
-using Xunit;
+using VerificationGlue.Fluent;
+using static VerificationGlue.VerifySyntax;
 using DataAnnotationsContext = System.ComponentModel.DataAnnotations.ValidationContext;
 using DataAnnotationsResult = System.ComponentModel.DataAnnotations.ValidationResult;
 
@@ -62,8 +63,8 @@ public partial class DataAnnotationsSupportTests
             "Count"
         );
 
-        Assert.Equal(ValidationFlow.Continue, flow);
-        Assert.False(collector.HasErrors);
+        flow.Should().Be(ValidationFlow.Continue);
+        collector.HasErrors.Should().BeFalse();
     }
 
     [VerifyTest]
@@ -83,14 +84,14 @@ public partial class DataAnnotationsSupportTests
             "Count"
         );
 
-        var error = Assert.Single(collector.ToResult().Errors);
+        var error = Single(collector.ToResult().Errors);
 
-        Assert.Equal("count", error.Field);
-        Assert.Equal(ValidationCodes.Custom, error.Code);
+        error.Field.Should().Be("count");
+        error.Code.Should().Be(ValidationCodes.Custom);
 
         // The message is the one DataAnnotations itself would have produced, {0} filled with the
         // display name resolved at build time.
-        Assert.Equal(attribute.FormatErrorMessage("Count"), error.Message);
+        error.Message.Should().Be(attribute.FormatErrorMessage("Count"));
     }
 
     [VerifyTest]
@@ -121,10 +122,7 @@ public partial class DataAnnotationsSupportTests
             "Count"
         );
 
-        Assert.Equal(
-            Assert.Single(daResults).ErrorMessage,
-            Assert.Single(collector.ToResult().Errors).Message
-        );
+        Single(collector.ToResult().Errors).Message.Should().Be(Single(daResults).ErrorMessage);
     }
 
     [VerifyTest]
@@ -143,8 +141,8 @@ public partial class DataAnnotationsSupportTests
             "Count"
         );
 
-        Assert.Equal(ValidationFlow.Continue, flow);
-        Assert.False(collector.HasErrors);
+        flow.Should().Be(ValidationFlow.Continue);
+        collector.HasErrors.Should().BeFalse();
     }
 
     [VerifyTest]
@@ -163,10 +161,7 @@ public partial class DataAnnotationsSupportTests
             "The Count"
         );
 
-        Assert.Equal(
-            "no service for The Count",
-            Assert.Single(collector.ToResult().Errors).Message
-        );
+        Single(collector.ToResult().Errors).Message.Should().Be("no service for The Count");
     }
 
     [VerifyTest]
@@ -174,24 +169,21 @@ public partial class DataAnnotationsSupportTests
     {
         var payload = new Payload();
 
-        Assert.True(
-            DataAnnotationsSupport.IsValid(new EvenAttribute(), payload, 4, "Count", "Count")
-        );
-        Assert.False(
-            DataAnnotationsSupport.IsValid(new EvenAttribute(), payload, 3, "Count", "Count")
-        );
+        DataAnnotationsSupport
+            .IsValid(new EvenAttribute(), payload, 4, "Count", "Count")
+            .Should()
+            .BeTrue();
+        DataAnnotationsSupport
+            .IsValid(new EvenAttribute(), payload, 3, "Count", "Count")
+            .Should()
+            .BeFalse();
 
         // The boolean pass has no services, which is what TryValidateObject hands attributes when
         // no provider was supplied - so a service-requiring attribute fails there.
-        Assert.False(
-            DataAnnotationsSupport.IsValid(
-                new NeedsServiceAttribute(),
-                payload,
-                1,
-                "Count",
-                "Count"
-            )
-        );
+        DataAnnotationsSupport
+            .IsValid(new NeedsServiceAttribute(), payload, 1, "Count", "Count")
+            .Should()
+            .BeFalse();
     }
 
     [VerifyTest]
@@ -207,8 +199,8 @@ public partial class DataAnnotationsSupportTests
             CamelCaseFieldNamer.Instance
         );
 
-        Assert.Equal(ValidationFlow.Continue, flow);
-        Assert.False(collector.HasErrors);
+        flow.Should().Be(ValidationFlow.Continue);
+        collector.HasErrors.Should().BeFalse();
     }
 
     [VerifyTest]
@@ -226,9 +218,12 @@ public partial class DataAnnotationsSupportTests
 
         var errors = collector.ToResult().Errors;
 
-        Assert.Equal(["postalCode", "houseNumber"], errors.Select(error => error.Field));
-        Assert.All(errors, error => Assert.Equal("mismatch", error.Message));
-        Assert.All(errors, error => Assert.Equal(ValidationCodes.Custom, error.Code));
+        errors.Select(error => error.Field).Should().Equal(["postalCode", "houseNumber"]);
+        foreach (var error in errors)
+        {
+            error.Message.Should().Be("mismatch");
+            error.Code.Should().Be(ValidationCodes.Custom);
+        }
     }
 
     [VerifyTest]
@@ -244,7 +239,7 @@ public partial class DataAnnotationsSupportTests
             CamelCaseFieldNamer.Instance
         );
 
-        Assert.Equal("count", Assert.Single(collector.ToResult().Errors).Field);
+        Single(collector.ToResult().Errors).Field.Should().Be("count");
     }
 
     [VerifyTest]
@@ -260,7 +255,7 @@ public partial class DataAnnotationsSupportTests
             CamelCaseFieldNamer.Instance
         );
 
-        Assert.Equal(string.Empty, Assert.Single(collector.ToResult().Errors).Field);
+        Single(collector.ToResult().Errors).Field.Should().Be(string.Empty);
     }
 
     [VerifyTest]
@@ -276,7 +271,7 @@ public partial class DataAnnotationsSupportTests
             CamelCaseFieldNamer.Instance
         );
 
-        Assert.Equal("count is invalid.", Assert.Single(collector.ToResult().Errors).Message);
+        Single(collector.ToResult().Errors).Message.Should().Be("count is invalid.");
     }
 
     private sealed class SelfChecking : IValidatableObject
@@ -305,12 +300,12 @@ public partial class DataAnnotationsSupportTests
             CamelCaseFieldNamer.Instance
         );
 
-        Assert.Equal(ValidationFlow.Continue, flow);
+        flow.Should().Be(ValidationFlow.Continue);
 
-        var error = Assert.Single(collector.ToResult().Errors);
+        var error = Single(collector.ToResult().Errors);
 
-        Assert.Equal("start", error.Field);
-        Assert.Equal("start is after end", error.Message);
+        error.Field.Should().Be("start");
+        error.Message.Should().Be("start is after end");
     }
 
     [VerifyTest]
@@ -325,7 +320,7 @@ public partial class DataAnnotationsSupportTests
             CamelCaseFieldNamer.Instance
         );
 
-        Assert.False(collector.HasErrors);
+        collector.HasErrors.Should().BeFalse();
     }
 
     [VerifyTest]
@@ -336,13 +331,13 @@ public partial class DataAnnotationsSupportTests
 
         var context = DataAnnotationsSupport.CreateContext(services, payload, "Count", "The Count");
 
-        Assert.Same(payload, context.ObjectInstance);
-        Assert.Equal("Count", context.MemberName);
+        context.ObjectInstance.Should().BeSameAs(payload);
+        context.MemberName.Should().Be("Count");
 
         // Reading DisplayName must return the assigned value without entering the reflective
         // resolution - on net8.0 that is the whole justification for the suppression in the
         // factory, so this assertion is the suppression's evidence.
-        Assert.Equal("The Count", context.DisplayName);
-        Assert.Equal("here", context.GetService(typeof(string)));
+        context.DisplayName.Should().Be("The Count");
+        context.GetService(typeof(string)).Should().Be("here");
     }
 }

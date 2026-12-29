@@ -1,5 +1,6 @@
 using ValidationModules.Runtime.Tests.Infrastructure;
-using Xunit;
+using VerificationGlue.Fluent;
+using static VerificationGlue.VerifySyntax;
 
 namespace ValidationModules.Runtime.Tests;
 
@@ -29,7 +30,7 @@ public partial class RequiredSuppressionTests
         context.ReportRequired("name");
         context.ReportStringLength("name", max: 10);
 
-        Assert.Equal(2, collector.ToResult().Errors.Count);
+        collector.ToResult().Errors.Should().HaveCount(2);
     }
 
     [VerifyTest]
@@ -41,7 +42,7 @@ public partial class RequiredSuppressionTests
         context.ReportRequired("name");
         context.ReportStringLength("tag", max: 10);
 
-        Assert.Equal(["name", "tag"], collector.ToResult().Errors.Select(error => error.Field));
+        collector.ToResult().Errors.Select(error => error.Field).Should().Equal(["name", "tag"]);
     }
 
     [VerifyTest]
@@ -63,8 +64,11 @@ public partial class RequiredSuppressionTests
 
         var errors = collector.ToResult().Errors;
 
-        Assert.Equal(3, errors.Count);
-        Assert.All(errors, error => Assert.Equal("two...five.req", error.Field));
+        errors.Should().HaveCount(3);
+        foreach (var error in errors)
+        {
+            error.Field.Should().Be("two...five.req");
+        }
     }
 
     [VerifyTest]
@@ -76,10 +80,11 @@ public partial class RequiredSuppressionTests
         context.Push("home").ReportRequired("postalCode");
         context.Push("work").ReportStringLength("postalCode", max: 5);
 
-        Assert.Equal(
-            ["home.postalCode", "work.postalCode"],
-            collector.ToResult().Errors.Select(error => error.Field)
-        );
+        collector
+            .ToResult()
+            .Errors.Select(error => error.Field)
+            .Should()
+            .Equal(["home.postalCode", "work.postalCode"]);
     }
 
     [VerifyTest]
@@ -94,10 +99,11 @@ public partial class RequiredSuppressionTests
         context.ReportRequired("home");
         context.Push("home").ReportRequired("postalCode");
 
-        Assert.Equal(
-            ["home", "home.postalCode"],
-            collector.ToResult().Errors.Select(error => error.Field)
-        );
+        collector
+            .ToResult()
+            .Errors.Select(error => error.Field)
+            .Should()
+            .Equal(["home", "home.postalCode"]);
     }
 
     [VerifyTest]
@@ -111,10 +117,11 @@ public partial class RequiredSuppressionTests
         context.ReportStringLength("name", max: 10);
         context.ReportRequired("name");
 
-        Assert.Equal(
-            [ValidationCodes.StringLength, ValidationCodes.Required],
-            collector.ToResult().Errors.Select(error => error.Code)
-        );
+        collector
+            .ToResult()
+            .Errors.Select(error => error.Code)
+            .Should()
+            .Equal([ValidationCodes.StringLength, ValidationCodes.Required]);
     }
 
     [VerifyTest]
@@ -128,7 +135,7 @@ public partial class RequiredSuppressionTests
         context.ReportRequired("name", ValidationSeverity.Warning);
         context.ReportStringLength("name", max: 10);
 
-        Assert.Equal(2, collector.ToResult().Errors.Count);
+        collector.ToResult().Errors.Should().HaveCount(2);
     }
 
     [VerifyTest]
@@ -142,7 +149,7 @@ public partial class RequiredSuppressionTests
         collector.Add(new ValidationError("name", ValidationCodes.StringLength, "too short."));
         collector.Add(new ValidationError("tag", ValidationCodes.StringLength, "too short."));
 
-        Assert.Equal(["name", "tag"], collector.ToResult().Errors.Select(error => error.Field));
+        collector.ToResult().Errors.Select(error => error.Field).Should().Equal(["name", "tag"]);
     }
 
     [VerifyTest]
@@ -155,7 +162,7 @@ public partial class RequiredSuppressionTests
 
         var result = runner.Validate(new Pet { Toys = [new Toy { Name = "ball" }] });
 
-        Assert.Equal(2, result.Errors.Count);
+        result.Errors.Should().HaveCount(2);
     }
 
     [VerifyTest]
@@ -169,7 +176,7 @@ public partial class RequiredSuppressionTests
         await Task.Yield();
         context.ReportStringLength("name", max: 10);
 
-        Assert.Equal(2, collector.ToResult().Errors.Count);
+        collector.ToResult().Errors.Should().HaveCount(2);
     }
 
     [VerifyTest]
@@ -182,7 +189,7 @@ public partial class RequiredSuppressionTests
         collector.Reset();
         new ValidationContext(collector).ReportStringLength("name", max: 10);
 
-        Assert.Equal(ValidationCodes.StringLength, Assert.Single(collector.ToResult().Errors).Code);
+        Single(collector.ToResult().Errors).Code.Should().Be(ValidationCodes.StringLength);
     }
 
     [VerifyTest]
@@ -198,7 +205,7 @@ public partial class RequiredSuppressionTests
             context.ReportStringLength($"f{i}", max: 10);
         }
 
-        Assert.Equal(20, collector.ToResult().Errors.Count);
+        collector.ToResult().Errors.Should().HaveCount(20);
     }
 
     private sealed class RequiredOnly : IValidatorFor<Pet>

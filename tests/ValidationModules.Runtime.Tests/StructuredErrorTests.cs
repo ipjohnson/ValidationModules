@@ -1,5 +1,6 @@
 using System.Globalization;
-using Xunit;
+using VerificationGlue.Fluent;
+using static VerificationGlue.VerifySyntax;
 
 namespace ValidationModules.Runtime.Tests;
 
@@ -16,7 +17,7 @@ public partial class StructuredErrorTests
 
         report(new ValidationContext(collector));
 
-        return Assert.Single(collector.ToResult().Errors);
+        return collector.ToResult().Errors.Should().ContainSingle().Which;
     }
 
     // -- Rendering ------------------------------------------------------------------------------
@@ -31,8 +32,8 @@ public partial class StructuredErrorTests
             new ValidationMessageInfo(ValidationMessageTemplates.StringLengthBetween, 3, 50)
         );
 
-        Assert.Equal("name must be between 3 and 50 characters.", error.Message);
-        Assert.Equal(error.Message, error.Message);
+        error.Message.Should().Be("name must be between 3 and 50 characters.");
+        error.Message.Should().Be(error.Message);
     }
 
     [VerifyTest]
@@ -40,8 +41,8 @@ public partial class StructuredErrorTests
     {
         var error = new ValidationError("name", "custom", "exactly this text");
 
-        Assert.Equal("exactly this text", error.Message);
-        Assert.Null(error.MessageInfo);
+        error.Message.Should().Be("exactly this text");
+        error.MessageInfo.Should().BeNull();
     }
 
     [VerifyTest]
@@ -56,7 +57,7 @@ public partial class StructuredErrorTests
             ValidationMessageInfo.Required
         );
 
-        Assert.Equal("name is required.", error.Message);
+        error.Message.Should().Be("name is required.");
     }
 
     [VerifyTest]
@@ -74,8 +75,8 @@ public partial class StructuredErrorTests
             }
         );
 
-        Assert.Equal("Postal code is required.", error.Message);
-        Assert.Equal("shipTo.postalCode", error.Field);
+        error.Message.Should().Be("Postal code is required.");
+        error.Field.Should().Be("shipTo.postalCode");
     }
 
     [VerifyTest]
@@ -92,7 +93,7 @@ public partial class StructuredErrorTests
 
         var error = new ValidationError("lastName", ValidationCodes.Required, null, info);
 
-        Assert.Equal("LastName is missing", error.Message);
+        error.Message.Should().Be("LastName is missing");
     }
 
     [VerifyTest]
@@ -105,9 +106,9 @@ public partial class StructuredErrorTests
             new ValidationMessageInfo(ValidationMessageTemplates.RangeBetween, 0, 30)
         );
 
-        Assert.Equal("age", field);
-        Assert.Equal("range", code);
-        Assert.Equal("age must be between 0 and 30.", message);
+        field.Should().Be("age");
+        code.Should().Be("range");
+        message.Should().Be("age must be between 0 and 30.");
     }
 
     [VerifyTest]
@@ -120,11 +121,11 @@ public partial class StructuredErrorTests
             new ValidationMessageInfo(ValidationMessageTemplates.MultipleOf, 0.05m)
         );
 
-        Assert.Equal("price must be a multiple of 0.05.", error.Message);
-        Assert.Equal(
-            "price must be a multiple of 0,05.",
-            error.MessageInfo!.Render(in error, CultureInfo.GetCultureInfo("de-DE"))
-        );
+        error.Message.Should().Be("price must be a multiple of 0.05.");
+        error
+            .MessageInfo!.Render(in error, CultureInfo.GetCultureInfo("de-DE"))
+            .Should()
+            .Be("price must be a multiple of 0,05.");
     }
 
     [VerifyTest]
@@ -137,7 +138,7 @@ public partial class StructuredErrorTests
             new ValidationMessageInfo("{{literal}} {field} {9} {nope}", "unused")
         );
 
-        Assert.Equal("{literal} name {9} {nope}", error.Message);
+        error.Message.Should().Be("{literal} name {9} {nope}");
     }
 
     // -- The value: captured, never rendered by a default ---------------------------------------
@@ -147,9 +148,9 @@ public partial class StructuredErrorTests
     {
         var error = Single(context => context.ReportPattern("sku", value: "SECRET-123"));
 
-        Assert.Equal("SECRET-123", error.Value);
-        Assert.DoesNotContain("SECRET-123", error.Message);
-        Assert.DoesNotContain("SECRET-123", error.ToString());
+        error.Value.Should().Be("SECRET-123");
+        error.Message.Should().NotContain("SECRET-123");
+        error.ToString().Should().NotContain("SECRET-123");
     }
 
     [VerifyTest]
@@ -162,7 +163,7 @@ public partial class StructuredErrorTests
             ValidationMessageInfo.Required
         );
 
-        Assert.Equal("name: required - name is required.", error.ToString());
+        error.ToString().Should().Be("name: required - name is required.");
     }
 
     [VerifyTest]
@@ -177,7 +178,7 @@ public partial class StructuredErrorTests
             ),
         ]);
 
-        Assert.DoesNotContain("SECRET", new ValidationException(result).Message);
+        new ValidationException(result).Message.Should().NotContain("SECRET");
     }
 
     // -- Equality --------------------------------------------------------------------------------
@@ -191,7 +192,7 @@ public partial class StructuredErrorTests
 
         // Same shared info reference; the boxed ints compare by value through
         // EqualityComparer<object>.
-        Assert.Equal(first, second);
+        second.Should().Be(first);
     }
 
     [VerifyTest]
@@ -210,8 +211,8 @@ public partial class StructuredErrorTests
             new ValidationMessageInfo(ValidationMessageTemplates.RangeBetween, 0, 30)
         );
 
-        Assert.Equal(first.Message, second.Message);
-        Assert.NotEqual(first, second);
+        second.Message.Should().Be(first.Message);
+        second.Should().NotBe(first);
     }
 
     // -- The read side ---------------------------------------------------------------------------
@@ -237,8 +238,8 @@ public partial class StructuredErrorTests
             ValidationMessageInfo.Pattern
         );
 
-        Assert.Equal("name est obligatoire.", required.ToMessage(map));
-        Assert.Equal("sku is not in the required format.", pattern.ToMessage(map));
+        required.ToMessage(map).Should().Be("name est obligatoire.");
+        pattern.ToMessage(map).Should().Be("sku is not in the required format.");
     }
 
     [VerifyTest]
@@ -251,7 +252,7 @@ public partial class StructuredErrorTests
 
         var error = new ValidationError("endDate", "date_order", "endDate >= startDate.");
 
-        Assert.Equal("la date de fin doit suivre la date de début.", error.ToMessage(map));
+        error.ToMessage(map).Should().Be("la date de fin doit suivre la date de début.");
     }
 
     [VerifyTest]
@@ -264,8 +265,8 @@ public partial class StructuredErrorTests
 
         var error = Single(context => context.ReportPattern("sku", value: "SUMMER!!"));
 
-        Assert.Equal("'SUMMER!!' is not in the required format.", error.ToMessage(diagnostic));
-        Assert.Equal("sku is not in the required format.", error.Message);
+        error.ToMessage(diagnostic).Should().Be("'SUMMER!!' is not in the required format.");
+        error.Message.Should().Be("sku is not in the required format.");
     }
 
     [VerifyTest]
@@ -287,9 +288,9 @@ public partial class StructuredErrorTests
 
         var error = new ValidationError("name", ValidationCodes.StringLength, null, info);
 
-        Assert.Equal("The name field wants at most 10.", error.Message);
-        Assert.Equal("The name field wants at most 10.", error.Message);
-        Assert.Equal(2, reads);
+        error.Message.Should().Be("The name field wants at most 10.");
+        error.Message.Should().Be("The name field wants at most 10.");
+        reads.Should().Be(2);
     }
 
     // -- The new wordings ------------------------------------------------------------------------
@@ -299,8 +300,8 @@ public partial class StructuredErrorTests
     {
         var error = Single(context => context.ReportDeniedValues("role", "admin, root"));
 
-        Assert.Equal(ValidationCodes.Enum, error.Code);
-        Assert.Equal("role must not be one of: admin, root.", error.Message);
+        error.Code.Should().Be(ValidationCodes.Enum);
+        error.Message.Should().Be("role must not be one of: admin, root.");
     }
 
     [VerifyTest]
@@ -324,7 +325,7 @@ public partial class StructuredErrorTests
             )
         );
 
-        Assert.Equal(expected, error.Message);
+        error.Message.Should().Be(expected);
     }
 
     [VerifyTest]
@@ -334,7 +335,7 @@ public partial class StructuredErrorTests
     {
         var error = Single(context => context.ReportRangeAtLeast("age", 18, exclusive: exclusive));
 
-        Assert.Equal(expected, error.Message);
+        error.Message.Should().Be(expected);
     }
 
     [VerifyTest]
@@ -344,6 +345,6 @@ public partial class StructuredErrorTests
     {
         var error = Single(context => context.ReportRangeAtMost("age", 65, exclusive: exclusive));
 
-        Assert.Equal(expected, error.Message);
+        error.Message.Should().Be(expected);
     }
 }

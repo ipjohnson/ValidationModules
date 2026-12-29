@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
-using Xunit;
+using VerificationGlue.Fluent;
 
 namespace ValidationModules.AspNetCore.Tests;
 
@@ -21,7 +21,7 @@ public partial class RegistrationTests
     {
         var services = new ServiceCollection().AddValidationProblemDetails();
 
-        Assert.Contains(services, d => d.ServiceType == typeof(IProblemDetailsService));
+        services.Should().Contain(d => d.ServiceType == typeof(IProblemDetailsService));
     }
 
     [VerifyTest]
@@ -29,12 +29,12 @@ public partial class RegistrationTests
     {
         var services = new ServiceCollection().AddValidationProblemDetails();
 
-        Assert.Contains(
-            services,
-            d =>
+        services
+            .Should()
+            .Contain(d =>
                 d.ServiceType == typeof(IExceptionHandler)
                 && d.ImplementationType == typeof(ValidationExceptionHandler)
-        );
+            );
     }
 
     /// <summary>
@@ -53,7 +53,7 @@ public partial class RegistrationTests
             .Select(d => d.ImplementationType)
             .ToList();
 
-        Assert.Equal(handlers.Count, handlers.Distinct().Count());
+        handlers.Distinct().Should().HaveCount(handlers.Count);
     }
 
     [VerifyTest]
@@ -68,6 +68,6 @@ public partial class RegistrationTests
         var options =
             provider.GetRequiredService<Microsoft.Extensions.Options.IOptions<ValidationProblemOptions>>();
 
-        Assert.Equal(StatusCodes.Status422UnprocessableEntity, options.Value.StatusCode);
+        options.Value.StatusCode.Should().Be(StatusCodes.Status422UnprocessableEntity);
     }
 }
