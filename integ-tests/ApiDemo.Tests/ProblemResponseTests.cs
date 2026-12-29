@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using VerificationGlue;
 using VerificationGlue.Fluent;
+using VerificationGlue.Tests.AspNetCore;
 using static VerificationGlue.VerifySyntax;
 
 namespace ApiDemo.Tests;
@@ -18,12 +19,16 @@ namespace ApiDemo.Tests;
 /// no unit test can reach: a body that never parsed, and a fault that has nothing to do with
 /// validation. Both travel through middleware the test hosts elsewhere in this repository do not
 /// build.
+/// <para>
+/// The derived classes run every test in Development and in Production, because the environment changes
+/// behaviour that matters: <c>RouteHandlerOptions.ThrowOnBadRequest</c> defaults to
+/// <c>IsDevelopment()</c>, so an unparseable body throws in Development and is a silent 400 outside it.
+/// The app holds no state, so each class shares one.
+/// </para>
 /// </remarks>
-public partial class ProblemResponseTests
+[WebApp<ApiDemoEntry>(Scope = ContainerScope.Class)]
+public abstract partial class ProblemResponseTests
 {
-    private static CancellationToken Ct =>
-        TestContext.Current?.CancellationToken ?? CancellationToken.None;
-
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     private static CreateOrder Valid() =>
@@ -49,7 +54,7 @@ public partial class ProblemResponseTests
     [VerifyHelper]
     private static async Task<Problem> ProblemFrom(HttpResponseMessage response)
     {
-        var body = await response.Content.ReadAsStringAsync(Ct);
+        var body = await response.Content.ReadAsStringAsync();
         body.Should().NotBeNullOrWhiteSpace("the response carried no body at all.");
         return JsonSerializer.Deserialize<Problem>(body, Json)
             ?? throw new InvalidOperationException($"not a problem document: {body}");
@@ -58,22 +63,19 @@ public partial class ProblemResponseTests
     // ---- the filter path ------------------------------------------------------------------
 
     [VerifyTest]
-    public async Task ValidBody_ReachesTheHandler()
+    public async Task ValidBody_ReachesTheHandler(HttpClient client, CancellationToken ct)
     {
-        using var api = DemoApi.Development();
-        using var client = api.CreateClient();
-
-        var response = await client.PostAsJsonAsync("/orders", Valid(), Ct);
+        var response = await client.PostAsJsonAsync("/orders", Valid(), ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     [VerifyTest]
-    public async Task InvalidBody_IsAProblemDocumentCarryingPathsAndCodes()
+    public async Task InvalidBody_IsAProblemDocumentCarryingPathsAndCodes(
+        HttpClient client,
+        CancellationToken ct
+    )
     {
-        using var api = DemoApi.Development();
-        using var client = api.CreateClient();
-
         var response = await client.PostAsJsonAsync(
             "/orders",
             new CreateOrder
@@ -83,7 +85,7 @@ public partial class ProblemResponseTests
                 ShipTo = new Address(),
                 Lines = [new OrderLine()],
             },
-            Ct
+            ct
         );
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
@@ -103,15 +105,15 @@ public partial class ProblemResponseTests
     /// status rather than pointing every failure at the definition of 400.
     /// </summary>
     [VerifyTest]
-    public async Task PerEndpointStatus_OverridesOneEndpointAndItsTypeMember()
+    public async Task PerEndpointStatus_OverridesOneEndpointAndItsTypeMember(
+        HttpClient client,
+        CancellationToken ct
+    )
     {
-        using var api = DemoApi.Development();
-        using var client = api.CreateClient();
-
         var invalid = new CreateOrder { Reference = "x", Quantity = 0 };
 
-        var wide = await client.PostAsJsonAsync("/orders", invalid, Ct);
-        var strict = await client.PostAsJsonAsync("/orders/strict", invalid, Ct);
+        var wide = await client.PostAsJsonAsync("/orders", invalid, ct);
+        var strict = await client.PostAsJsonAsync("/orders/strict", invalid, ct);
 
         wide.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         strict.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
@@ -132,11 +134,11 @@ public partial class ProblemResponseTests
     /// sample never showed one, so nothing pinned it.
     /// </summary>
     [VerifyTest]
-    public async Task ObjectLevelFailure_UsesTheEmptyFieldKey()
+    public async Task ObjectLevelFailure_UsesTheEmptyFieldKey(
+        HttpClient client,
+        CancellationToken ct
+    )
     {
-        using var api = DemoApi.Development();
-        using var client = api.CreateClient();
-
         var response = await client.PostAsJsonAsync(
             "/orders",
             Valid() with
@@ -144,7 +146,7 @@ public partial class ProblemResponseTests
                 Quantity = 200,
                 Lines = [],
             },
-            Ct
+            ct
         );
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
@@ -157,15 +159,15 @@ public partial class ProblemResponseTests
     // ---- the thrown path ------------------------------------------------------------------
 
     [VerifyTest]
-    public async Task ValidateAndThrow_DeeperIn_ProducesTheSameShape()
+    public async Task ValidateAndThrow_DeeperIn_ProducesTheSameShape(
+        HttpClient client,
+        CancellationToken ct
+    )
     {
-        using var api = DemoApi.Development();
-        using var client = api.CreateClient();
-
         var response = await client.PostAsJsonAsync(
             "/orders/deep",
             new CreateOrder { Reference = "x", Quantity = 0 },
-            Ct
+            ct
         );
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
@@ -182,14 +184,9 @@ public partial class ProblemResponseTests
     /// the documented recipe used to turn it into a 500 carrying a message about a 404.
     /// </summary>
     [VerifyTest]
-    [Row("Development")]
-    [Row("Production")]
-    public async Task MalformedJson_IsABadRequest(string environment)
+    public async Task MalformedJson_IsABadRequest(HttpClient client, CancellationToken ct)
     {
-        using var api = new DemoApi(environment);
-        using var client = api.CreateClient();
-
-        var response = await client.PostAsync("/orders", Malformed(), Ct);
+        var response = await client.PostAsync("/orders", Malformed(), ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (response.Content.Headers.ContentType?.MediaType).Should().Be("application/problem+json");
@@ -203,14 +200,12 @@ public partial class ProblemResponseTests
     /// handler declines it, and something downstream still has to render it.
     /// </summary>
     [VerifyTest]
-    [Row("Development")]
-    [Row("Production")]
-    public async Task NonValidationException_StaysAServerError(string environment)
+    public async Task NonValidationException_StaysAServerError(
+        HttpClient client,
+        CancellationToken ct
+    )
     {
-        using var api = new DemoApi(environment);
-        using var client = api.CreateClient();
-
-        var response = await client.GetAsync("/boom", Ct);
+        var response = await client.GetAsync("/boom", ct);
 
         response.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
 

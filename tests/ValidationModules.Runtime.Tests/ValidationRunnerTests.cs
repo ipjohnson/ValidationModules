@@ -1,5 +1,6 @@
 using ValidationModules.Runtime.Tests.Infrastructure;
 using VerificationGlue.Fluent;
+using VerificationGlue.Mocks;
 using static VerificationGlue.VerifySyntax;
 
 namespace ValidationModules.Runtime.Tests;
@@ -46,7 +47,7 @@ public partial class ValidationRunnerTests
     )
     {
         // The point of the gate: a uniqueness check must not reach the database for a null field.
-        var business = new RecordingAsyncValidator();
+        var business = Mock.Of<IAsyncValidatorFor<Pet>>();
         var runner = new ValidationRunner<Pet>([PetValidator.Instance], [business]);
 
         var result = await runner.ValidateAsync(
@@ -54,7 +55,7 @@ public partial class ValidationRunnerTests
             cancellationToken: cancellationToken
         );
 
-        business.WasCalled.Should().BeFalse();
+        BusinessCalls(business).Should().Be(0);
         Single(result.Errors).Code.Should().Be("required");
     }
 
@@ -122,21 +123,15 @@ public partial class ValidationRunnerTests
             .Be("value");
     }
 
-    private sealed class RecordingAsyncValidator : IAsyncValidatorFor<Pet>
-    {
-        public bool WasCalled { get; private set; }
-
-        public ValueTask ValidateAsync(
-            ValidationContext context,
-            Pet value,
-            CancellationToken cancellationToken
-        )
-        {
-            WasCalled = true;
-
-            return default;
-        }
-    }
+    private static int BusinessCalls(IAsyncValidatorFor<Pet> business) =>
+        business
+            .Calls()
+            .ValidateAsync(
+                Arg<ValidationContext>.Any(),
+                Arg<Pet>.Any(),
+                Arg<CancellationToken>.Any()
+            )
+            .Count;
 
     [VerifyTest]
     public void Validate_CleanValue_DoesNotBoxAnEnumerator()
@@ -228,12 +223,18 @@ public partial class ValidationRunnerTests
         CancellationToken cancellationToken
     )
     {
-        var runner = new ValidationRunner<Pet>([WarnsOnly.Instance], [RecordsThatItRan.Instance]);
+        var business = Mock.Of<IAsyncValidatorFor<Pet>>();
+        var runner = new ValidationRunner<Pet>([WarnsOnly.Instance], [business]);
+        var pet = ValidPet();
 
-        var result = await runner.ValidateAsync(ValidPet(), cancellationToken);
+        var result = await runner.ValidateAsync(pet, cancellationToken);
 
-        result.Errors.Should().Contain(error => error.Code == "async_ran");
-        (result.IsValid is false || result.Errors.Count > 0).Should().BeTrue();
+        business
+            .Calls()
+            .ValidateAsync(Arg<ValidationContext>.Any(), pet, cancellationToken)
+            .Count.Should()
+            .Be(1);
+        Single(result.Errors).Code.Should().Be("advisory");
     }
 
     /// <summary>A blocking error still short-circuits: that gate is the point.</summary>
@@ -242,11 +243,13 @@ public partial class ValidationRunnerTests
         CancellationToken cancellationToken
     )
     {
-        var runner = new ValidationRunner<Pet>([FailsOnly.Instance], [RecordsThatItRan.Instance]);
+        var business = Mock.Of<IAsyncValidatorFor<Pet>>();
+        var runner = new ValidationRunner<Pet>([FailsOnly.Instance], [business]);
 
         var result = await runner.ValidateAsync(ValidPet(), cancellationToken);
 
-        result.Errors.Where(error => error.Code == "async_ran").Should().BeEmpty();
+        BusinessCalls(business).Should().Be(0);
+        Single(result.Errors).Code.Should().Be("blocked");
     }
 
     private sealed class WarnsOnly : IValidatorFor<Pet>
@@ -263,20 +266,5 @@ public partial class ValidationRunnerTests
 
         public ValidationFlow Validate(ref ValidationContext context, Pet value) =>
             context.Report("name", "blocked", "no", ValidationSeverity.Error);
-    }
-
-    private sealed class RecordsThatItRan : IAsyncValidatorFor<Pet>
-    {
-        public static readonly RecordsThatItRan Instance = new();
-
-        public ValueTask ValidateAsync(
-            ValidationContext context,
-            Pet value,
-            CancellationToken cancellationToken
-        )
-        {
-            context.Report("policy", "async_ran", "the business rule ran");
-            return default;
-        }
     }
 }

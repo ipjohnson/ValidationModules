@@ -1,5 +1,6 @@
 using System.Globalization;
 using VerificationGlue.Fluent;
+using VerificationGlue.Mocks;
 using static VerificationGlue.VerifySyntax;
 
 namespace ValidationModules.Runtime.Tests;
@@ -106,7 +107,11 @@ public partial class ConstraintForTests
 
     private static string InFrench(in ValidationError error, string key, string template)
     {
-        var formatter = new LanguagePackFormatter([new FrenchPack(key, template)]);
+        var french = Mock.Of<IValidationLanguagePack>();
+        french.Setup().Culture.Returns("fr");
+        french.Setup().Templates.Returns([new(key, template)]);
+
+        var formatter = new LanguagePackFormatter([french]);
         var previous = CultureInfo.CurrentUICulture;
 
         try
@@ -119,14 +124,6 @@ public partial class ConstraintForTests
         {
             CultureInfo.CurrentUICulture = previous;
         }
-    }
-
-    private sealed class FrenchPack(string key, string template) : IValidationLanguagePack
-    {
-        public string Culture => "fr";
-
-        public IReadOnlyList<KeyValuePair<string, string>> Templates { get; } =
-        [new(key, template)];
     }
 
     private static ValidationError Single(IConstraintFor<int> constraint, int value)

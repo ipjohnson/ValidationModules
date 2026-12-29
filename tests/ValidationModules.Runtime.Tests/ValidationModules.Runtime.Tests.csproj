@@ -18,6 +18,7 @@
 
     <ItemGroup>
         <PackageReference Include="PublicApiGenerator" Version="11.5.4"/>
+        <PackageReference Include="VerificationGlue.Mocks" Version="1.0.1"/>
     </ItemGroup>
 
     <ItemGroup>
