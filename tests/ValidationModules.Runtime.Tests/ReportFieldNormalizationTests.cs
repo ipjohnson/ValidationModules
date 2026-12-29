@@ -1,5 +1,6 @@
 using ValidationModules.Naming;
 using VerificationGlue.Fluent;
+using VerificationGlue.Mocks;
 using static VerificationGlue.VerifySyntax;
 
 namespace ValidationModules.Runtime.Tests;
@@ -17,17 +18,19 @@ namespace ValidationModules.Runtime.Tests;
 /// </remarks>
 public partial class ReportFieldNormalizationTests
 {
-    private sealed class NamerProvider(IValidationFieldNamer namer) : IServiceProvider
+    private static IServiceProvider ProviderOf(IValidationFieldNamer namer)
     {
-        public object? GetService(Type serviceType) =>
-            serviceType == typeof(IValidationFieldNamer) ? namer : null;
+        var services = Mock.Of<IServiceProvider>();
+        services.Setup().GetService(typeof(IValidationFieldNamer)).Returns(namer);
+
+        return services;
     }
 
     private static ValidationResult Report(string field, IValidationFieldNamer? namer = null)
     {
         var collector = namer is null
             ? new ValidationErrorCollector()
-            : new ValidationErrorCollector(new NamerProvider(namer));
+            : new ValidationErrorCollector(ProviderOf(namer));
         var context = new ValidationContext(collector);
 
         context.Report(field, "code", "message");
@@ -80,9 +83,7 @@ public partial class ReportFieldNormalizationTests
     [VerifyTest]
     public void TheStructuredOverload_NormalizesTheSameWay()
     {
-        var collector = new ValidationErrorCollector(
-            new NamerProvider(CamelCaseFieldNamer.Instance)
-        );
+        var collector = new ValidationErrorCollector(ProviderOf(CamelCaseFieldNamer.Instance));
         var context = new ValidationContext(collector);
 
         context.Report(
@@ -100,9 +101,7 @@ public partial class ReportFieldNormalizationTests
     {
         // What generated validators report through. [JsonPropertyName("GivenName")] was resolved
         // at build time, and a second pass through the camelCase namer made it givenName.
-        var collector = new ValidationErrorCollector(
-            new NamerProvider(CamelCaseFieldNamer.Instance)
-        );
+        var collector = new ValidationErrorCollector(ProviderOf(CamelCaseFieldNamer.Instance));
         var context = new ValidationContext(collector).WithResolvedFieldNames();
 
         context.Report("GivenName", "code", "message");
@@ -126,9 +125,7 @@ public partial class ReportFieldNormalizationTests
     {
         // A nested property may be validated by a hand-written validator, and its nameof(...) is
         // what the namer is there for.
-        var collector = new ValidationErrorCollector(
-            new NamerProvider(CamelCaseFieldNamer.Instance)
-        );
+        var collector = new ValidationErrorCollector(ProviderOf(CamelCaseFieldNamer.Instance));
         var context = new ValidationContext(collector).WithResolvedFieldNames();
 
         context.Push("order").Report("DeviceId", "code", "message");
@@ -139,9 +136,7 @@ public partial class ReportFieldNormalizationTests
     [VerifyTest]
     public void AResolvedContextTurnedBackOff_NormalizesAgain()
     {
-        var collector = new ValidationErrorCollector(
-            new NamerProvider(CamelCaseFieldNamer.Instance)
-        );
+        var collector = new ValidationErrorCollector(ProviderOf(CamelCaseFieldNamer.Instance));
         var context = new ValidationContext(collector)
             .WithResolvedFieldNames()
             .WithResolvedFieldNames(false);
@@ -154,9 +149,7 @@ public partial class ReportFieldNormalizationTests
     [VerifyTest]
     public void ANestedReport_NormalizesTheFieldButNotThePathAbove()
     {
-        var collector = new ValidationErrorCollector(
-            new NamerProvider(CamelCaseFieldNamer.Instance)
-        );
+        var collector = new ValidationErrorCollector(ProviderOf(CamelCaseFieldNamer.Instance));
         var context = new ValidationContext(collector);
         var nested = context.Push("order");
 
