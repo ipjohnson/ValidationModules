@@ -1,6 +1,7 @@
 using SutProject.DataAnnotations;
 using ValidationModules;
-using Xunit;
+using VerificationGlue.Fluent;
+using static VerificationGlue.VerifySyntax;
 using DA = System.ComponentModel.DataAnnotations;
 
 namespace SutProject.Tests;
@@ -19,13 +20,13 @@ public partial class DataAnnotationsFrontEndTests
     [VerifyTest]
     public void Generator_ProducedAValidatorFromDataAnnotationsAlone()
     {
-        Assert.NotNull(new CustomerValidator());
+        NotNull(new CustomerValidator());
     }
 
     [VerifyTest]
     public void Validate_CleanValue_IsValid()
     {
-        Assert.True(new CustomerValidator().IsValid(ValidCustomer()));
+        new CustomerValidator().IsValid(ValidCustomer()).Should().BeTrue();
     }
 
     [VerifyTest]
@@ -36,7 +37,7 @@ public partial class DataAnnotationsFrontEndTests
             ValidCustomer(customer => customer.Name = "   ")
         );
 
-        Assert.Equal(ValidationCodes.Required, Assert.Single(result.Errors).Code);
+        Single(result.Errors).Code.Should().Be(ValidationCodes.Required);
     }
 
     [VerifyTest]
@@ -44,9 +45,9 @@ public partial class DataAnnotationsFrontEndTests
     {
         var tooShort = new CustomerValidator().Validate(ValidCustomer(c => c.Name = "a"));
 
-        var error = Assert.Single(tooShort.Errors);
-        Assert.Equal(ValidationCodes.StringLength, error.Code);
-        Assert.Equal("name must be between 2 and 20 characters.", error.Message);
+        var error = Single(tooShort.Errors);
+        error.Code.Should().Be(ValidationCodes.StringLength);
+        error.Message.Should().Be("name must be between 2 and 20 characters.");
     }
 
     [VerifyTest]
@@ -54,15 +55,21 @@ public partial class DataAnnotationsFrontEndTests
     {
         // The divergence from the native [Pattern], and the reason they are two IR states rather
         // than one. DataAnnotations requires the whole value to match, so an embedded match fails.
-        Assert.True(new CustomerValidator().IsValid(ValidCustomer(c => c.Code = "ABC")));
-        Assert.False(new CustomerValidator().IsValid(ValidCustomer(c => c.Code = "xABCx")));
+        new CustomerValidator()
+            .IsValid(ValidCustomer(c => c.Code = "ABC"))
+            .Should()
+            .BeTrue();
+        new CustomerValidator().IsValid(ValidCustomer(c => c.Code = "xABCx")).Should().BeFalse();
     }
 
     [VerifyTest]
     public void RegularExpression_AnchoringRejectsATrailingNewline()
     {
         // \z rather than $, which would otherwise admit "ABC\n".
-        Assert.False(new CustomerValidator().IsValid(ValidCustomer(c => c.Code = "ABC\n")));
+        new CustomerValidator()
+            .IsValid(ValidCustomer(c => c.Code = "ABC\n"))
+            .Should()
+            .BeFalse();
     }
 
     [VerifyTest]
@@ -72,16 +79,16 @@ public partial class DataAnnotationsFrontEndTests
         // field left blank as "", and a model moved from DataAnnotations keeps accepting it.
         var customer = ValidCustomer(c => c.Code = "");
 
-        Assert.True(
-            DA.Validator.TryValidateObject(
+        DA.Validator.TryValidateObject(
                 customer,
                 new DA.ValidationContext(customer),
                 null,
                 validateAllProperties: true
             )
-        );
-        Assert.True(new CustomerValidator().IsValid(customer));
-        Assert.Empty(new CustomerValidator().Validate(customer).Errors);
+            .Should()
+            .BeTrue();
+        new CustomerValidator().IsValid(customer).Should().BeTrue();
+        new CustomerValidator().Validate(customer).Errors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -89,7 +96,7 @@ public partial class DataAnnotationsFrontEndTests
     {
         var result = new CustomerValidator().Validate(ValidCustomer(c => c.Age = 0));
 
-        Assert.Equal("age must be between 1 and 120.", Assert.Single(result.Errors).Message);
+        Single(result.Errors).Message.Should().Be("age must be between 1 and 120.");
     }
 
     [VerifyTest]
@@ -101,9 +108,9 @@ public partial class DataAnnotationsFrontEndTests
             ValidCustomer(c => c.Tags = new List<string> { "a", "b", "c", "d" })
         );
 
-        var error = Assert.Single(result.Errors);
-        Assert.Equal(ValidationCodes.ArrayBounds, error.Code);
-        Assert.Equal("tags must be at most 3 items.", error.Message);
+        var error = Single(result.Errors);
+        error.Code.Should().Be(ValidationCodes.ArrayBounds);
+        error.Message.Should().Be("tags must be at most 3 items.");
     }
 
     [VerifyTest]
@@ -111,7 +118,7 @@ public partial class DataAnnotationsFrontEndTests
     {
         var result = new CustomerValidator().Validate(ValidCustomer(c => c.Tier = "bronze"));
 
-        Assert.Equal(ValidationCodes.Enum, Assert.Single(result.Errors).Code);
+        Single(result.Errors).Code.Should().Be(ValidationCodes.Enum);
     }
 
     [VerifyTest]
@@ -119,7 +126,7 @@ public partial class DataAnnotationsFrontEndTests
     {
         var result = new CustomerValidator().Validate(ValidCustomer(c => c.Name = null));
 
-        Assert.Equal("name", Assert.Single(result.Errors).Field);
+        Single(result.Errors).Field.Should().Be("name");
     }
 
     private static Customer ValidCustomer(Action<Customer>? mutate = null)

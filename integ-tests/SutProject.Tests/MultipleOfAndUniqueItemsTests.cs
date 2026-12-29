@@ -1,6 +1,7 @@
 using SutProject.Declared;
 using ValidationModules;
-using Xunit;
+using VerificationGlue.Fluent;
+using static VerificationGlue.VerifySyntax;
 
 namespace SutProject.Tests;
 
@@ -30,7 +31,7 @@ public partial class MultipleOfAndUniqueItemsTests
     [VerifyTest]
     public void CleanOrder_IsValid()
     {
-        Assert.True(new OrderValidator().IsValid(Valid()));
+        new OrderValidator().IsValid(Valid()).Should().BeTrue();
     }
 
     [VerifyTest]
@@ -42,7 +43,7 @@ public partial class MultipleOfAndUniqueItemsTests
     [Row(-3, false)]
     public void Integral_AcceptsExactMultiples(int quantity, bool expected)
     {
-        Assert.Equal(expected, new OrderValidator().IsValid(Valid() with { Quantity = quantity }));
+        new OrderValidator().IsValid(Valid() with { Quantity = quantity }).Should().Be(expected);
     }
 
     [VerifyTest]
@@ -58,7 +59,7 @@ public partial class MultipleOfAndUniqueItemsTests
             Price = decimal.Parse(price, System.Globalization.CultureInfo.InvariantCulture),
         };
 
-        Assert.Equal(expected, new OrderValidator().IsValid(order));
+        new OrderValidator().IsValid(order).Should().Be(expected);
     }
 
     /// <summary>
@@ -73,8 +74,8 @@ public partial class MultipleOfAndUniqueItemsTests
     [Row(0.07)]
     public void Double_AcceptsWhatTheNaiveModuloWouldReject(double ratio)
     {
-        Assert.NotEqual(0, ratio % 0.01);
-        Assert.True(new OrderValidator().IsValid(Valid() with { Ratio = ratio }));
+        (ratio % 0.01).Should().NotBe(0);
+        new OrderValidator().IsValid(Valid() with { Ratio = ratio }).Should().BeTrue();
     }
 
     [VerifyTest]
@@ -82,7 +83,7 @@ public partial class MultipleOfAndUniqueItemsTests
     [Row(1.0050001)]
     public void Double_StillRejectsWhatIsNotAMultiple(double ratio)
     {
-        Assert.False(new OrderValidator().IsValid(Valid() with { Ratio = ratio }));
+        new OrderValidator().IsValid(Valid() with { Ratio = ratio }).Should().BeFalse();
     }
 
     /// <summary>
@@ -98,8 +99,8 @@ public partial class MultipleOfAndUniqueItemsTests
     {
         IValidatorFor<Mixture> rules = new MixtureValidator();
 
-        Assert.Equal(expected, rules.IsValid(new Mixture { Ratio = ratio }));
-        Assert.Equal(expected, new OrderValidator().IsValid(Valid() with { Ratio = ratio }));
+        rules.IsValid(new Mixture { Ratio = ratio }).Should().Be(expected);
+        new OrderValidator().IsValid(Valid() with { Ratio = ratio }).Should().Be(expected);
     }
 
     [VerifyTest]
@@ -107,10 +108,10 @@ public partial class MultipleOfAndUniqueItemsTests
     {
         IValidatorFor<Mixture> rules = new MixtureValidator();
 
-        var error = Assert.Single(rules.Validate(new Mixture { Ratio = 0.125 }).Errors);
+        var error = Single(rules.Validate(new Mixture { Ratio = 0.125 }).Errors);
 
-        Assert.Equal(ValidationCodes.MultipleOf, error.Code);
-        Assert.Equal("ratio must be a multiple of 0.01.", error.Message);
+        error.Code.Should().Be(ValidationCodes.MultipleOf);
+        error.Message.Should().Be("ratio must be a multiple of 0.01.");
     }
 
     [VerifyTest]
@@ -118,8 +119,8 @@ public partial class MultipleOfAndUniqueItemsTests
     {
         IValidatorFor<Freight> rules = new FreightValidator();
 
-        Assert.True(
-            rules.IsValid(
+        rules
+            .IsValid(
                 new Freight
                 {
                     Weight = 2.5,
@@ -127,49 +128,48 @@ public partial class MultipleOfAndUniqueItemsTests
                     Price = 9.95m,
                 }
             )
-        );
-        Assert.Equal(
-            [
+            .Should()
+            .BeTrue();
+        rules
+            .Validate(
+                new Freight
+                {
+                    Weight = 2.25,
+                    Pieces = 3,
+                    Price = 9.99m,
+                }
+            )
+            .Errors.Select(e => (e.Field, e.Code))
+            .Should()
+            .Equal([
                 ("weight", ValidationCodes.MultipleOf),
                 ("pieces", ValidationCodes.MultipleOf),
                 ("price", ValidationCodes.MultipleOf),
-            ],
-            rules
-                .Validate(
-                    new Freight
-                    {
-                        Weight = 2.25,
-                        Pieces = 3,
-                        Price = 9.99m,
-                    }
-                )
-                .Errors.Select(e => (e.Field, e.Code))
-        );
-        Assert.Equal(
-            [
+            ]);
+        rules
+            .Validate(
+                new Freight
+                {
+                    Weight = 40,
+                    Pieces = 0,
+                    Price = 150m,
+                }
+            )
+            .Errors.Select(e => (e.Field, e.Code))
+            .Should()
+            .Equal([
                 ("weight", ValidationCodes.Range),
                 ("pieces", ValidationCodes.Range),
                 ("price", ValidationCodes.Range),
-            ],
-            rules
-                .Validate(
-                    new Freight
-                    {
-                        Weight = 40,
-                        Pieces = 0,
-                        Price = 150m,
-                    }
-                )
-                .Errors.Select(e => (e.Field, e.Code))
-        );
+            ]);
     }
 
     [VerifyTest]
     public void NullableMember_IsSkippedWhenAbsentAndCheckedWhenPresent()
     {
-        Assert.True(new OrderValidator().IsValid(Valid() with { Optional = null }));
-        Assert.True(new OrderValidator().IsValid(Valid() with { Optional = 50 }));
-        Assert.False(new OrderValidator().IsValid(Valid() with { Optional = 51 }));
+        new OrderValidator().IsValid(Valid() with { Optional = null }).Should().BeTrue();
+        new OrderValidator().IsValid(Valid() with { Optional = 50 }).Should().BeTrue();
+        new OrderValidator().IsValid(Valid() with { Optional = 51 }).Should().BeFalse();
     }
 
     [VerifyTest]
@@ -177,10 +177,10 @@ public partial class MultipleOfAndUniqueItemsTests
     {
         var result = new OrderValidator().Validate(Valid() with { Quantity = 3 });
 
-        var error = Assert.Single(result.Errors);
-        Assert.Equal(ValidationCodes.MultipleOf, error.Code);
-        Assert.Equal("quantity", error.Field);
-        Assert.Equal("quantity must be a multiple of 5.", error.Message);
+        var error = Single(result.Errors);
+        error.Code.Should().Be(ValidationCodes.MultipleOf);
+        error.Field.Should().Be("quantity");
+        error.Message.Should().Be("quantity must be a multiple of 5.");
     }
 
     [VerifyTest]
@@ -190,7 +190,7 @@ public partial class MultipleOfAndUniqueItemsTests
     [Row(new[] { "a" }, true)]
     public void UniqueItems_ChecksAList(string[] codes, bool expected)
     {
-        Assert.Equal(expected, new OrderValidator().IsValid(Valid() with { Codes = [.. codes] }));
+        new OrderValidator().IsValid(Valid() with { Codes = [.. codes] }).Should().Be(expected);
     }
 
     [VerifyTest]
@@ -198,7 +198,7 @@ public partial class MultipleOfAndUniqueItemsTests
     [Row(new[] { 1, 2, 1 }, false)]
     public void UniqueItems_ChecksAnArray(int[] sizes, bool expected)
     {
-        Assert.Equal(expected, new OrderValidator().IsValid(Valid() with { Sizes = sizes }));
+        new OrderValidator().IsValid(Valid() with { Sizes = sizes }).Should().Be(expected);
     }
 
     /// <summary>
@@ -211,10 +211,10 @@ public partial class MultipleOfAndUniqueItemsTests
     public void UniqueItems_AgreesAcrossTheAllocationThreshold(int count)
     {
         var distinct = Enumerable.Range(0, count).ToArray();
-        Assert.True(new OrderValidator().IsValid(Valid() with { Sizes = distinct }));
+        new OrderValidator().IsValid(Valid() with { Sizes = distinct }).Should().BeTrue();
 
         var repeated = distinct.Append(0).ToArray();
-        Assert.False(new OrderValidator().IsValid(Valid() with { Sizes = repeated }));
+        new OrderValidator().IsValid(Valid() with { Sizes = repeated }).Should().BeFalse();
     }
 
     [VerifyTest]
@@ -222,9 +222,9 @@ public partial class MultipleOfAndUniqueItemsTests
     {
         var result = new OrderValidator().Validate(Valid() with { Codes = ["a", "a"] });
 
-        var error = Assert.Single(result.Errors);
-        Assert.Equal(ValidationCodes.UniqueItems, error.Code);
-        Assert.Equal("codes", error.Field);
-        Assert.Equal("codes must not contain duplicate items.", error.Message);
+        var error = Single(result.Errors);
+        error.Code.Should().Be(ValidationCodes.UniqueItems);
+        error.Field.Should().Be("codes");
+        error.Message.Should().Be("codes must not contain duplicate items.");
     }
 }

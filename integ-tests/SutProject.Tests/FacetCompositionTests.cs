@@ -1,6 +1,6 @@
 using SutProject.Declared;
 using ValidationModules;
-using Xunit;
+using VerificationGlue.Fluent;
 
 namespace SutProject.Tests;
 
@@ -23,7 +23,7 @@ public partial class FacetCompositionTests
     [VerifyTest]
     public void AValueSatisfyingTheFacet_IsValid()
     {
-        Assert.True(Validator.Validate(Valid()).IsValid);
+        Validator.Validate(Valid()).IsValid.Should().BeTrue();
     }
 
     /// <summary>
@@ -35,10 +35,10 @@ public partial class FacetCompositionTests
     {
         var result = Validator.Validate(Valid() with { CreatedBy = null, Version = 0 });
 
-        Assert.Equal(
-            [("createdBy", ValidationCodes.Required), ("version", ValidationCodes.Range)],
-            result.Errors.Select(error => (error.Field, error.Code))
-        );
+        result
+            .Errors.Select(error => (error.Field, error.Code))
+            .Should()
+            .Equal([("createdBy", ValidationCodes.Required), ("version", ValidationCodes.Range)]);
     }
 
     /// <summary>Body order holds: the rules class's own checks first, then the facet's.</summary>
@@ -47,10 +47,10 @@ public partial class FacetCompositionTests
     {
         var result = Validator.Validate(new Shipment());
 
-        Assert.Equal(
-            ["carrier", "createdBy", "version"],
-            result.Errors.Select(error => error.Field)
-        );
+        result
+            .Errors.Select(error => error.Field)
+            .Should()
+            .Equal(["carrier", "createdBy", "version"]);
     }
 
     /// <summary>
@@ -62,8 +62,8 @@ public partial class FacetCompositionTests
     {
         var audited = new IAuditedValidator();
 
-        Assert.False(audited.IsValid(new Shipment { Version = 1 }));
-        Assert.True(audited.IsValid(Valid()));
+        audited.IsValid(new Shipment { Version = 1 }).Should().BeFalse();
+        audited.IsValid(Valid()).Should().BeTrue();
     }
 
     /// <summary>
@@ -75,10 +75,13 @@ public partial class FacetCompositionTests
     {
         var result = new ParcelValidator().Validate(new Parcel());
 
-        Assert.Equal(
-            [("recipient", ValidationCodes.Required), ("trackingNumber", ValidationCodes.Required)],
-            result.Errors.Select(error => (error.Field, error.Code))
-        );
+        result
+            .Errors.Select(error => (error.Field, error.Code))
+            .Should()
+            .Equal([
+                ("recipient", ValidationCodes.Required),
+                ("trackingNumber", ValidationCodes.Required),
+            ]);
     }
 
     /// <summary>The facet's attributes run where the <c>As</c> is, so an <c>if</c> guards them.</summary>
@@ -87,7 +90,7 @@ public partial class FacetCompositionTests
     {
         var result = new ParcelValidator().Validate(new Parcel { Recipient = "ada", Draft = true });
 
-        Assert.True(result.IsValid);
+        result.IsValid.Should().BeTrue();
     }
 
     [VerifyTest]
@@ -95,6 +98,6 @@ public partial class FacetCompositionTests
     {
         var result = new LetterValidator().Validate(new Letter());
 
-        Assert.Equal(["trackingNumber"], result.Errors.Select(error => error.Field));
+        result.Errors.Select(error => error.Field).Should().Equal(["trackingNumber"]);
     }
 }

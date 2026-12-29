@@ -1,6 +1,7 @@
 using SutProject.Declared;
 using ValidationModules;
-using Xunit;
+using VerificationGlue.Fluent;
+using static VerificationGlue.VerifySyntax;
 
 namespace SutProject.Tests;
 
@@ -26,7 +27,7 @@ public partial class ControlFlowConformanceTests
     [VerifyTest]
     public void ConditionsFalse_LeaveOnlyTheElseHalf()
     {
-        Assert.Equal(["reference", "notes"], Fields(new Claim { IsDraft = false }));
+        Fields(new Claim { IsDraft = false }).Should().Equal(["reference", "notes"]);
     }
 
     [VerifyTest]
@@ -45,24 +46,23 @@ public partial class ControlFlowConformanceTests
             )
             .Errors;
 
-        Assert.Equal(
-            ValidationCodes.StringLength,
-            Assert.Single(errors, error => error.Field == "reason").Code
-        );
+        Single(errors, error => error.Field == "reason")
+            .Code.Should()
+            .Be(ValidationCodes.StringLength);
     }
 
     [VerifyTest]
     public void ANegatedGuard_IsJustANegation()
     {
-        Assert.DoesNotContain("reference", Fields(new Claim { IsDraft = true, Notes = "n" }));
-        Assert.Contains("reference", Fields(new Claim { IsDraft = false, Notes = "n" }));
+        Fields(new Claim { IsDraft = true, Notes = "n" }).Should().NotContain("reference");
+        Fields(new Claim { IsDraft = false, Notes = "n" }).Should().Contain("reference");
     }
 
     [VerifyTest]
     public void IfAndElse_AreExclusive()
     {
-        Assert.Equal(["plate"], Fields(new Claim { IsAuto = true, IsDraft = true }));
-        Assert.Equal(["notes"], Fields(new Claim { IsAuto = false, IsDraft = true }));
+        Fields(new Claim { IsAuto = true, IsDraft = true }).Should().Equal(["plate"]);
+        Fields(new Claim { IsAuto = false, IsDraft = true }).Should().Equal(["notes"]);
     }
 
     /// <summary>
@@ -73,7 +73,7 @@ public partial class ControlFlowConformanceTests
     {
         // Not expedited, so Reason's Require is off - and so is its Length, being the same chain.
         // Nothing on reason at all.
-        Assert.DoesNotContain("reason", Fields(new Claim { IsDraft = true, Notes = "n" }));
+        Fields(new Claim { IsDraft = true, Notes = "n" }).Should().NotContain("reason");
     }
 
     /// <summary>
@@ -94,10 +94,7 @@ public partial class ControlFlowConformanceTests
             )
             .Errors;
 
-        Assert.Equal(
-            ValidationCodes.Required,
-            Assert.Single(errors, error => error.Field == "reason").Code
-        );
+        Single(errors, error => error.Field == "reason").Code.Should().Be(ValidationCodes.Required);
     }
 
     /// <summary>
@@ -107,10 +104,9 @@ public partial class ControlFlowConformanceTests
     [VerifyTest]
     public void Ordering_IsUnchangedByGuarding()
     {
-        Assert.Equal(
-            ["reason", "reference", "plate"],
-            Fields(new Claim { IsExpedited = true, IsAuto = true })
-        );
+        Fields(new Claim { IsExpedited = true, IsAuto = true })
+            .Should()
+            .Equal(["reason", "reference", "plate"]);
     }
 
     // -- evaluated where written -----------------------------------------------------------------
@@ -130,7 +126,7 @@ public partial class ControlFlowConformanceTests
 
         MeteredValidator.Validate(new Metered { Gate = true });
 
-        Assert.Equal(1, Metered.Evaluations);
+        Metered.Evaluations.Should().Be(1);
     }
 
     [VerifyTest]
@@ -141,7 +137,7 @@ public partial class ControlFlowConformanceTests
 
         MeteredValidator.Validate(new Metered { Gate = false });
 
-        Assert.Equal(1, Metered.Evaluations);
+        Metered.Evaluations.Should().Be(1);
     }
 
     // -- allocation ------------------------------------------------------------------------------
@@ -188,6 +184,6 @@ public partial class ControlFlowConformanceTests
             best = Math.Min(best, GC.GetAllocatedBytesForCurrentThread() - before);
         }
 
-        Assert.Equal(0, best);
+        best.Should().Be(0);
     }
 }

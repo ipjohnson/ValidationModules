@@ -1,5 +1,6 @@
 using ValidationModules;
-using Xunit;
+using VerificationGlue.Fluent;
+using static VerificationGlue.VerifySyntax;
 
 namespace SutProject.Tests;
 
@@ -37,9 +38,9 @@ public partial class FailFastTests
     {
         var result = Run(new Pet(), ValidationStopMode.CollectAll);
 
-        Assert.True(result.Errors.Count > 1, "the default mode reports the whole set");
-        Assert.Contains(result.Errors, error => error.Field == "name");
-        Assert.Contains(result.Errors, error => error.Field == "toys");
+        result.Errors.Count.Should().BeGreaterThan(1, "the default mode reports the whole set");
+        result.Errors.Should().Contain(error => error.Field == "name");
+        result.Errors.Should().Contain(error => error.Field == "toys");
     }
 
     [VerifyTest]
@@ -47,7 +48,7 @@ public partial class FailFastTests
     {
         var result = Run(new Pet(), ValidationStopMode.StopOnFirstError);
 
-        Assert.Equal("name", Assert.Single(result.Errors).Field);
+        Single(result.Errors).Field.Should().Be("name");
     }
 
     [VerifyTest]
@@ -55,7 +56,7 @@ public partial class FailFastTests
     {
         var result = Validator.ValidateFirst(new Pet());
 
-        Assert.Equal("name", Assert.Single(result.Errors).Field);
+        Single(result.Errors).Field.Should().Be("name");
     }
 
     /// <summary>
@@ -75,7 +76,7 @@ public partial class FailFastTests
 
         var result = Run(pet, ValidationStopMode.StopOnFirstError);
 
-        Assert.Equal("home.postal_code", Assert.Single(result.Errors).Field);
+        Single(result.Errors).Field.Should().Be("home.postal_code");
     }
 
     /// <summary>The same graph under the default mode finds the toy as well.</summary>
@@ -92,8 +93,8 @@ public partial class FailFastTests
 
         var result = Run(pet, ValidationStopMode.CollectAll);
 
-        Assert.Contains(result.Errors, error => error.Field == "home.postal_code");
-        Assert.Contains(result.Errors, error => error.Field == "toys[0].name");
+        result.Errors.Should().Contain(error => error.Field == "home.postal_code");
+        result.Errors.Should().Contain(error => error.Field == "toys[0].name");
     }
 
     /// <summary>
@@ -111,7 +112,7 @@ public partial class FailFastTests
 
         var result = Run(pet, ValidationStopMode.StopOnFirstError);
 
-        Assert.Equal("toys[0].name", Assert.Single(result.Errors).Field);
+        Single(result.Errors).Field.Should().Be("toys[0].name");
     }
 
     [VerifyTest]
@@ -124,7 +125,7 @@ public partial class FailFastTests
             Toys = [new Toy { Name = "ball" }],
         };
 
-        Assert.True(Run(pet, ValidationStopMode.StopOnFirstError).IsValid);
-        Assert.True(Run(pet, ValidationStopMode.CollectAll).IsValid);
+        Run(pet, ValidationStopMode.StopOnFirstError).IsValid.Should().BeTrue();
+        Run(pet, ValidationStopMode.CollectAll).IsValid.Should().BeTrue();
     }
 }

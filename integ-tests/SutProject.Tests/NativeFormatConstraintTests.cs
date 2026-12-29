@@ -1,5 +1,6 @@
 using ValidationModules;
-using Xunit;
+using VerificationGlue.Fluent;
+using static VerificationGlue.VerifySyntax;
 
 namespace SutProject.Tests;
 
@@ -34,7 +35,7 @@ public partial class NativeFormatConstraintTests
             }
         );
 
-        Assert.True(result.IsValid);
+        result.IsValid.Should().BeTrue();
     }
 
     /// <summary>Every property is nullable and unconstrained by [Required]: null passes, as the
@@ -42,7 +43,7 @@ public partial class NativeFormatConstraintTests
     [VerifyTest]
     public void AllNull_IsValid()
     {
-        Assert.True(Validate(new Registration()).IsValid);
+        Validate(new Registration()).IsValid.Should().BeTrue();
     }
 
     [VerifyTest]
@@ -52,9 +53,9 @@ public partial class NativeFormatConstraintTests
     {
         var result = Validate(new Registration { Email = value });
 
-        var error = Assert.Single(result.Errors);
-        Assert.Equal("email", error.Field);
-        Assert.Equal(code, error.Code);
+        var error = Single(result.Errors);
+        error.Field.Should().Be("email");
+        error.Code.Should().Be(code);
     }
 
     [VerifyTest]
@@ -73,23 +74,17 @@ public partial class NativeFormatConstraintTests
             }
         );
 
-        Assert.False(result.IsValid);
-        Assert.Equal("phone", Assert.Single(result.Errors, e => e.Field == "contact").Code);
-        Assert.Equal("url", Assert.Single(result.Errors, e => e.Field == "homepage").Code);
-        Assert.Equal("url", Assert.Single(result.Errors, e => e.Field == "docs").Code);
-        Assert.Equal(
-            "credit_card",
-            Assert.Single(result.Errors, e => e.Field == "cardNumber").Code
-        );
-        Assert.Equal("base64", Assert.Single(result.Errors, e => e.Field == "signature").Code);
-        Assert.Equal(
-            "file_extension",
-            Assert.Single(result.Errors, e => e.Field == "attachment").Code
-        );
+        result.IsValid.Should().BeFalse();
+        Single(result.Errors, e => e.Field == "contact").Code.Should().Be("phone");
+        Single(result.Errors, e => e.Field == "homepage").Code.Should().Be("url");
+        Single(result.Errors, e => e.Field == "docs").Code.Should().Be("url");
+        Single(result.Errors, e => e.Field == "cardNumber").Code.Should().Be("credit_card");
+        Single(result.Errors, e => e.Field == "signature").Code.Should().Be("base64");
+        Single(result.Errors, e => e.Field == "attachment").Code.Should().Be("file_extension");
 
         // [DeniedValues] shares [AllowedValues]' code, negation and all.
-        var denied = Assert.Single(result.Errors, e => e.Field == "username");
-        Assert.Equal("enum", denied.Code);
-        Assert.Contains("admin", denied.Message);
+        var denied = Single(result.Errors, e => e.Field == "username");
+        denied.Code.Should().Be("enum");
+        denied.Message.Should().Contain("admin");
     }
 }

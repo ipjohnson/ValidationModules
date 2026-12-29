@@ -1,7 +1,8 @@
 using System.Collections.Immutable;
 using Microsoft.Extensions.DependencyInjection;
 using ValidationModules;
-using Xunit;
+using VerificationGlue.Fluent;
+using static VerificationGlue.VerifySyntax;
 
 namespace SutProject.Tests;
 
@@ -20,15 +21,15 @@ public partial class GeneratedValidatorTests
     [VerifyTest]
     public void Generator_ProducedAValidatorPerAnnotatedType()
     {
-        Assert.NotNull(new PetValidator());
-        Assert.NotNull(new AddressValidator());
-        Assert.NotNull(new ToyValidator());
+        NotNull(new PetValidator());
+        NotNull(new AddressValidator());
+        NotNull(new ToyValidator());
     }
 
     [VerifyTest]
     public void Validate_CleanValue_IsValid()
     {
-        Assert.True(new PetValidator().IsValid(ValidPet()));
+        new PetValidator().IsValid(ValidPet()).Should().BeTrue();
     }
 
     /// <summary>
@@ -40,10 +41,13 @@ public partial class GeneratedValidatorTests
     {
         var validator = new PostValidator();
 
-        Assert.True(validator.Validate(new Post { Tags = ["a", "b"] }).IsValid);
-        Assert.True(validator.Validate(new Post { Tags = null }).IsValid);
-        Assert.False(validator.Validate(new Post { Tags = [] }).IsValid);
-        Assert.False(validator.Validate(new Post { Tags = new[] { "a", "b", "c", "d" } }).IsValid);
+        validator.Validate(new Post { Tags = ["a", "b"] }).IsValid.Should().BeTrue();
+        validator.Validate(new Post { Tags = null }).IsValid.Should().BeTrue();
+        validator.Validate(new Post { Tags = [] }).IsValid.Should().BeFalse();
+        validator
+            .Validate(new Post { Tags = new[] { "a", "b", "c", "d" } })
+            .IsValid.Should()
+            .BeFalse();
 
         var walks = 0;
         var lazy = Enumerable
@@ -54,11 +58,11 @@ public partial class GeneratedValidatorTests
                 return i.ToString();
             });
 
-        var error = Assert.Single(validator.Validate(new Post { Tags = lazy }).Errors);
+        var error = Single(validator.Validate(new Post { Tags = lazy }).Errors);
 
-        Assert.Equal(ValidationCodes.ArrayBounds, error.Code);
-        Assert.Equal(5, walks);
-        Assert.False(validator.IsValid(new Post { Tags = [] }));
+        error.Code.Should().Be(ValidationCodes.ArrayBounds);
+        walks.Should().Be(5);
+        validator.IsValid(new Post { Tags = [] }).Should().BeFalse();
     }
 
     [VerifyTest]
@@ -66,14 +70,17 @@ public partial class GeneratedValidatorTests
     {
         var validator = new PostValidator();
 
-        Assert.True(validator.Validate(new Post { Tags = ["a"], Labels = ["x", "y"] }).IsValid);
+        validator
+            .Validate(new Post { Tags = ["a"], Labels = ["x", "y"] })
+            .IsValid.Should()
+            .BeTrue();
 
-        var error = Assert.Single(
+        var error = Single(
             validator.Validate(new Post { Tags = ["a"], Labels = ["w", "x", "y", "z"] }).Errors
         );
 
-        Assert.Equal("labels", error.Field);
-        Assert.Equal(ValidationCodes.ArrayBounds, error.Code);
+        error.Field.Should().Be("labels");
+        error.Code.Should().Be(ValidationCodes.ArrayBounds);
     }
 
     /// <summary>
@@ -94,8 +101,8 @@ public partial class GeneratedValidatorTests
             Replies = default,
         };
 
-        Assert.True(validator.Validate(post).IsValid);
-        Assert.True(validator.IsValid(post));
+        validator.Validate(post).IsValid.Should().BeTrue();
+        validator.IsValid(post).Should().BeTrue();
     }
 
     [VerifyTest]
@@ -112,18 +119,17 @@ public partial class GeneratedValidatorTests
             }
         );
 
-        Assert.Equal(
-            [
+        result
+            .Errors.Select(e => (e.Field, e.Code))
+            .OrderBy(e => e.Field, StringComparer.Ordinal)
+            .Should()
+            .Equal([
                 ("comments[0].text", ValidationCodes.Pattern),
                 ("keywords", ValidationCodes.UniqueItems),
                 ("keywords[0]", ValidationCodes.StringLength),
                 ("labels", ValidationCodes.UniqueItems),
                 ("replies[0].text", ValidationCodes.Pattern),
-            ],
-            result
-                .Errors.Select(e => (e.Field, e.Code))
-                .OrderBy(e => e.Field, StringComparer.Ordinal)
-        );
+            ]);
     }
 
     /// <summary>
@@ -143,17 +149,18 @@ public partial class GeneratedValidatorTests
         };
         var errors = validator.Validate(missing).Errors;
 
-        Assert.Equal(
-            [
+        errors
+            .Select(e => (e.Field, e.Code))
+            .OrderBy(e => e.Field, StringComparer.Ordinal)
+            .Should()
+            .Equal([
                 ("genres", ValidationCodes.Required),
                 ("moods", ValidationCodes.Required),
                 ("tracks", ValidationCodes.Required),
-            ],
-            errors.Select(e => (e.Field, e.Code)).OrderBy(e => e.Field, StringComparer.Ordinal)
-        );
-        Assert.All(errors, error => Assert.Null(error.Value));
-        Assert.False(validator.IsValid(missing));
-        Assert.False(validator.IsValid(new Playlist { Moods = null }));
+            ]);
+        errors.Should().OnlyContain(error => error.Value == null);
+        validator.IsValid(missing).Should().BeFalse();
+        validator.IsValid(new Playlist { Moods = null }).Should().BeFalse();
 
         var empty = new Playlist();
         var populated = new Playlist
@@ -163,10 +170,10 @@ public partial class GeneratedValidatorTests
             Moods = ImmutableArray.Create("c"),
         };
 
-        Assert.True(validator.Validate(empty).IsValid);
-        Assert.True(validator.IsValid(empty));
-        Assert.True(validator.Validate(populated).IsValid);
-        Assert.True(validator.IsValid(populated));
+        validator.Validate(empty).IsValid.Should().BeTrue();
+        validator.IsValid(empty).Should().BeTrue();
+        validator.Validate(populated).IsValid.Should().BeTrue();
+        validator.IsValid(populated).Should().BeTrue();
     }
 
     /// <summary>
@@ -185,10 +192,10 @@ public partial class GeneratedValidatorTests
             Covers = default(ImmutableArray<Song>),
         };
 
-        Assert.True(validator.Validate(new Setlist()).IsValid);
-        Assert.True(validator.IsValid(new Setlist()));
-        Assert.True(validator.Validate(defaults).IsValid);
-        Assert.True(validator.IsValid(defaults));
+        validator.Validate(new Setlist()).IsValid.Should().BeTrue();
+        validator.IsValid(new Setlist()).Should().BeTrue();
+        validator.Validate(defaults).IsValid.Should().BeTrue();
+        validator.IsValid(defaults).Should().BeTrue();
 
         var invalid = new Setlist
         {
@@ -198,8 +205,13 @@ public partial class GeneratedValidatorTests
             Covers = ImmutableArray.Create(new Song { Title = "t" }, new Song()),
         };
 
-        Assert.Equal(
-            [
+        validator
+            .Validate(invalid)
+            .Errors.Select(e => (e.Field, e.Code))
+            .OrderBy(e => e.Field, StringComparer.Ordinal)
+            .ThenBy(e => e.Code, StringComparer.Ordinal)
+            .Should()
+            .Equal([
                 ("covers[1].title", ValidationCodes.Required),
                 ("encores", ValidationCodes.ArrayBounds),
                 ("encores[0]", ValidationCodes.StringLength),
@@ -207,14 +219,8 @@ public partial class GeneratedValidatorTests
                 ("openers[0].title", ValidationCodes.Required),
                 ("songs", ValidationCodes.ArrayBounds),
                 ("songs", ValidationCodes.UniqueItems),
-            ],
-            validator
-                .Validate(invalid)
-                .Errors.Select(e => (e.Field, e.Code))
-                .OrderBy(e => e.Field, StringComparer.Ordinal)
-                .ThenBy(e => e.Code, StringComparer.Ordinal)
-        );
-        Assert.False(validator.IsValid(invalid));
+            ]);
+        validator.IsValid(invalid).Should().BeFalse();
     }
 
     /// <summary>
@@ -235,32 +241,30 @@ public partial class GeneratedValidatorTests
             }
         );
 
-        Assert.Equal(
-            [
+        missing
+            .Errors.Select(e => (e.Field, e.Code))
+            .OrderBy(e => e.Field, StringComparer.Ordinal)
+            .Should()
+            .Equal([
                 ("artists", ValidationCodes.Required),
                 ("credits", ValidationCodes.Required),
                 ("reviews", ValidationCodes.Required),
-            ],
-            missing
-                .Errors.Select(e => (e.Field, e.Code))
-                .OrderBy(e => e.Field, StringComparer.Ordinal)
-        );
+            ]);
 
-        var empty = Assert.Single(validator.Validate(new Album()).Errors);
+        var empty = Single(validator.Validate(new Album()).Errors);
 
-        Assert.Equal(("credits", ValidationCodes.ArrayBounds), (empty.Field, empty.Code));
-        Assert.True(
-            validator
-                .Validate(
-                    new Album
-                    {
-                        Artists = ["a"],
-                        Credits = ["b"],
-                        Reviews = [new Song { Title = "a" }],
-                    }
-                )
-                .IsValid
-        );
+        (empty.Field, empty.Code).Should().Be(("credits", ValidationCodes.ArrayBounds));
+        validator
+            .Validate(
+                new Album
+                {
+                    Artists = ["a"],
+                    Credits = ["b"],
+                    Reviews = [new Song { Title = "a" }],
+                }
+            )
+            .IsValid.Should()
+            .BeTrue();
     }
 
     /// <summary>
@@ -272,14 +276,12 @@ public partial class GeneratedValidatorTests
     {
         IValidatorFor<Pet> validator = new PetValidator();
 
-        Assert.Equal(
-            "value",
-            Assert.Throws<ArgumentNullException>(() => validator.IsValid(null!)).ParamName
-        );
-        Assert.Equal(
-            "value",
-            Assert.Throws<ArgumentNullException>(() => validator.Validate(null!)).ParamName
-        );
+        ThrowsExactly<ArgumentNullException>(() => validator.IsValid(null!))
+            .ParamName.Should()
+            .Be("value");
+        ThrowsExactly<ArgumentNullException>(() => validator.Validate(null!))
+            .ParamName.Should()
+            .Be("value");
     }
 
     [VerifyTest]
@@ -306,9 +308,7 @@ public partial class GeneratedValidatorTests
         // Taking the minimum does not weaken the assertion. A validator that genuinely allocated
         // per call would allocate in *every* window; only a one-off can be escaped by looking at
         // more than one. Steady state is what the promise is about, and this is how you observe it.
-        Assert.Equal(
-            0,
-            BestOf(
+        BestOf(
                 windows: 5,
                 () =>
                 {
@@ -319,7 +319,8 @@ public partial class GeneratedValidatorTests
                     }
                 }
             )
-        );
+            .Should()
+            .Be(0);
     }
 
     /// <summary>
@@ -357,9 +358,9 @@ public partial class GeneratedValidatorTests
     {
         var result = new PetValidator().Validate(ValidPet() with { Name = null });
 
-        var error = Assert.Single(result.Errors, e => e.Field == "name");
-        Assert.Equal(ValidationCodes.Required, error.Code);
-        Assert.Equal("name is required.", error.Message);
+        var error = Single(result.Errors, e => e.Field == "name");
+        error.Code.Should().Be(ValidationCodes.Required);
+        error.Message.Should().Be("name is required.");
     }
 
     [VerifyTest]
@@ -368,7 +369,7 @@ public partial class GeneratedValidatorTests
         // Name carries both [Required] and [StringLength]. One error, not two.
         var result = new PetValidator().Validate(ValidPet() with { Name = null });
 
-        Assert.Single(result.Errors);
+        Single(result.Errors);
     }
 
     [VerifyTest]
@@ -382,10 +383,10 @@ public partial class GeneratedValidatorTests
 
         var result = new PetValidator().Validate(pet);
 
-        Assert.Equal(
-            new[] { "name", "home.postal_code", "toys[0].name" },
-            result.Errors.Select(error => error.Field)
-        );
+        result
+            .Errors.Select(error => error.Field)
+            .Should()
+            .Equal(["name", "home.postal_code", "toys[0].name"]);
     }
 
     [VerifyTest]
@@ -394,7 +395,7 @@ public partial class GeneratedValidatorTests
         var result = new PetValidator().Validate(ValidPet() with { Home = new Address() });
 
         // The field name comes from [JsonPropertyName], which outranks the camel-case default.
-        Assert.Equal("home.postal_code", Assert.Single(result.Errors).Field);
+        Single(result.Errors).Field.Should().Be("home.postal_code");
     }
 
     [VerifyTest]
@@ -411,7 +412,7 @@ public partial class GeneratedValidatorTests
 
         var result = new PetValidator().Validate(pet);
 
-        Assert.Equal("toys[1].name", Assert.Single(result.Errors).Field);
+        Single(result.Errors).Field.Should().Be("toys[1].name");
     }
 
     [VerifyTest]
@@ -419,17 +420,20 @@ public partial class GeneratedValidatorTests
     {
         var result = new PetValidator().Validate(ValidPet() with { Toys = new List<Toy>() });
 
-        var error = Assert.Single(result.Errors);
-        Assert.Equal(ValidationCodes.ArrayBounds, error.Code);
-        Assert.Equal("toys must be between 1 and 3 items.", error.Message);
+        var error = Single(result.Errors);
+        error.Code.Should().Be(ValidationCodes.ArrayBounds);
+        error.Message.Should().Be("toys must be between 1 and 3 items.");
     }
 
     [VerifyTest]
     public void Validate_Pattern_IsUnanchoredForTheNativeAttribute()
     {
         // [Pattern("^[A-Z]{3}$")] - the anchors are the author's, not ours.
-        Assert.True(new PetValidator().IsValid(ValidPet() with { Sku = "ABC" }));
-        Assert.False(new PetValidator().IsValid(ValidPet() with { Sku = "abc" }));
+        new PetValidator()
+            .IsValid(ValidPet() with { Sku = "ABC" })
+            .Should()
+            .BeTrue();
+        new PetValidator().IsValid(ValidPet() with { Sku = "abc" }).Should().BeFalse();
     }
 
     [VerifyTest]
@@ -439,10 +443,10 @@ public partial class GeneratedValidatorTests
         // it has to come back as a validation failure rather than as an exception.
         var hostile = new Comment { Text = new string('a', 40) + "!" };
 
-        var error = Assert.Single(new CommentValidator().Validate(hostile).Errors);
-        Assert.Equal("text", error.Field);
-        Assert.Equal(ValidationCodes.Pattern, error.Code);
-        Assert.False(new CommentValidator().IsValid(hostile));
+        var error = Single(new CommentValidator().Validate(hostile).Errors);
+        error.Field.Should().Be("text");
+        error.Code.Should().Be(ValidationCodes.Pattern);
+        new CommentValidator().IsValid(hostile).Should().BeFalse();
     }
 
     [VerifyTest]
@@ -450,7 +454,7 @@ public partial class GeneratedValidatorTests
     {
         var result = new PetValidator().Validate(ValidPet() with { Age = 99 });
 
-        Assert.Equal("age must be between 0 and 30.", Assert.Single(result.Errors).Message);
+        Single(result.Errors).Message.Should().Be("age must be between 0 and 30.");
     }
 
     [VerifyTest]
@@ -458,9 +462,9 @@ public partial class GeneratedValidatorTests
     {
         var result = new PetValidator().Validate(ValidPet() with { Status = "unknown" });
 
-        var error = Assert.Single(result.Errors);
-        Assert.Equal(ValidationCodes.Enum, error.Code);
-        Assert.Equal("status must be one of: available, pending, sold.", error.Message);
+        var error = Single(result.Errors);
+        error.Code.Should().Be(ValidationCodes.Enum);
+        error.Message.Should().Be("status must be one of: available, pending, sold.");
     }
 
     [VerifyTest]
@@ -468,23 +472,23 @@ public partial class GeneratedValidatorTests
     {
         var result = new OwnerValidator().Validate(new Owner());
 
-        Assert.Equal("an owner must be named", Assert.Single(result.Errors).Message);
+        Single(result.Errors).Message.Should().Be("an owner must be named");
     }
 
     [VerifyTest]
     public void Validate_NullableValueType_IsReadThroughItsValue()
     {
-        Assert.True(new ReadingValidator().IsValid(new Reading { Ratio = 0.5 }));
+        new ReadingValidator().IsValid(new Reading { Ratio = 0.5 }).Should().BeTrue();
 
         var missing = new ReadingValidator().Validate(new Reading());
-        Assert.Equal(ValidationCodes.Required, Assert.Single(missing.Errors).Code);
+        Single(missing.Errors).Code.Should().Be(ValidationCodes.Required);
     }
 
     [VerifyTest]
     public void Validate_ExclusiveUpperBound_RejectsTheBoundItself()
     {
-        Assert.False(new ReadingValidator().IsValid(new Reading { Ratio = 1.0 }));
-        Assert.True(new ReadingValidator().IsValid(new Reading { Ratio = 0.999 }));
+        new ReadingValidator().IsValid(new Reading { Ratio = 1.0 }).Should().BeFalse();
+        new ReadingValidator().IsValid(new Reading { Ratio = 0.999 }).Should().BeTrue();
     }
 
     [VerifyTest]
@@ -500,16 +504,16 @@ public partial class GeneratedValidatorTests
 
         var pet = provider.GetRequiredService<IValidatorFor<Pet>>();
 
-        Assert.IsType<PetValidator>(pet);
-        Assert.IsType<AddressValidator>(provider.GetRequiredService<IValidatorFor<Address>>());
+        IsExactly<PetValidator>(pet);
+        IsExactly<AddressValidator>(provider.GetRequiredService<IValidatorFor<Address>>());
 
         using var first = provider.CreateScope();
         using var second = provider.CreateScope();
 
-        Assert.Same(
-            first.ServiceProvider.GetRequiredService<IValidatorFor<Pet>>(),
-            second.ServiceProvider.GetRequiredService<IValidatorFor<Pet>>()
-        );
+        second
+            .ServiceProvider.GetRequiredService<IValidatorFor<Pet>>()
+            .Should()
+            .BeSameAs(first.ServiceProvider.GetRequiredService<IValidatorFor<Pet>>());
     }
 
     private static Pet ValidPet() =>

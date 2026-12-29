@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using ValidationModules;
-using Xunit;
+using VerificationGlue.Fluent;
+using static VerificationGlue.VerifySyntax;
 
 namespace SutProject.Tests;
 
@@ -27,7 +28,7 @@ public partial class EnumAndAccessibilityTests
             new Account { Plan = plan, Unnamed = Tier.Pro }
         );
 
-        Assert.Equal(expected, result.IsValid);
+        result.IsValid.Should().Be(expected);
     }
 
     [VerifyTest]
@@ -39,10 +40,10 @@ public partial class EnumAndAccessibilityTests
             new Account { Plan = Tier.Free, Unnamed = Tier.Pro }
         );
 
-        var error = Assert.Single(result.Errors);
+        var error = Single(result.Errors);
 
-        Assert.Equal(ValidationCodes.Enum, error.Code);
-        Assert.Equal("plan must be one of: Pro, Enterprise.", error.Message);
+        error.Code.Should().Be(ValidationCodes.Enum);
+        error.Message.Should().Be("plan must be one of: Pro, Enterprise.");
     }
 
     [VerifyTest]
@@ -50,19 +51,18 @@ public partial class EnumAndAccessibilityTests
     {
         // (Tier)7 is legal C# and a legal attribute argument. It has no name to emit, so the
         // comparison casts and the message shows the number a caller would have sent.
-        Assert.True(
-            new AccountValidator()
-                .Validate(new Account { Plan = Tier.Pro, Unnamed = (Tier)7 })
-                .IsValid
-        );
+        new AccountValidator()
+            .Validate(new Account { Plan = Tier.Pro, Unnamed = (Tier)7 })
+            .IsValid.Should()
+            .BeTrue();
 
-        var error = Assert.Single(
+        var error = Single(
             new AccountValidator()
                 .Validate(new Account { Plan = Tier.Pro, Unnamed = Tier.Free })
                 .Errors
         );
 
-        Assert.Equal("unnamed must be one of: Pro, 7.", error.Message);
+        error.Message.Should().Be("unnamed must be one of: Pro, 7.");
     }
 
     [VerifyTest]
@@ -74,7 +74,7 @@ public partial class EnumAndAccessibilityTests
             new InternalReading { Label = null, Level = 99 }
         );
 
-        Assert.Equal(["label", "level"], result.Errors.Select(error => error.Field));
+        result.Errors.Select(error => error.Field).Should().Equal(["label", "level"]);
     }
 
     [VerifyTest]
@@ -84,7 +84,7 @@ public partial class EnumAndAccessibilityTests
         // despite the declaration saying public.
         var result = new Enclosing_NestedValidator().Validate(new Enclosing.Nested { Name = null });
 
-        Assert.Equal("name", Assert.Single(result.Errors).Field);
+        Single(result.Errors).Field.Should().Be("name");
     }
 
     [VerifyTest]
@@ -99,6 +99,6 @@ public partial class EnumAndAccessibilityTests
 
         using var provider = services.BuildServiceProvider();
 
-        Assert.NotNull(provider.GetService<IValidatorFor<InternalReading>>());
+        provider.GetService<IValidatorFor<InternalReading>>().Should().NotBeNull();
     }
 }

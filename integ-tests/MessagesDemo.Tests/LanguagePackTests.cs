@@ -2,7 +2,8 @@ using System.Globalization;
 using MessagesDemo;
 using Microsoft.Extensions.DependencyInjection;
 using ValidationModules;
-using Xunit;
+using VerificationGlue;
+using VerificationGlue.Fluent;
 
 namespace MessagesDemo.Tests;
 
@@ -28,6 +29,7 @@ public partial class LanguagePackTests
     private static ServiceProvider Services() =>
         new ServiceCollection().AddMessagesDemoValidators().BuildServiceProvider();
 
+    [VerifyHelper]
     private static Dictionary<string, string> MessagesUnder(string culture)
     {
         using var services = Services();
@@ -36,7 +38,7 @@ public partial class LanguagePackTests
         var formatter = services.GetRequiredService<ValidationMessageFormatter>();
         var result = validator.Validate(Invalid);
 
-        Assert.False(result.IsValid);
+        result.IsValid.Should().BeFalse();
 
         var previous = CultureInfo.CurrentUICulture;
 
@@ -61,13 +63,13 @@ public partial class LanguagePackTests
         var messages = MessagesUnder("fr");
 
         // "required" comes from the override file, which registered later and wins per key…
-        Assert.Equal("Merci de renseigner name.", messages["name"]);
+        messages["name"].Should().Be("Merci de renseigner name.");
         // …while every other key inherits the full pack beneath it.
-        Assert.Equal("partySize doit être compris entre 1 et 8.", messages["partySize"]);
-        Assert.Equal("code n'a pas le format requis.", messages["code"]);
-        Assert.Equal("guests doit compter entre 1 et 4 éléments.", messages["guests"]);
+        messages["partySize"].Should().Be("partySize doit être compris entre 1 et 8.");
+        messages["code"].Should().Be("code n'a pas le format requis.");
+        messages["guests"].Should().Be("guests doit compter entre 1 et 4 éléments.");
         // …and the application's own code comes from its own file, Codes/codes.fr.
-        Assert.Equal("la date de fin doit suivre la date de début.", messages["end"]);
+        messages["end"].Should().Be("la date de fin doit suivre la date de début.");
     }
 
     [VerifyTest]
@@ -75,7 +77,7 @@ public partial class LanguagePackTests
     {
         var messages = MessagesUnder("fr-CA");
 
-        Assert.Equal("partySize doit être compris entre 1 et 8.", messages["partySize"]);
+        messages["partySize"].Should().Be("partySize doit être compris entre 1 et 8.");
     }
 
     [VerifyTest]
@@ -83,8 +85,8 @@ public partial class LanguagePackTests
     {
         var messages = MessagesUnder("it");
 
-        Assert.Equal("name is required.", messages["name"]);
-        Assert.Equal("partySize must be between 1 and 8.", messages["partySize"]);
+        messages["name"].Should().Be("name is required.");
+        messages["partySize"].Should().Be("partySize must be between 1 and 8.");
     }
 
     [VerifyTest]
@@ -99,7 +101,7 @@ public partial class LanguagePackTests
         string expected
     )
     {
-        Assert.Equal(expected, MessagesUnder(culture)[field]);
+        MessagesUnder(culture)[field].Should().Be(expected);
     }
 
     /// <summary>
@@ -114,7 +116,7 @@ public partial class LanguagePackTests
     [Row("zh-CN", "结束日期不能早于开始日期。")]
     public void TheApplicationsOwnCode_IsTranslatedByItsOwnFiles(string culture, string expected)
     {
-        Assert.Equal(expected, MessagesUnder(culture)["end"]);
+        MessagesUnder(culture)["end"].Should().Be(expected);
     }
 
     /// <summary>
@@ -138,7 +140,7 @@ public partial class LanguagePackTests
         {
             CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("fr");
 
-            Assert.Equal("status must be open or closed.", error.ToMessage(formatter));
+            error.ToMessage(formatter).Should().Be("status must be open or closed.");
         }
         finally
         {
@@ -167,10 +169,10 @@ public partial class LanguagePackTests
             ValidationMessageInfo.Required
         );
 
-        Assert.Equal(
-            "name?!",
-            error.ToMessage(provider.GetRequiredService<ValidationMessageFormatter>())
-        );
+        error
+            .ToMessage(provider.GetRequiredService<ValidationMessageFormatter>())
+            .Should()
+            .Be("name?!");
     }
 
     [VerifyTest]
@@ -180,9 +182,10 @@ public partial class LanguagePackTests
 
         var result = services.GetRequiredService<IValidatorFor<Reservation>>().Validate(Invalid);
 
-        Assert.Equal(
-            ["required", "range", "pattern", "array_bounds", "date_order"],
-            result.Errors.Select(error => error.Code).ToArray()
-        );
+        result
+            .Errors.Select(error => error.Code)
+            .ToArray()
+            .Should()
+            .Equal(["required", "range", "pattern", "array_bounds", "date_order"]);
     }
 }

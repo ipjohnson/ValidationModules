@@ -1,6 +1,7 @@
 using SutProject.ObjectLevel;
 using ValidationModules;
-using Xunit;
+using VerificationGlue.Fluent;
+using static VerificationGlue.VerifySyntax;
 using DA = System.ComponentModel.DataAnnotations;
 
 namespace SutProject.Tests;
@@ -23,20 +24,12 @@ public partial class ObjectLevelRuleTests
 
         var result = new AppointmentValidator().Validate(appointment);
 
-        Assert.True(appointment.ObjectRuleRan);
-        Assert.Collection(
-            result.Errors,
-            warning =>
-            {
-                Assert.Equal("note_missing", warning.Code);
-                Assert.Equal(ValidationSeverity.Warning, warning.Severity);
-            },
-            error =>
-            {
-                Assert.Equal(ValidationCodes.Custom, error.Code);
-                Assert.Equal("the appointment is not confirmed", error.Message);
-            }
-        );
+        appointment.ObjectRuleRan.Should().BeTrue();
+        result.Errors.Should().HaveCount(2);
+        result.Errors[0].Code.Should().Be("note_missing");
+        result.Errors[0].Severity.Should().Be(ValidationSeverity.Warning);
+        result.Errors[1].Code.Should().Be(ValidationCodes.Custom);
+        result.Errors[1].Message.Should().Be("the appointment is not confirmed");
     }
 
     [VerifyTest]
@@ -46,9 +39,9 @@ public partial class ObjectLevelRuleTests
 
         var result = new ShipmentValidator().Validate(shipment);
 
-        Assert.True(shipment.Destination.ObjectRuleRan);
-        Assert.Equal(["reference", "destination.street"], result.Errors.Select(e => e.Field));
-        Assert.Equal("the destination is not served", result.Errors[1].Message);
+        shipment.Destination.ObjectRuleRan.Should().BeTrue();
+        result.Errors.Select(e => e.Field).Should().Equal(["reference", "destination.street"]);
+        result.Errors[1].Message.Should().Be("the destination is not served");
     }
 
     [VerifyTest]
@@ -58,8 +51,8 @@ public partial class ObjectLevelRuleTests
 
         var result = new ShipmentValidator().Validate(shipment);
 
-        Assert.False(shipment.Destination.ObjectRuleRan);
-        Assert.Equal("destination.street", Assert.Single(result.Errors).Field);
+        shipment.Destination.ObjectRuleRan.Should().BeFalse();
+        Single(result.Errors).Field.Should().Be("destination.street");
     }
 
     [VerifyTest]
@@ -72,19 +65,19 @@ public partial class ObjectLevelRuleTests
             End = new DateOnly(2024, 5, 1),
         };
 
-        var error = Assert.Single(new StayValidator().Validate(stay).Errors);
+        var error = Single(new StayValidator().Validate(stay).Errors);
 
         // Reported against the object itself: the attribute's result names no member.
-        Assert.Equal(string.Empty, error.Field);
-        Assert.Equal(ValidationCodes.Custom, error.Code);
-        Assert.Equal("The stay must end after it starts.", error.Message);
+        error.Field.Should().Be(string.Empty);
+        error.Code.Should().Be(ValidationCodes.Custom);
+        error.Message.Should().Be("The stay must end after it starts.");
 
         var results = new List<DA.ValidationResult>();
 
-        Assert.False(
-            DA.Validator.TryValidateObject(stay, new DA.ValidationContext(stay), results, true)
-        );
-        Assert.Equal(error.Message, Assert.Single(results).ErrorMessage);
+        DA.Validator.TryValidateObject(stay, new DA.ValidationContext(stay), results, true)
+            .Should()
+            .BeFalse();
+        Single(results).ErrorMessage.Should().Be(error.Message);
     }
 
     [VerifyTest]
@@ -99,7 +92,7 @@ public partial class ObjectLevelRuleTests
 
         new StayValidator().Validate(stay);
 
-        Assert.False(stay.ObjectRuleRan);
+        stay.ObjectRuleRan.Should().BeFalse();
     }
 
     [VerifyTest]
@@ -107,11 +100,11 @@ public partial class ObjectLevelRuleTests
     {
         var stay = new Stay { Start = new DateOnly(2024, 5, 2), End = new DateOnly(2024, 5, 1) };
 
-        var error = Assert.Single(new StayValidator().Validate(stay).Errors);
+        var error = Single(new StayValidator().Validate(stay).Errors);
 
-        Assert.Equal("guest", error.Field);
-        Assert.Equal(ValidationCodes.Required, error.Code);
-        Assert.False(stay.ObjectRuleRan);
+        error.Field.Should().Be("guest");
+        error.Code.Should().Be(ValidationCodes.Required);
+        stay.ObjectRuleRan.Should().BeFalse();
     }
 
     [VerifyTest]
@@ -124,8 +117,8 @@ public partial class ObjectLevelRuleTests
             End = new DateOnly(2024, 5, 2),
         };
 
-        Assert.Empty(new StayValidator().Validate(stay).Errors);
-        Assert.True(stay.ObjectRuleRan);
+        new StayValidator().Validate(stay).Errors.Should().BeEmpty();
+        stay.ObjectRuleRan.Should().BeTrue();
     }
 
     [VerifyTest]
@@ -133,21 +126,21 @@ public partial class ObjectLevelRuleTests
     {
         var party = new Party();
 
-        var error = Assert.Single(new PartyValidator().Validate(party).Errors);
+        var error = Single(new PartyValidator().Validate(party).Errors);
 
-        Assert.Equal("guests", error.Field);
-        Assert.Equal(ValidationCodes.Custom, error.Code);
-        Assert.Equal("Party needs a guest.", error.Message);
+        error.Field.Should().Be("guests");
+        error.Code.Should().Be(ValidationCodes.Custom);
+        error.Message.Should().Be("Party needs a guest.");
 
         var results = new List<DA.ValidationResult>();
 
-        Assert.False(
-            DA.Validator.TryValidateObject(party, new DA.ValidationContext(party), results, true)
-        );
+        DA.Validator.TryValidateObject(party, new DA.ValidationContext(party), results, true)
+            .Should()
+            .BeFalse();
 
-        var expected = Assert.Single(results);
+        var expected = Single(results);
 
-        Assert.Equal(error.Message, expected.ErrorMessage);
-        Assert.Equal(["Guests"], expected.MemberNames);
+        expected.ErrorMessage.Should().Be(error.Message);
+        expected.MemberNames.Should().Equal(["Guests"]);
     }
 }

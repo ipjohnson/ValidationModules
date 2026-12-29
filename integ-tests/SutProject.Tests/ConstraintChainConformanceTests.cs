@@ -1,6 +1,6 @@
 using SutProject.Declared;
 using ValidationModules;
-using Xunit;
+using VerificationGlue.Fluent;
 
 namespace SutProject.Tests;
 
@@ -36,17 +36,17 @@ public partial class ConstraintChainConformanceTests
     {
         var errors = Validator.Validate(TwoFailuresPerField()).Errors;
 
-        Assert.Equal(
-            [
+        errors
+            .Select(error => (error.Field, error.Code))
+            .Should()
+            .Equal([
                 ("code", ValidationCodes.StringLength),
                 ("code", ValidationCodes.Pattern),
                 ("note", ValidationCodes.StringLength),
                 ("note", ValidationCodes.Pattern),
                 ("amount", ValidationCodes.Range),
                 ("amount", ValidationCodes.MultipleOf),
-            ],
-            errors.Select(error => (error.Field, error.Code))
-        );
+            ]);
     }
 
     /// <summary>
@@ -59,16 +59,16 @@ public partial class ConstraintChainConformanceTests
     {
         var errors = Validator.Validate(TwoFailuresPerField() with { Code = null }).Errors;
 
-        Assert.Equal(
-            [
+        errors
+            .Select(error => (error.Field, error.Code))
+            .Should()
+            .Equal([
                 ("code", ValidationCodes.Required),
                 ("note", ValidationCodes.StringLength),
                 ("note", ValidationCodes.Pattern),
                 ("amount", ValidationCodes.Range),
                 ("amount", ValidationCodes.MultipleOf),
-            ],
-            errors.Select(error => (error.Field, error.Code))
-        );
+            ]);
     }
 
     [VerifyTest]
@@ -81,7 +81,7 @@ public partial class ConstraintChainConformanceTests
             Amount = 12m,
         };
 
-        Assert.True(Validator.Validate(valid).IsValid);
+        Validator.Validate(valid).IsValid.Should().BeTrue();
     }
 
     /// <summary>
@@ -91,9 +91,9 @@ public partial class ConstraintChainConformanceTests
     [VerifyTest]
     public void IsValid_AgreesWithValidate()
     {
-        Assert.False(Validator.IsValid(TwoFailuresPerField()));
-        Assert.True(
-            Validator.IsValid(
+        Validator.IsValid(TwoFailuresPerField()).Should().BeFalse();
+        Validator
+            .IsValid(
                 new Ticket
                 {
                     Code = "12345",
@@ -101,6 +101,7 @@ public partial class ConstraintChainConformanceTests
                     Amount = 12m,
                 }
             )
-        );
+            .Should()
+            .BeTrue();
     }
 }

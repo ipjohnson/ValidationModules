@@ -2,7 +2,8 @@ using DependencyModules.Runtime;
 using Microsoft.Extensions.DependencyInjection;
 using SutProject.Hm;
 using ValidationModules;
-using Xunit;
+using VerificationGlue.Fluent;
+using static VerificationGlue.VerifySyntax;
 
 namespace SutProject.HardenedModule.Tests;
 
@@ -37,10 +38,7 @@ public partial class HardenedEntryPointTests
     {
         using var provider = BuildProvider();
 
-        Assert.IsType<ShipmentValidator>(
-            provider.GetRequiredService<IValidatorFor<Shipment>>(),
-            exactMatch: false
-        );
+        Is<ShipmentValidator>(provider.GetRequiredService<IValidatorFor<Shipment>>());
     }
 
     [VerifyTest]
@@ -51,11 +49,11 @@ public partial class HardenedEntryPointTests
 
         var result = validator.Validate(new Shipment { Tracking = "ab", Weight = 900 });
 
-        Assert.False(result.IsValid);
-        Assert.Equal(
-            [("tracking", ValidationCodes.StringLength), ("weight", ValidationCodes.Range)],
-            result.Errors.Select(error => (error.Field, error.Code))
-        );
+        result.IsValid.Should().BeFalse();
+        result
+            .Errors.Select(error => (error.Field, error.Code))
+            .Should()
+            .Equal([("tracking", ValidationCodes.StringLength), ("weight", ValidationCodes.Range)]);
     }
 
     [VerifyTest]
@@ -71,7 +69,7 @@ public partial class HardenedEntryPointTests
             .ServiceProvider.GetRequiredService<ValidationRunner<Shipment>>()
             .Validate(new Shipment { Tracking = "abc", Weight = 5 });
 
-        Assert.True(result.IsValid);
+        result.IsValid.Should().BeTrue();
     }
 
     [VerifyTest]
@@ -80,8 +78,9 @@ public partial class HardenedEntryPointTests
         // With an entry point to register into, the sibling module is not emitted: both would
         // register the same validators and the extension is deliberately not idempotent, so
         // composing the two would report every error twice.
-        Assert.Null(
-            typeof(Application).Assembly.GetType("SutProject.HardenedModule.ValidationModule")
-        );
+        typeof(Application)
+            .Assembly.GetType("SutProject.HardenedModule.ValidationModule")
+            .Should()
+            .BeNull();
     }
 }

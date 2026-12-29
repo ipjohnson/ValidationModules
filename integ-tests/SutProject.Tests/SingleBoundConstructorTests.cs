@@ -1,5 +1,6 @@
 using ValidationModules;
-using Xunit;
+using VerificationGlue.Fluent;
+using static VerificationGlue.VerifySyntax;
 
 namespace SutProject.Tests;
 
@@ -15,11 +16,11 @@ public partial class SingleBoundConstructorTests
     {
         var result = new PassphraseValidator().Validate(new Passphrase { Value = "short" });
 
-        var error = Assert.Single(result.Errors);
+        var error = Single(result.Errors);
 
-        Assert.Equal("value", error.Field);
-        Assert.Equal(ValidationCodes.StringLength, error.Code);
-        Assert.Contains("at least 12", error.Message);
+        error.Field.Should().Be("value");
+        error.Code.Should().Be(ValidationCodes.StringLength);
+        error.Message.Should().Contain("at least 12");
     }
 
     [VerifyTest]
@@ -30,7 +31,7 @@ public partial class SingleBoundConstructorTests
             new Passphrase { Value = new string('x', 10_000) }
         );
 
-        Assert.True(result.IsValid);
+        result.IsValid.Should().BeTrue();
     }
 
     [VerifyTest]
@@ -39,7 +40,7 @@ public partial class SingleBoundConstructorTests
         // [StringLength(20)] read as a minimum rejected this, where DataAnnotations accepts it.
         var result = new PassphraseValidator().Validate(new Passphrase { Label = "work" });
 
-        Assert.True(result.IsValid);
+        result.IsValid.Should().BeTrue();
     }
 
     [VerifyTest]
@@ -49,11 +50,11 @@ public partial class SingleBoundConstructorTests
             new Passphrase { Label = new string('x', 21) }
         );
 
-        var error = Assert.Single(result.Errors);
+        var error = Single(result.Errors);
 
-        Assert.Equal("label", error.Field);
-        Assert.Equal(ValidationCodes.StringLength, error.Code);
-        Assert.Contains("at most 20", error.Message);
+        error.Field.Should().Be("label");
+        error.Code.Should().Be(ValidationCodes.StringLength);
+        error.Message.Should().Contain("at most 20");
     }
 
     [VerifyTest]
@@ -63,9 +64,9 @@ public partial class SingleBoundConstructorTests
             new Passphrase { Value = "a long enough passphrase", Hints = ["one", "two", "three"] }
         );
 
-        var error = Assert.Single(result.Errors);
+        var error = Single(result.Errors);
 
-        Assert.Equal("hints", error.Field);
-        Assert.Contains("at most 2", error.Message);
+        error.Field.Should().Be("hints");
+        error.Message.Should().Contain("at most 2");
     }
 }

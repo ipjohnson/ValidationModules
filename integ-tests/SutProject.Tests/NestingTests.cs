@@ -1,6 +1,7 @@
 using SutProject.Nesting;
 using ValidationModules;
-using Xunit;
+using VerificationGlue.Fluent;
+using static VerificationGlue.VerifySyntax;
 
 namespace SutProject.Tests;
 
@@ -26,7 +27,7 @@ public partial class NestingTests
 
         var result = new CatalogValidator().Validate(catalog);
 
-        Assert.Equal("items[sku-2].sku", Assert.Single(result.Errors).Field);
+        Single(result.Errors).Field.Should().Be("items[sku-2].sku");
     }
 
     [VerifyTest]
@@ -40,7 +41,7 @@ public partial class NestingTests
 
         var result = new NodeValidator().Validate(node);
 
-        Assert.Equal("child.child.label", Assert.Single(result.Errors).Field);
+        Single(result.Errors).Field.Should().Be("child.child.label");
     }
 
     [VerifyTest]
@@ -50,7 +51,7 @@ public partial class NestingTests
 
         var result = new BasketValidator().Validate(basket);
 
-        Assert.Equal("order.lines[1].sku", Assert.Single(result.Errors).Field);
+        Single(result.Errors).Field.Should().Be("order.lines[1].sku");
     }
 
     [VerifyTest]
@@ -64,7 +65,7 @@ public partial class NestingTests
 
         var result = new BasketValidator().Validate(basket);
 
-        Assert.Equal("order...shipTo.postalCode", Assert.Single(result.Errors).Field);
+        Single(result.Errors).Field.Should().Be("order...shipTo.postalCode");
     }
 
     [VerifyTest]
@@ -76,11 +77,11 @@ public partial class NestingTests
         var head = new MutableNode { Label = "head" };
         head.Child = head;
 
-        var exception = Assert.Throws<InvalidOperationException>(() =>
+        var exception = ThrowsExactly<InvalidOperationException>(() =>
             new MutableNodeValidator().Validate(head)
         );
 
-        Assert.Contains("cycle", exception.Message);
+        exception.Message.Should().Contain("cycle");
     }
 
     [VerifyTest]
@@ -93,11 +94,11 @@ public partial class NestingTests
         var head = new MutableNode { Label = "head" };
         head.Child = head;
 
-        var exception = Assert.Throws<InvalidOperationException>(() =>
+        var exception = ThrowsExactly<InvalidOperationException>(() =>
             new MutableNodeValidator().IsValid(head)
         );
 
-        Assert.Contains("cycle", exception.Message);
+        exception.Message.Should().Contain("cycle");
     }
 
     [VerifyTest]
@@ -105,12 +106,12 @@ public partial class NestingTests
     {
         var result = new NodeValidator().Validate(new Node { Label = "a" });
 
-        Assert.True(result.IsValid);
+        result.IsValid.Should().BeTrue();
     }
 
     /// <summary>
     /// Two lines, the first always clean, so whichever argument is left null is the only failure in
-    /// the pass and <c>Assert.Single</c> is pinning the path rather than picking one of several.
+    /// the pass and <c>Single</c> is pinning the path rather than picking one of several.
     /// </summary>
     private static Basket TwoLineBasket(
         string? secondLineSku = "ok",
