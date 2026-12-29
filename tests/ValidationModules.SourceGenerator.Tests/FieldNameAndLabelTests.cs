@@ -1,5 +1,4 @@
 using Microsoft.CodeAnalysis;
-using Xunit;
 
 namespace ValidationModules.SourceGenerator.Tests;
 
@@ -10,11 +9,12 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// </summary>
 public partial class FieldNameAndLabelTests
 {
+    [VerifyHelper]
     private static GeneratorHarness.Result Run(string source)
     {
         var result = GeneratorHarness.Run(source);
 
-        Assert.Empty(result.CompilationErrors);
+        result.CompilationErrors.Should().BeEmpty();
 
         return result;
     }
@@ -41,18 +41,17 @@ public partial class FieldNameAndLabelTests
 
         var emitted = Validator(result, "Address");
 
-        Assert.Contains(
-            "ctx.Report(\"postalCode\", global::ValidationModules.ValidationCodes.Required",
-            emitted
-        );
-        Assert.Contains(
-            "new global::ValidationModules.ValidationMessageInfo(global::ValidationModules.ValidationMessageTemplates.Required) { DisplayName = \"Postal code\" }",
-            emitted
-        );
-        Assert.DoesNotContain(
-            "\"Postal code\", global::ValidationModules.ValidationCodes",
-            emitted
-        );
+        emitted
+            .Should()
+            .Contain(
+                "ctx.Report(\"postalCode\", global::ValidationModules.ValidationCodes.Required"
+            );
+        emitted
+            .Should()
+            .Contain(
+                "new global::ValidationModules.ValidationMessageInfo(global::ValidationModules.ValidationMessageTemplates.Required) { DisplayName = \"Postal code\" }"
+            );
+        emitted.Should().NotContain("\"Postal code\", global::ValidationModules.ValidationCodes");
     }
 
     [VerifyTest]
@@ -75,8 +74,8 @@ public partial class FieldNameAndLabelTests
 
         var emitted = Validator(result, "Person");
 
-        Assert.Contains("ctx.Report(\"given_name\"", emitted);
-        Assert.Contains("DisplayName = \"Given name\"", emitted);
+        emitted.Should().Contain("ctx.Report(\"given_name\"");
+        emitted.Should().Contain("DisplayName = \"Given name\"");
     }
 
     [VerifyTest]
@@ -96,10 +95,11 @@ public partial class FieldNameAndLabelTests
             """
         );
 
-        Assert.Contains(
-            "ctx.ReportAuthored(\"postalCode\", global::ValidationModules.ValidationCodes.Required, \"Postal code needs a value.\")",
-            Validator(result, "Address")
-        );
+        Validator(result, "Address")
+            .Should()
+            .Contain(
+                "ctx.ReportAuthored(\"postalCode\", global::ValidationModules.ValidationCodes.Required, \"Postal code needs a value.\")"
+            );
     }
 
     [VerifyTest]
@@ -130,8 +130,8 @@ public partial class FieldNameAndLabelTests
 
         var emitted = Validator(result, "Person");
 
-        Assert.Contains("DataAnnotationsHoles = true, DisplayName = \"LastName\"", emitted);
-        Assert.Contains("DataAnnotationsHoles = true, DisplayName = \"First name\"", emitted);
+        emitted.Should().Contain("DataAnnotationsHoles = true, DisplayName = \"LastName\"");
+        emitted.Should().Contain("DataAnnotationsHoles = true, DisplayName = \"First name\"");
     }
 
     [VerifyTest]
@@ -162,21 +162,22 @@ public partial class FieldNameAndLabelTests
 
         var region = result.Sources["Sample.ParcelRules_Rules.g.cs"];
 
-        Assert.Contains(
-            "ctx.Report(\"trackingNumber\", global::ValidationModules.ValidationCodes.Required, null, _message0)",
-            region
-        );
-        Assert.Contains(
-            "ValidationMessageTemplates.Required) { DisplayName = \"Tracking number\" }",
-            region
-        );
-        Assert.Contains(
-            "ValidationMessageTemplates.StringLengthBetween, 5, 20) { DisplayName = \"Tracking number\" }",
-            region
-        );
+        region
+            .Should()
+            .Contain(
+                "ctx.Report(\"trackingNumber\", global::ValidationModules.ValidationCodes.Required, null, _message0)"
+            );
+        region
+            .Should()
+            .Contain("ValidationMessageTemplates.Required) { DisplayName = \"Tracking number\" }");
+        region
+            .Should()
+            .Contain(
+                "ValidationMessageTemplates.StringLengthBetween, 5, 20) { DisplayName = \"Tracking number\" }"
+            );
 
         // A property without a label keeps the shared helpers.
-        Assert.Contains("ValidationContextExtensions.ReportRequired(ctx, \"carrier\")", region);
+        region.Should().Contain("ValidationContextExtensions.ReportRequired(ctx, \"carrier\")");
     }
 
     [VerifyTest]
@@ -196,11 +197,10 @@ public partial class FieldNameAndLabelTests
 
         var emitted = Validator(result, "Pet");
 
-        Assert.Contains(
-            "Validate(ref global::ValidationModules.ValidationContext context,",
-            emitted
-        );
-        Assert.Contains("var ctx = context.WithResolvedFieldNames();", emitted);
+        emitted
+            .Should()
+            .Contain("Validate(ref global::ValidationModules.ValidationContext context,");
+        emitted.Should().Contain("var ctx = context.WithResolvedFieldNames();");
     }
 
     [VerifyTest]
@@ -228,10 +228,9 @@ public partial class FieldNameAndLabelTests
             """
         );
 
-        Assert.Contains(
-            "global::Sample.OrderRules.Check(ref context, value)",
-            Validator(result, "Order")
-        );
+        Validator(result, "Order")
+            .Should()
+            .Contain("global::Sample.OrderRules.Check(ref context, value)");
     }
 
     [VerifyTest]
@@ -271,12 +270,12 @@ public partial class FieldNameAndLabelTests
             new[] { shared }
         );
 
-        Assert.Empty(result.CompilationErrors);
+        result.CompilationErrors.Should().BeEmpty();
 
         var region = result.Sources["App.OrderRules_Rules.g.cs"];
 
-        Assert.Contains("var facet0Context = ctx.WithResolvedFieldNames(false);", region);
-        Assert.Contains("facet0[vi0].Validate(ref facet0Context, x)", region);
+        region.Should().Contain("var facet0Context = ctx.WithResolvedFieldNames(false);");
+        region.Should().Contain("facet0[vi0].Validate(ref facet0Context, x)");
     }
 
     [VerifyTest]
@@ -306,18 +305,20 @@ public partial class FieldNameAndLabelTests
 
         var emitted = Validator(result, "Registrant");
 
-        Assert.Contains(
-            "private sealed class MemberFieldNames : global::ValidationModules.Naming.FieldNamer",
-            emitted
-        );
-        Assert.Contains("case \"GivenName\":", emitted);
-        Assert.Contains("return \"given_name\";", emitted);
-        Assert.DoesNotContain("case \"Nickname\":", emitted);
-        Assert.Contains(
-            "return global::ValidationModules.Naming.CamelCaseFieldNamer.Instance.ToFieldName(clrPropertyName);",
-            emitted
-        );
-        Assert.Contains("ValidateObject(ref ctx, value, _memberFieldNames)", emitted);
+        emitted
+            .Should()
+            .Contain(
+                "private sealed class MemberFieldNames : global::ValidationModules.Naming.FieldNamer"
+            );
+        emitted.Should().Contain("case \"GivenName\":");
+        emitted.Should().Contain("return \"given_name\";");
+        emitted.Should().NotContain("case \"Nickname\":");
+        emitted
+            .Should()
+            .Contain(
+                "return global::ValidationModules.Naming.CamelCaseFieldNamer.Instance.ToFieldName(clrPropertyName);"
+            );
+        emitted.Should().Contain("ValidateObject(ref ctx, value, _memberFieldNames)");
     }
 
     [VerifyTest]
@@ -342,8 +343,8 @@ public partial class FieldNameAndLabelTests
 
         var emitted = Validator(result, "Applicant");
 
-        Assert.Contains("case \"FamilyName\":", emitted);
-        Assert.Contains("\"family_name\", _memberFieldNames)", emitted);
+        emitted.Should().Contain("case \"FamilyName\":");
+        emitted.Should().Contain("\"family_name\", _memberFieldNames)");
     }
 
     [VerifyTest]
@@ -369,11 +370,12 @@ public partial class FieldNameAndLabelTests
 
         var emitted = Validator(result, "Registrant");
 
-        Assert.DoesNotContain("MemberFieldNames", emitted);
-        Assert.Contains(
-            "ValidateObject(ref ctx, value, global::ValidationModules.Naming.CamelCaseFieldNamer.Instance)",
-            emitted
-        );
+        emitted.Should().NotContain("MemberFieldNames");
+        emitted
+            .Should()
+            .Contain(
+                "ValidateObject(ref ctx, value, global::ValidationModules.Naming.CamelCaseFieldNamer.Instance)"
+            );
     }
 
     [VerifyTest]
@@ -404,16 +406,17 @@ public partial class FieldNameAndLabelTests
 
         var region = result.Sources["Sample.StayRules_Rules.g.cs"];
 
-        Assert.Contains(
-            "ctx.Report(\"begins\", \"start_date_less_than_end_date\", \"begins < end_date.\")",
-            region
-        );
+        region
+            .Should()
+            .Contain(
+                "ctx.Report(\"begins\", \"start_date_less_than_end_date\", \"begins < end_date.\")"
+            );
 
         // VM3103 quotes what the code is derived from, which is the condition in the policy's
         // spelling rather than the message.
-        var derived = Assert.Single(result.Diagnostics, d => d.Id == "VM3103").GetMessage();
+        var derived = Single(result.Diagnostics, d => d.Id == "VM3103").GetMessage();
 
-        Assert.Contains("'startDate < endDate.'", derived);
+        derived.Should().Contain("'startDate < endDate.'");
     }
 
     [VerifyTest]
@@ -445,9 +448,9 @@ public partial class FieldNameAndLabelTests
             """
         );
 
-        Assert.Contains(
-            "\"home_address?.zip != null || name!.Length > 3.\"",
-            result.Sources["Sample.CustomerRules_Rules.g.cs"]
-        );
+        result
+            .Sources["Sample.CustomerRules_Rules.g.cs"]
+            .Should()
+            .Contain("\"home_address?.zip != null || name!.Length > 3.\"");
     }
 }

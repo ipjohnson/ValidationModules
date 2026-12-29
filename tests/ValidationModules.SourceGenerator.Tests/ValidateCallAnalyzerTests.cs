@@ -2,7 +2,6 @@ using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
-using Xunit;
 
 namespace ValidationModules.SourceGenerator.Tests;
 
@@ -43,7 +42,7 @@ public partial class ValidateCallAnalyzerTests
             )
         );
 
-        return compilation
+        var diagnostics = compilation
             .WithAnalyzers(
                 ImmutableArray.Create<DiagnosticAnalyzer>(new ValidateCallAnalyzer()),
                 new AnalyzerOptions(
@@ -54,6 +53,9 @@ public partial class ValidateCallAnalyzerTests
             .GetAnalyzerDiagnosticsAsync()
             .GetAwaiter()
             .GetResult();
+
+        GeneratorHarness.TrackDiagnostics(diagnostics);
+        return diagnostics;
     }
 
     private const string Usings = """
@@ -82,15 +84,15 @@ public partial class ValidateCallAnalyzerTests
                 """
         );
 
-        var diagnostic = Assert.Single(diagnostics, d => d.Id == "VM5003");
+        var diagnostic = Single(diagnostics, d => d.Id == "VM5003");
 
-        Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
-        Assert.Contains("Coupon", diagnostic.GetMessage());
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Warning);
+        diagnostic.GetMessage().Should().Contain("Coupon");
 
         // The filter factory checks when the endpoint is built, which is not application startup:
         // a default application builds its endpoints on the first request.
-        Assert.Contains("when the endpoint is built", diagnostic.GetMessage());
-        Assert.DoesNotContain("startup", diagnostic.GetMessage());
+        diagnostic.GetMessage().Should().Contain("when the endpoint is built");
+        diagnostic.GetMessage().Should().NotContain("startup");
     }
 
     private const string DataAnnotationsOnlyProduct = """
@@ -117,7 +119,7 @@ public partial class ValidateCallAnalyzerTests
             ("ValidationModules_DataAnnotations", setting)
         );
 
-        Assert.Contains("Product", Assert.Single(diagnostics, d => d.Id == "VM5003").GetMessage());
+        Single(diagnostics, d => d.Id == "VM5003").GetMessage().Should().Contain("Product");
     }
 
     [VerifyTest]
@@ -125,7 +127,7 @@ public partial class ValidateCallAnalyzerTests
     {
         var diagnostics = Analyze(Usings + DataAnnotationsOnlyProduct);
 
-        Assert.DoesNotContain(diagnostics, d => d.Id == "VM5003");
+        diagnostics.Where(d => d.Id == "VM5003").Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -147,7 +149,7 @@ public partial class ValidateCallAnalyzerTests
                 """
         );
 
-        Assert.Single(diagnostics, d => d.Id == "VM5003");
+        Single(diagnostics, d => d.Id == "VM5003");
     }
 
     [VerifyTest]
@@ -167,7 +169,7 @@ public partial class ValidateCallAnalyzerTests
                 """
         );
 
-        Assert.Contains("Coupon", Assert.Single(diagnostics, d => d.Id == "VM5003").GetMessage());
+        Single(diagnostics, d => d.Id == "VM5003").GetMessage().Should().Contain("Coupon");
     }
 
     [VerifyTest]
@@ -197,7 +199,7 @@ public partial class ValidateCallAnalyzerTests
                 """
         );
 
-        Assert.DoesNotContain(diagnostics, d => d.Id == "VM5003");
+        diagnostics.Where(d => d.Id == "VM5003").Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -221,7 +223,7 @@ public partial class ValidateCallAnalyzerTests
                 """
         );
 
-        Assert.DoesNotContain(diagnostics, d => d.Id == "VM5003");
+        diagnostics.Where(d => d.Id == "VM5003").Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -248,7 +250,7 @@ public partial class ValidateCallAnalyzerTests
                 """
         );
 
-        Assert.DoesNotContain(diagnostics, d => d.Id == "VM5003");
+        diagnostics.Where(d => d.Id == "VM5003").Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -275,7 +277,7 @@ public partial class ValidateCallAnalyzerTests
                 """
         );
 
-        Assert.DoesNotContain(diagnostics, d => d.Id == "VM5003");
+        diagnostics.Where(d => d.Id == "VM5003").Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -294,7 +296,7 @@ public partial class ValidateCallAnalyzerTests
                 """
         );
 
-        Assert.DoesNotContain(diagnostics, d => d.Id == "VM5003");
+        diagnostics.Where(d => d.Id == "VM5003").Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -315,6 +317,6 @@ public partial class ValidateCallAnalyzerTests
                 """
         );
 
-        Assert.DoesNotContain(diagnostics, d => d.Id == "VM5003");
+        diagnostics.Where(d => d.Id == "VM5003").Should().BeEmpty();
     }
 }

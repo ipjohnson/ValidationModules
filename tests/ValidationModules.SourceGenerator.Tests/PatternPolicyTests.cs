@@ -1,5 +1,4 @@
 using Microsoft.CodeAnalysis;
-using Xunit;
 
 namespace ValidationModules.SourceGenerator.Tests;
 
@@ -49,11 +48,11 @@ public partial class PatternPolicyTests
     {
         var result = GeneratorHarness.Run(InlinePattern);
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM1301");
-        Assert.Contains(
-            "new global::System.Text.RegularExpressions.Regex(",
-            result.Sources["Sample.PetValidator.g.cs"]
-        );
+        result.Diagnostics.Where(d => d.Id == "VM1301").Should().BeEmpty();
+        result
+            .Sources["Sample.PetValidator.g.cs"]
+            .Should()
+            .Contain("new global::System.Text.RegularExpressions.Regex(");
     }
 
     [VerifyTest]
@@ -61,8 +60,8 @@ public partial class PatternPolicyTests
     {
         var result = GeneratorHarness.Run(InlinePattern, ("PublishAot", "true"));
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM1301");
-        Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM1301");
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
     }
 
     [VerifyTest]
@@ -72,7 +71,7 @@ public partial class PatternPolicyTests
         // never see it, so gating on that alone would push the failure onto somebody else's publish.
         var result = GeneratorHarness.Run(InlinePattern, ("IsAotCompatible", "true"));
 
-        Assert.Single(result.Diagnostics, d => d.Id == "VM1301");
+        Single(result.Diagnostics, d => d.Id == "VM1301");
     }
 
     [VerifyTest]
@@ -98,11 +97,12 @@ public partial class PatternPolicyTests
         // VM1301 and not also with a second, less useful error out of the generated file. Every
         // other constraint on the type still compiles.
         var emitted = result.Sources["Sample.PetValidator.g.cs"];
-        Assert.DoesNotContain("new global::System.Text.RegularExpressions.Regex(", emitted);
-        Assert.Contains(
-            "global::ValidationModules.ValidationContextExtensions.ReportRequired(ctx, \"name\", value: value.Name)",
-            emitted
-        );
+        emitted.Should().NotContain("new global::System.Text.RegularExpressions.Regex(");
+        emitted
+            .Should()
+            .Contain(
+                "global::ValidationModules.ValidationContextExtensions.ReportRequired(ctx, \"name\", value: value.Name)"
+            );
     }
 
     [VerifyTest]
@@ -114,12 +114,12 @@ public partial class PatternPolicyTests
             ("ValidationModules_PatternPolicy", "Warn")
         );
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM1301");
-        Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
-        Assert.Contains(
-            "new global::System.Text.RegularExpressions.Regex(",
-            result.Sources["Sample.PetValidator.g.cs"]
-        );
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM1301");
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Warning);
+        result
+            .Sources["Sample.PetValidator.g.cs"]
+            .Should()
+            .Contain("new global::System.Text.RegularExpressions.Regex(");
     }
 
     [VerifyTest]
@@ -131,7 +131,7 @@ public partial class PatternPolicyTests
             ("ValidationModules_PatternPolicy", "Allow")
         );
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM1301");
+        result.Diagnostics.Where(d => d.Id == "VM1301").Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -143,7 +143,7 @@ public partial class PatternPolicyTests
             ("ValidationModules_PatternPolicy", "Error")
         );
 
-        Assert.Single(result.Diagnostics, d => d.Id == "VM1301");
+        Single(result.Diagnostics, d => d.Id == "VM1301");
     }
 
     [VerifyTest]
@@ -151,14 +151,15 @@ public partial class PatternPolicyTests
     {
         var result = GeneratorHarness.Run(ReferencedPattern, ("PublishAot", "true"));
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM1301");
+        result.Diagnostics.Where(d => d.Id == "VM1301").Should().BeEmpty();
 
         var emitted = result.Sources["Sample.PetValidator.g.cs"];
-        Assert.Contains(
-            "global::ValidationModules.ConstraintChecks.IsMatch(global::Sample.PetPatterns.Sku(), value.Sku)",
-            emitted
-        );
-        Assert.DoesNotContain("new global::System.Text.RegularExpressions.Regex(", emitted);
+        emitted
+            .Should()
+            .Contain(
+                "global::ValidationModules.ConstraintChecks.IsMatch(global::Sample.PetPatterns.Sku(), value.Sku)"
+            );
+        emitted.Should().NotContain("new global::System.Text.RegularExpressions.Regex(");
     }
 
     // [RegularExpression] - the same inline Regex field, so the same policy.
@@ -183,12 +184,12 @@ public partial class PatternPolicyTests
         // Dropped like the inline [Pattern], with the rest of the type still emitted.
         var result = GeneratorHarness.Run(RegularExpressionModel, ("PublishAot", "true"));
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM1301");
-        Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM1301");
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
 
         var emitted = result.Sources["Sample.FormValidator.g.cs"];
-        Assert.DoesNotContain("new global::System.Text.RegularExpressions.Regex(", emitted);
-        Assert.Contains("ReportRequired(ctx, \"name\"", emitted);
+        emitted.Should().NotContain("new global::System.Text.RegularExpressions.Regex(");
+        emitted.Should().Contain("ReportRequired(ctx, \"name\"");
     }
 
     [VerifyTest]
@@ -200,14 +201,13 @@ public partial class PatternPolicyTests
             ("ValidationModules_PatternPolicy", "Warn")
         );
 
-        Assert.Equal(
-            DiagnosticSeverity.Warning,
-            Assert.Single(result.Diagnostics, d => d.Id == "VM1301").Severity
-        );
-        Assert.Contains(
-            "new global::System.Text.RegularExpressions.Regex(",
-            result.Sources["Sample.FormValidator.g.cs"]
-        );
+        Single(result.Diagnostics, d => d.Id == "VM1301")
+            .Severity.Should()
+            .Be(DiagnosticSeverity.Warning);
+        result
+            .Sources["Sample.FormValidator.g.cs"]
+            .Should()
+            .Contain("new global::System.Text.RegularExpressions.Regex(");
     }
 
     [VerifyTest]
@@ -215,7 +215,7 @@ public partial class PatternPolicyTests
     {
         var result = GeneratorHarness.Run(RegularExpressionModel);
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM1301");
+        result.Diagnostics.Where(d => d.Id == "VM1301").Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -227,16 +227,18 @@ public partial class PatternPolicyTests
         // Printing it is what saves the reader from working that out.
         var result = GeneratorHarness.Run(RegularExpressionModel, ("PublishAot", "true"));
 
-        var message = Assert.Single(result.Diagnostics, d => d.Id == "VM1301").GetMessage();
+        var message = Single(result.Diagnostics, d => d.Id == "VM1301").GetMessage();
 
-        Assert.Contains(
-            """[GeneratedRegex(@"\A(?:[A-Z]{3})?\z", RegexOptions.None, matchTimeoutMilliseconds: 2000)]""",
-            message
-        );
-        Assert.Contains(
-            "replace [RegularExpression] with [Pattern(typeof(FormPatterns), nameof(FormPatterns.Code))]",
-            message
-        );
+        message
+            .Should()
+            .Contain(
+                """[GeneratedRegex(@"\A(?:[A-Z]{3})?\z", RegexOptions.None, matchTimeoutMilliseconds: 2000)]"""
+            );
+        message
+            .Should()
+            .Contain(
+                "replace [RegularExpression] with [Pattern(typeof(FormPatterns), nameof(FormPatterns.Code))]"
+            );
     }
 
     [VerifyTest]
@@ -244,10 +246,10 @@ public partial class PatternPolicyTests
     {
         var result = GeneratorHarness.Run(InlinePattern, ("PublishAot", "true"));
 
-        Assert.Contains(
-            "point at it: [Pattern(typeof(PetPatterns), nameof(PetPatterns.Sku))]",
-            Assert.Single(result.Diagnostics, d => d.Id == "VM1301").GetMessage()
-        );
+        Single(result.Diagnostics, d => d.Id == "VM1301")
+            .GetMessage()
+            .Should()
+            .Contain("point at it: [Pattern(typeof(PetPatterns), nameof(PetPatterns.Sku))]");
     }
 
     [VerifyTest]
@@ -258,12 +260,14 @@ public partial class PatternPolicyTests
         // sets -1, so a model moved from DataAnnotations pays for one it never wrote.
         var result = GeneratorHarness.Run(RegularExpressionModel, ("PublishAot", "true"));
 
-        Assert.Contains(
-            "Its match timeout of 2000 milliseconds adds about 490 KB more, also once. "
-                + "MatchTimeoutInMilliseconds = -1 removes the timeout and that cost. "
-                + "Declare it as",
-            Assert.Single(result.Diagnostics, d => d.Id == "VM1301").GetMessage()
-        );
+        Single(result.Diagnostics, d => d.Id == "VM1301")
+            .GetMessage()
+            .Should()
+            .Contain(
+                "Its match timeout of 2000 milliseconds adds about 490 KB more, also once. "
+                    + "MatchTimeoutInMilliseconds = -1 removes the timeout and that cost. "
+                    + "Declare it as"
+            );
     }
 
     [VerifyTest]
@@ -274,10 +278,10 @@ public partial class PatternPolicyTests
             ("PublishAot", "true")
         );
 
-        var message = Assert.Single(result.Diagnostics, d => d.Id == "VM1301").GetMessage();
+        var message = Single(result.Diagnostics, d => d.Id == "VM1301").GetMessage();
 
-        Assert.Contains("That costs about 360 KB", message);
-        Assert.DoesNotContain("490 KB", message);
+        message.Should().Contain("That costs about 360 KB");
+        message.Should().NotContain("490 KB");
     }
 
     [VerifyTest]
@@ -287,11 +291,13 @@ public partial class PatternPolicyTests
     {
         var result = GeneratorHarness.Run(InlinePatternWith(setting), ("PublishAot", "true"));
 
-        Assert.Contains(
-            "Setting Options or MatchTimeoutMilliseconds adds about 490 KB more, also once. "
-                + "Declare it as",
-            Assert.Single(result.Diagnostics, d => d.Id == "VM1301").GetMessage()
-        );
+        Single(result.Diagnostics, d => d.Id == "VM1301")
+            .GetMessage()
+            .Should()
+            .Contain(
+                "Setting Options or MatchTimeoutMilliseconds adds about 490 KB more, also once. "
+                    + "Declare it as"
+            );
     }
 
     [VerifyTest]
@@ -303,10 +309,10 @@ public partial class PatternPolicyTests
         // single-argument constructor.
         var result = GeneratorHarness.Run(InlinePatternWith(setting), ("PublishAot", "true"));
 
-        Assert.DoesNotContain(
-            "490 KB",
-            Assert.Single(result.Diagnostics, d => d.Id == "VM1301").GetMessage()
-        );
+        Single(result.Diagnostics, d => d.Id == "VM1301")
+            .GetMessage()
+            .Should()
+            .NotContain("490 KB");
     }
 
     [VerifyTest]
@@ -320,7 +326,7 @@ public partial class PatternPolicyTests
             ("ValidationModules_DataAnnotations", "Ignore")
         );
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM1301");
+        result.Diagnostics.Where(d => d.Id == "VM1301").Should().BeEmpty();
     }
 
     // Options and MatchTimeoutMilliseconds on the reference form - VM1303.
@@ -335,10 +341,10 @@ public partial class PatternPolicyTests
         // check.
         var result = GeneratorHarness.Run(ReferencedPatternWith(setting));
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM1303");
-        Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
-        Assert.Contains($"'{setting}'", diagnostic.GetMessage());
-        Assert.Contains("'Sample.PetPatterns.Sku'", diagnostic.GetMessage());
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM1303");
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Warning);
+        diagnostic.GetMessage().Should().Contain($"'{setting}'");
+        diagnostic.GetMessage().Should().Contain("'Sample.PetPatterns.Sku'");
     }
 
     [VerifyTest]
@@ -364,10 +370,12 @@ public partial class PatternPolicyTests
         );
 
         // Read off the member's own declaration and merged with what [Pattern] asked for.
-        Assert.Contains(
-            """Declare it on the regex instead: [GeneratedRegex(@"^[A-Z]+$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 50)]""",
-            Assert.Single(result.Diagnostics, d => d.Id == "VM1303").GetMessage()
-        );
+        Single(result.Diagnostics, d => d.Id == "VM1303")
+            .GetMessage()
+            .Should()
+            .Contain(
+                """Declare it on the regex instead: [GeneratedRegex(@"^[A-Z]+$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 50)]"""
+            );
     }
 
     [VerifyTest]
@@ -378,10 +386,10 @@ public partial class PatternPolicyTests
             ReferencedPatternWith("Options = RegexOptions.IgnoreCase")
         );
 
-        Assert.Contains(
-            """[GeneratedRegex("...", RegexOptions.IgnoreCase)]""",
-            Assert.Single(result.Diagnostics, d => d.Id == "VM1303").GetMessage()
-        );
+        Single(result.Diagnostics, d => d.Id == "VM1303")
+            .GetMessage()
+            .Should()
+            .Contain("""[GeneratedRegex("...", RegexOptions.IgnoreCase)]""");
     }
 
     [VerifyTest]
@@ -391,11 +399,11 @@ public partial class PatternPolicyTests
         // apply, and a [GeneratedRegex] is compiled at build time already.
         var result = GeneratorHarness.Run(ReferencedPatternWith("Options = RegexOptions.Compiled"));
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM1302");
-        Assert.Contains(
-            "Remove it",
-            Assert.Single(result.Diagnostics, d => d.Id == "VM1303").GetMessage()
-        );
+        result.Diagnostics.Where(d => d.Id == "VM1302").Should().BeEmpty();
+        Single(result.Diagnostics, d => d.Id == "VM1303")
+            .GetMessage()
+            .Should()
+            .Contain("Remove it");
     }
 
     [VerifyTest]
@@ -403,7 +411,7 @@ public partial class PatternPolicyTests
     {
         var result = GeneratorHarness.Run(ReferencedPattern);
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM1303");
+        result.Diagnostics.Where(d => d.Id == "VM1303").Should().BeEmpty();
     }
 
     private static string ReferencedPatternWith(string setting) =>
@@ -438,8 +446,8 @@ public partial class PatternPolicyTests
             var calls =
                 emitted.Split("global::ValidationModules.ConstraintChecks.IsMatch(").Length - 1;
 
-            Assert.Equal(2, calls);
-            Assert.DoesNotContain(".IsMatch(value.Sku)", emitted);
+            calls.Should().Be(2);
+            emitted.Should().NotContain(".IsMatch(value.Sku)");
         }
     }
 
@@ -470,10 +478,12 @@ public partial class PatternPolicyTests
             """
         );
 
-        Assert.Contains(
-            "global::ValidationModules.ConstraintChecks.IsMatch(global::Sample.ProductPatterns.Sku(), x.Sku)",
-            result.Sources["Sample.ProductRules_Rules.g.cs"]
-        );
+        result
+            .Sources["Sample.ProductRules_Rules.g.cs"]
+            .Should()
+            .Contain(
+                "global::ValidationModules.ConstraintChecks.IsMatch(global::Sample.ProductPatterns.Sku(), x.Sku)"
+            );
     }
 
     // An empty string passes [RegularExpression] untested, as it does in DataAnnotations.
@@ -487,7 +497,7 @@ public partial class PatternPolicyTests
             "Sample.FormValidator.g.cs"
         ];
 
-        Assert.Contains("!string.IsNullOrEmpty(value.Code) && !global::ValidationModules", emitted);
+        emitted.Should().Contain("!string.IsNullOrEmpty(value.Code) && !global::ValidationModules");
     }
 
     [VerifyTest]
@@ -496,8 +506,8 @@ public partial class PatternPolicyTests
         // The native attribute follows JSON Schema, where "" is a string like any other.
         var emitted = GeneratorHarness.Run(InlinePattern).Sources["Sample.PetValidator.g.cs"];
 
-        Assert.DoesNotContain("IsNullOrEmpty", emitted);
-        Assert.Contains("value.Sku is not null && !global::ValidationModules", emitted);
+        emitted.Should().NotContain("IsNullOrEmpty");
+        emitted.Should().Contain("value.Sku is not null && !global::ValidationModules");
     }
 
     [VerifyTest]
@@ -522,8 +532,8 @@ public partial class PatternPolicyTests
 
         var result = GeneratorHarness.Run(source, ("PublishAot", "true"));
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM1107");
-        Assert.Contains(reason, diagnostic.GetMessage());
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM1107");
+        diagnostic.GetMessage().Should().Contain(reason);
     }
 
     [VerifyTest]
@@ -544,10 +554,10 @@ public partial class PatternPolicyTests
 
         var result = GeneratorHarness.Run(source, ("PublishAot", "true"));
 
-        Assert.Contains(
-            "does not exist",
-            Assert.Single(result.Diagnostics, d => d.Id == "VM1107").GetMessage()
-        );
+        Single(result.Diagnostics, d => d.Id == "VM1107")
+            .GetMessage()
+            .Should()
+            .Contain("does not exist");
     }
 
     // A pattern on a base property is reported where it is declared, not once per derived type.
@@ -575,17 +585,17 @@ public partial class PatternPolicyTests
             ("ValidationModules_PatternPolicy", "Warn")
         );
 
-        Assert.Equal("Code", SpanText(Assert.Single(result.Diagnostics, d => d.Id == "VM1301")));
+        SpanText(Single(result.Diagnostics, d => d.Id == "VM1301")).Should().Be("Code");
 
         // Warn keeps the constraint in the validators that read it quietly.
-        Assert.Contains(
-            "new global::System.Text.RegularExpressions.Regex(",
-            result.Sources["Sample.AValidator.g.cs"]
-        );
-        Assert.Contains(
-            "new global::System.Text.RegularExpressions.Regex(",
-            result.Sources["Sample.BValidator.g.cs"]
-        );
+        result
+            .Sources["Sample.AValidator.g.cs"]
+            .Should()
+            .Contain("new global::System.Text.RegularExpressions.Regex(");
+        result
+            .Sources["Sample.BValidator.g.cs"]
+            .Should()
+            .Contain("new global::System.Text.RegularExpressions.Regex(");
     }
 
     [VerifyTest]
@@ -603,8 +613,8 @@ public partial class PatternPolicyTests
             ("ValidationModules_PatternPolicy", "Warn")
         );
 
-        Assert.Single(result.Diagnostics, d => d.Id == "VM1301");
-        Assert.Single(result.Diagnostics, d => d.Id == "VM1009");
+        Single(result.Diagnostics, d => d.Id == "VM1301");
+        Single(result.Diagnostics, d => d.Id == "VM1009");
     }
 
     /// <summary>
@@ -633,10 +643,9 @@ public partial class PatternPolicyTests
             buildProperties: ("PublishAot", "true")
         );
 
-        Assert.Equal(
-            DiagnosticSeverity.Error,
-            Assert.Single(result.Diagnostics, d => d.Id == "VM1301").Severity
-        );
+        Single(result.Diagnostics, d => d.Id == "VM1301")
+            .Severity.Should()
+            .Be(DiagnosticSeverity.Error);
     }
 
     /// <summary>
@@ -666,10 +675,9 @@ public partial class PatternPolicyTests
             """
         );
 
-        Assert.Equal(
-            DiagnosticSeverity.Error,
-            Assert.Single(result.Diagnostics, d => d.Id == "VM1107").Severity
-        );
+        Single(result.Diagnostics, d => d.Id == "VM1107")
+            .Severity.Should()
+            .Be(DiagnosticSeverity.Error);
     }
 
     [VerifyTest]
@@ -690,13 +698,15 @@ public partial class PatternPolicyTests
             """
         );
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM1107");
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM1107");
 
-        Assert.Equal(
-            "'Sample.Patterns.Hidden' is not accessible, so the pattern on 'Code' cannot be emitted",
-            diagnostic.GetMessage()
-        );
-        Assert.Equal("Code", SpanText(diagnostic));
+        diagnostic
+            .GetMessage()
+            .Should()
+            .Be(
+                "'Sample.Patterns.Hidden' is not accessible, so the pattern on 'Code' cannot be emitted"
+            );
+        SpanText(diagnostic).Should().Be("Code");
     }
 
     // MatchTimeoutMilliseconds - the attribute's only ReDoS mitigation.
@@ -721,7 +731,7 @@ public partial class PatternPolicyTests
 
         var emitted = result.Sources["Sample.PetValidator.g.cs"];
 
-        Assert.Contains("TimeSpan.FromMilliseconds(250)", emitted);
+        emitted.Should().Contain("TimeSpan.FromMilliseconds(250)");
     }
 
     [VerifyTest]
@@ -734,8 +744,8 @@ public partial class PatternPolicyTests
 
         var emitted = result.Sources["Sample.PetValidator.g.cs"];
 
-        Assert.Contains("new global::System.Text.RegularExpressions.Regex(", emitted);
-        Assert.DoesNotContain("TimeSpan", emitted);
+        emitted.Should().Contain("new global::System.Text.RegularExpressions.Regex(");
+        emitted.Should().NotContain("TimeSpan");
     }
 
     [VerifyTest]
@@ -750,14 +760,14 @@ public partial class PatternPolicyTests
         // leaving the property unset is how to ask for no timeout.
         var result = GeneratorHarness.Run(InlinePatternWithTimeout(timeout));
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM1304");
-        Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
-        Assert.Contains(
-            $"[Pattern] on 'Sku' sets 'MatchTimeoutMilliseconds = {timeout}'",
-            diagnostic.GetMessage()
-        );
-        Assert.Contains("or remove it for no timeout", diagnostic.GetMessage());
-        Assert.DoesNotContain("TimeSpan", result.Sources["Sample.PetValidator.g.cs"]);
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM1304");
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Warning);
+        diagnostic
+            .GetMessage()
+            .Should()
+            .Contain($"[Pattern] on 'Sku' sets 'MatchTimeoutMilliseconds = {timeout}'");
+        diagnostic.GetMessage().Should().Contain("or remove it for no timeout");
+        result.Sources["Sample.PetValidator.g.cs"].Should().NotContain("TimeSpan");
     }
 
     [VerifyTest]
@@ -770,8 +780,8 @@ public partial class PatternPolicyTests
         // the constructor takes.
         var result = GeneratorHarness.Run(InlinePatternWithTimeout(timeout));
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM1304");
-        Assert.Empty(result.CompilationErrors);
+        result.Diagnostics.Where(d => d.Id == "VM1304").Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -783,7 +793,7 @@ public partial class PatternPolicyTests
             "Sample.FormValidator.g.cs"
         ];
 
-        Assert.Contains("TimeSpan.FromMilliseconds(2000)", emitted);
+        emitted.Should().Contain("TimeSpan.FromMilliseconds(2000)");
     }
 
     [VerifyTest]
@@ -793,7 +803,7 @@ public partial class PatternPolicyTests
             .Run(RegularExpressionWith("MatchTimeoutInMilliseconds = 150"))
             .Sources["Sample.FormValidator.g.cs"];
 
-        Assert.Contains("TimeSpan.FromMilliseconds(150)", emitted);
+        emitted.Should().Contain("TimeSpan.FromMilliseconds(150)");
     }
 
     [VerifyTest]
@@ -802,8 +812,8 @@ public partial class PatternPolicyTests
         // DataAnnotations builds the Regex from the pattern alone when the timeout is -1.
         var result = GeneratorHarness.Run(RegularExpressionWith("MatchTimeoutInMilliseconds = -1"));
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM1304");
-        Assert.DoesNotContain("TimeSpan", result.Sources["Sample.FormValidator.g.cs"]);
+        result.Diagnostics.Where(d => d.Id == "VM1304").Should().BeEmpty();
+        result.Sources["Sample.FormValidator.g.cs"].Should().NotContain("TimeSpan");
     }
 
     [VerifyTest]
@@ -819,17 +829,19 @@ public partial class PatternPolicyTests
             RegularExpressionWith($"MatchTimeoutInMilliseconds = {timeout}")
         );
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM1304");
-        Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
-        Assert.Contains(
-            $"[RegularExpression] on 'Code' sets 'MatchTimeoutInMilliseconds = {timeout}'",
-            diagnostic.GetMessage()
-        );
-        Assert.Contains("or -1 for no timeout", diagnostic.GetMessage());
-        Assert.Contains(
-            "TimeSpan.FromMilliseconds(2000)",
-            result.Sources["Sample.FormValidator.g.cs"]
-        );
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM1304");
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Warning);
+        diagnostic
+            .GetMessage()
+            .Should()
+            .Contain(
+                $"[RegularExpression] on 'Code' sets 'MatchTimeoutInMilliseconds = {timeout}'"
+            );
+        diagnostic.GetMessage().Should().Contain("or -1 for no timeout");
+        result
+            .Sources["Sample.FormValidator.g.cs"]
+            .Should()
+            .Contain("TimeSpan.FromMilliseconds(2000)");
     }
 
     private static string InlinePatternWithTimeout(string timeout) =>

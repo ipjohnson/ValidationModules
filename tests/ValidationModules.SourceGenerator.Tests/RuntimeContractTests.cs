@@ -2,7 +2,6 @@ using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using ValidationModules.SourceGenerator.Impl;
-using Xunit;
 
 namespace ValidationModules.SourceGenerator.Tests;
 
@@ -21,22 +20,20 @@ public partial class RuntimeContractTests
     [VerifyTest]
     public void Probe_ReportsWhenRuntimeIsAbsent()
     {
-        var diagnostic = EmitterContract.Probe(Compile(""));
+        var diagnostic = NotNull(EmitterContract.Probe(Compile("")));
 
-        Assert.NotNull(diagnostic);
-        Assert.Equal("VM5001", diagnostic.Id);
-        Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
+        diagnostic.Id.Should().Be("VM5001");
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
     }
 
     [VerifyTest]
     public void Probe_ReportsWhenContractIsOlderThanRequired()
     {
-        var diagnostic = EmitterContract.Probe(
-            Compile(MarkerWith(EmitterContract.RequiredRuntimeContract - 1))
+        var diagnostic = NotNull(
+            EmitterContract.Probe(Compile(MarkerWith(EmitterContract.RequiredRuntimeContract - 1)))
         );
 
-        Assert.NotNull(diagnostic);
-        Assert.Equal("VM5001", diagnostic.Id);
+        diagnostic.Id.Should().Be("VM5001");
     }
 
     [VerifyTest]
@@ -44,24 +41,26 @@ public partial class RuntimeContractTests
     {
         var message = EmitterContract.Probe(Compile(MarkerWith(0)))!.GetMessage();
 
-        Assert.Contains($"contract {EmitterContract.RequiredRuntimeContract} or later", message);
-        Assert.Contains("is contract 0", message);
+        message.Should().Contain($"contract {EmitterContract.RequiredRuntimeContract} or later");
+        message.Should().Contain("is contract 0");
     }
 
     [VerifyTest]
     public void Probe_PassesWhenContractMatchesExactly()
     {
-        Assert.Null(
-            EmitterContract.Probe(Compile(MarkerWith(EmitterContract.RequiredRuntimeContract)))
-        );
+        EmitterContract
+            .Probe(Compile(MarkerWith(EmitterContract.RequiredRuntimeContract)))
+            .Should()
+            .BeNull();
     }
 
     [VerifyTest]
     public void Probe_PassesWhenContractIsNewerThanRequired()
     {
-        Assert.Null(
-            EmitterContract.Probe(Compile(MarkerWith(EmitterContract.RequiredRuntimeContract + 5)))
-        );
+        EmitterContract
+            .Probe(Compile(MarkerWith(EmitterContract.RequiredRuntimeContract + 5)))
+            .Should()
+            .BeNull();
     }
 
     [VerifyTest]
@@ -69,7 +68,7 @@ public partial class RuntimeContractTests
     {
         var source = "namespace ValidationModules { public static class RuntimeContract { } }";
 
-        Assert.Equal(0, EmitterContract.ResolveRuntimeContract(Compile(source)));
+        EmitterContract.ResolveRuntimeContract(Compile(source)).Should().Be(0);
     }
 
     [VerifyTest]
@@ -81,7 +80,7 @@ public partial class RuntimeContractTests
             }
             """;
 
-        Assert.Equal(0, EmitterContract.ResolveRuntimeContract(Compile(source)));
+        EmitterContract.ResolveRuntimeContract(Compile(source)).Should().Be(0);
     }
 
     [VerifyTest]
@@ -93,7 +92,7 @@ public partial class RuntimeContractTests
             }
             """;
 
-        Assert.Equal(0, EmitterContract.ResolveRuntimeContract(Compile(source)));
+        EmitterContract.ResolveRuntimeContract(Compile(source)).Should().Be(0);
     }
 
     /// <summary>
@@ -117,8 +116,8 @@ public partial class RuntimeContractTests
             """
         );
 
-        Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Id == "VM5001");
-        Assert.Empty(result.CompilationErrors);
+        result.Diagnostics.Where(diagnostic => diagnostic.Id == "VM5001").Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     /// <summary>
@@ -129,10 +128,9 @@ public partial class RuntimeContractTests
     [VerifyTest]
     public void RequiredContract_DoesNotExceedTheRuntimeInThisRepo()
     {
-        Assert.True(
-            EmitterContract.RequiredRuntimeContract <= RuntimeContract.Version,
-            $"Emitter requires {EmitterContract.RequiredRuntimeContract}, runtime supplies {RuntimeContract.Version}."
-        );
+        EmitterContract
+            .RequiredRuntimeContract.Should()
+            .BeLessThanOrEqualTo(RuntimeContract.Version);
     }
 
     /// <summary>
@@ -143,21 +141,19 @@ public partial class RuntimeContractTests
     public void PropsContractVersion_MatchesTheRuntimeConstant()
     {
         var path = Path.Combine(AppContext.BaseDirectory, "ValidationModules.Runtime.props");
-        Assert.True(
-            File.Exists(path),
-            $"Expected the runtime props to be copied to output at {path}."
-        );
+        File.Exists(path)
+            .Should()
+            .BeTrue($"Expected the runtime props to be copied to output at {path}.");
 
         var match = Regex.Match(
             File.ReadAllText(path),
             @"<ValidationModulesRuntimeContract>\s*(\d+)\s*</ValidationModulesRuntimeContract>"
         );
 
-        Assert.True(
-            match.Success,
-            "ValidationModulesRuntimeContract is not declared in the runtime props."
-        );
-        Assert.Equal(RuntimeContract.Version, int.Parse(match.Groups[1].Value));
+        match
+            .Success.Should()
+            .BeTrue("ValidationModulesRuntimeContract is not declared in the runtime props.");
+        int.Parse(match.Groups[1].Value).Should().Be(RuntimeContract.Version);
     }
 
     private static string MarkerWith(int version) =>

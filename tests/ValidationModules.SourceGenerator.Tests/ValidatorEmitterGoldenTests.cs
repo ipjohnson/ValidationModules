@@ -1,5 +1,4 @@
 using ValidationModules.SourceGenerator.Tests.Infrastructure;
-using Xunit;
 
 namespace ValidationModules.SourceGenerator.Tests;
 
@@ -22,11 +21,12 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// </remarks>
 public partial class ValidatorEmitterGoldenTests
 {
+    [VerifyHelper]
     private static string Emit(string source, params (string Key, string Value)[] properties)
     {
         var result = GeneratorHarness.Run(source, properties);
 
-        Assert.Empty(result.CompilationErrors);
+        result.CompilationErrors.Should().BeEmpty();
 
         return string.Join(
             "\n\n",

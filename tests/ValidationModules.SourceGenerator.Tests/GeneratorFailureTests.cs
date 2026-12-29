@@ -1,5 +1,4 @@
 using Microsoft.CodeAnalysis;
-using Xunit;
 
 namespace ValidationModules.SourceGenerator.Tests;
 
@@ -47,18 +46,18 @@ public partial class GeneratorFailureTests
             hint => hint == "Sample.PetValidator.g.cs"
         );
 
-        var failure = Assert.Single(Errors(result));
+        var failure = Single(Errors(result));
 
-        Assert.Equal("VM5002", failure.Id);
-        Assert.Contains("the validator for", failure.GetMessage());
-        Assert.Empty(result.CompilationErrors);
-        Assert.DoesNotContain("Sample.PetValidator.g.cs", result.Sources.Keys);
-        Assert.Contains("Sample.OwnerValidator.g.cs", result.Sources.Keys);
+        failure.Id.Should().Be("VM5002");
+        failure.GetMessage().Should().Contain("the validator for");
+        result.CompilationErrors.Should().BeEmpty();
+        result.Sources.Keys.Should().NotContain("Sample.PetValidator.g.cs");
+        result.Sources.Keys.Should().Contain("Sample.OwnerValidator.g.cs");
 
         var registration = result.Sources["GeneratedValidatorRegistration.g.cs"];
 
-        Assert.DoesNotContain("PetValidator", registration);
-        Assert.Contains("OwnerValidator", registration);
+        registration.Should().NotContain("PetValidator");
+        registration.Should().Contain("OwnerValidator");
     }
 
     /// <summary>
@@ -84,15 +83,15 @@ public partial class GeneratorFailureTests
             hint => hint == "Sample.PetValidator.g.cs"
         );
 
-        Assert.Equal("VM5002", Assert.Single(Errors(result)).Id);
-        Assert.Empty(result.CompilationErrors);
-        Assert.DoesNotContain("Sample.OwnerValidator.g.cs", result.Sources.Keys);
-        Assert.Contains("Sample.TagValidator.g.cs", result.Sources.Keys);
+        Single(Errors(result)).Id.Should().Be("VM5002");
+        result.CompilationErrors.Should().BeEmpty();
+        result.Sources.Keys.Should().NotContain("Sample.OwnerValidator.g.cs");
+        result.Sources.Keys.Should().Contain("Sample.TagValidator.g.cs");
 
         var registration = result.Sources["GeneratedValidatorRegistration.g.cs"];
 
-        Assert.DoesNotContain("OwnerValidator", registration);
-        Assert.Contains("TagValidator", registration);
+        registration.Should().NotContain("OwnerValidator");
+        registration.Should().Contain("TagValidator");
     }
 
     [VerifyTest]
@@ -113,18 +112,18 @@ public partial class GeneratorFailureTests
             hint => hint == "Sample.OrderRules_Rules.g.cs"
         );
 
-        var failure = Assert.Single(Errors(result));
+        var failure = Single(Errors(result));
 
-        Assert.Equal("VM5002", failure.Id);
-        Assert.Contains("Sample.OrderRules_Rules.g.cs", failure.GetMessage());
-        Assert.Empty(result.CompilationErrors);
-        Assert.DoesNotContain("Sample.OrderValidator.g.cs", result.Sources.Keys);
-        Assert.Contains("Sample.PetValidator.g.cs", result.Sources.Keys);
+        failure.Id.Should().Be("VM5002");
+        failure.GetMessage().Should().Contain("Sample.OrderRules_Rules.g.cs");
+        result.CompilationErrors.Should().BeEmpty();
+        result.Sources.Keys.Should().NotContain("Sample.OrderValidator.g.cs");
+        result.Sources.Keys.Should().Contain("Sample.PetValidator.g.cs");
 
         var registration = result.Sources["GeneratedValidatorRegistration.g.cs"];
 
-        Assert.DoesNotContain("OrderValidator", registration);
-        Assert.Contains("PetValidator", registration);
+        registration.Should().NotContain("OrderValidator");
+        registration.Should().Contain("PetValidator");
     }
 
     [VerifyTest]
@@ -149,11 +148,11 @@ public partial class GeneratorFailureTests
             hint => hint == "Sample.Shared_Fragments.g.cs"
         );
 
-        Assert.Equal("VM5002", Assert.Single(Errors(result)).Id);
-        Assert.Empty(result.CompilationErrors);
-        Assert.DoesNotContain("Sample.OrderRules_Rules.g.cs", result.Sources.Keys);
-        Assert.DoesNotContain("Sample.OrderValidator.g.cs", result.Sources.Keys);
-        Assert.Contains("Sample.PetValidator.g.cs", result.Sources.Keys);
+        Single(Errors(result)).Id.Should().Be("VM5002");
+        result.CompilationErrors.Should().BeEmpty();
+        result.Sources.Keys.Should().NotContain("Sample.OrderRules_Rules.g.cs");
+        result.Sources.Keys.Should().NotContain("Sample.OrderValidator.g.cs");
+        result.Sources.Keys.Should().Contain("Sample.PetValidator.g.cs");
     }
 
     [VerifyTest]
@@ -170,15 +169,15 @@ public partial class GeneratorFailureTests
             ]
         );
 
-        var failure = Assert.Single(Errors(result));
+        var failure = Single(Errors(result));
 
-        Assert.Equal("VM5002", failure.Id);
-        Assert.Contains("fr.validation-messages.json", failure.GetMessage());
-        Assert.Empty(result.CompilationErrors);
-        Assert.DoesNotContain(
-            "FrLanguagePack0",
-            result.Sources["GeneratedValidatorRegistration.g.cs"]
-        );
+        failure.Id.Should().Be("VM5002");
+        failure.GetMessage().Should().Contain("fr.validation-messages.json");
+        result.CompilationErrors.Should().BeEmpty();
+        result
+            .Sources["GeneratedValidatorRegistration.g.cs"]
+            .Should()
+            .NotContain("FrLanguagePack0");
     }
 
     [VerifyTest]
@@ -186,8 +185,8 @@ public partial class GeneratorFailureTests
     {
         var result = GeneratorHarness.Run(Pet);
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM5002");
-        Assert.Empty(result.CompilationErrors);
+        result.Diagnostics.Where(d => d.Id == "VM5002").Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     private static IEnumerable<Diagnostic> Errors(GeneratorHarness.Result result) =>

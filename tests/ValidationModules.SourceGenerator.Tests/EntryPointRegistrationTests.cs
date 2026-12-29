@@ -1,5 +1,4 @@
 using ValidationModules.SourceGenerator.Tests.Infrastructure;
-using Xunit;
 
 namespace ValidationModules.SourceGenerator.Tests;
 
@@ -86,11 +85,12 @@ public partial class EntryPointRegistrationTests
             )
         );
 
-        Assert.Contains("partial class Application", source);
-        Assert.Contains(
-            "global::DependencyModules.Runtime.Helpers.DependencyRegistry<global::App.Application>.Add(ValidationModulesDependencies)",
-            source
-        );
+        source.Should().Contain("partial class Application");
+        source
+            .Should()
+            .Contain(
+                "global::DependencyModules.Runtime.Helpers.DependencyRegistry<global::App.Application>.Add(ValidationModulesDependencies)"
+            );
     }
 
     [VerifyTest]
@@ -105,19 +105,21 @@ public partial class EntryPointRegistrationTests
             )
         );
 
-        Assert.Contains(
-            "private static void ValidationModulesDependencies(global::Microsoft.Extensions.DependencyInjection.IServiceCollection services) => global::Microsoft.Extensions.DependencyInjection.GeneratorTestsValidationExtensions.AddGeneratorTestsValidators(services);",
-            source
-        );
+        source
+            .Should()
+            .Contain(
+                "private static void ValidationModulesDependencies(global::Microsoft.Extensions.DependencyInjection.IServiceCollection services) => global::Microsoft.Extensions.DependencyInjection.GeneratorTestsValidationExtensions.AddGeneratorTestsValidators(services);"
+            );
 
-        Assert.Equal(
-            1,
+        (
             source
                 .Split(
                     "global::Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddSingleton<"
                 )
                 .Length - 1
-        );
+        )
+            .Should()
+            .Be(1);
     }
 
     [VerifyTest]
@@ -125,15 +127,16 @@ public partial class EntryPointRegistrationTests
     {
         // A field initializer is the only thing referencing the method, and a trimmer that removes
         // it removes every registration with it.
-        Assert.Contains(
-            "[global::System.Diagnostics.CodeAnalysis.DynamicDependency(nameof(ValidationModulesDependencies))]",
-            Registration(
+        Registration(
                 WithModule(
                     "[DependencyModules.Runtime.Attributes.DependencyModule] public partial class ApplicationModule { }",
                     DependencyModuleAttribute
                 )
             )
-        );
+            .Should()
+            .Contain(
+                "[global::System.Diagnostics.CodeAnalysis.DynamicDependency(nameof(ValidationModulesDependencies))]"
+            );
     }
 
     [VerifyTest]
@@ -148,8 +151,8 @@ public partial class EntryPointRegistrationTests
             )
         );
 
-        Assert.Contains("\n    partial class ApplicationModule", source);
-        Assert.DoesNotContain("public partial class ApplicationModule", source);
+        source.Should().Contain("\n    partial class ApplicationModule");
+        source.Should().NotContain("public partial class ApplicationModule");
     }
 
     [VerifyTest]
@@ -164,8 +167,8 @@ public partial class EntryPointRegistrationTests
             )
         );
 
-        Assert.Contains("partial record class ApplicationModule", source);
-        Assert.DoesNotContain("partial class ApplicationModule", source);
+        source.Should().Contain("partial record class ApplicationModule");
+        source.Should().NotContain("partial class ApplicationModule");
     }
 
     [VerifyTest]
@@ -180,8 +183,8 @@ public partial class EntryPointRegistrationTests
             )
         );
 
-        Assert.Contains("class ValidationModule", source);
-        Assert.DoesNotContain("DependencyRegistry<", source);
+        source.Should().Contain("class ValidationModule");
+        source.Should().NotContain("DependencyRegistry<");
     }
 
     [VerifyTest]
@@ -196,7 +199,7 @@ public partial class EntryPointRegistrationTests
             )
         );
 
-        Assert.DoesNotContain("DependencyRegistry<", source);
+        source.Should().NotContain("DependencyRegistry<");
     }
 
     [VerifyTest]
@@ -211,7 +214,7 @@ public partial class EntryPointRegistrationTests
             )
         );
 
-        Assert.DoesNotContain("DependencyRegistry<", source);
+        source.Should().NotContain("DependencyRegistry<");
     }
 
     [VerifyTest]
@@ -221,9 +224,9 @@ public partial class EntryPointRegistrationTests
         // sibling module is what a consumer composes by hand, so it stays.
         var source = Registration(DependencyModuleAttribute + "\n" + ConstrainedType);
 
-        Assert.Contains("class ValidationModule", source);
-        Assert.Contains("IDependencyModule", source);
-        Assert.DoesNotContain("DependencyRegistry<", source);
+        source.Should().Contain("class ValidationModule");
+        source.Should().Contain("IDependencyModule");
+        source.Should().NotContain("DependencyRegistry<");
     }
 
     [VerifyTest]
@@ -238,8 +241,8 @@ public partial class EntryPointRegistrationTests
             )
         );
 
-        Assert.DoesNotContain("class ValidationModule", source);
-        Assert.DoesNotContain("IDependencyModule", source);
+        source.Should().NotContain("class ValidationModule");
+        source.Should().NotContain("IDependencyModule");
     }
 
     [VerifyTest]
@@ -255,7 +258,7 @@ public partial class EntryPointRegistrationTests
             )
         );
 
-        Assert.Equal(1, source.Split("DependencyRegistry<").Length - 1);
+        (source.Split("DependencyRegistry<").Length - 1).Should().Be(1);
     }
 
     [VerifyTest]
@@ -272,8 +275,8 @@ public partial class EntryPointRegistrationTests
             )
         );
 
-        Assert.Contains("DependencyRegistry<global::App.FirstModule>", source);
-        Assert.Contains("DependencyRegistry<global::App.SecondApp>", source);
+        source.Should().Contain("DependencyRegistry<global::App.FirstModule>");
+        source.Should().Contain("DependencyRegistry<global::App.SecondApp>");
     }
 
     [VerifyTest]
@@ -290,9 +293,9 @@ public partial class EntryPointRegistrationTests
             ("ValidationModules_Registration", "DependencyModules")
         );
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM6001");
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM6001");
 
-        Assert.Contains("App.FirstModule, App.SecondApp", diagnostic.GetMessage());
+        diagnostic.GetMessage().Should().Contain("App.FirstModule, App.SecondApp");
     }
 
     [VerifyTest]
@@ -306,7 +309,7 @@ public partial class EntryPointRegistrationTests
             ("ValidationModules_Registration", "DependencyModules")
         );
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM6001");
+        result.Diagnostics.Where(d => d.Id == "VM6001").Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -324,9 +327,9 @@ public partial class EntryPointRegistrationTests
 
         var source = result.Sources["GeneratedValidatorRegistration.g.cs"];
 
-        Assert.Contains("AddGeneratorTestsValidators", source);
-        Assert.DoesNotContain("DependencyRegistry<", source);
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM6001");
+        source.Should().Contain("AddGeneratorTestsValidators");
+        source.Should().NotContain("DependencyRegistry<");
+        result.Diagnostics.Where(d => d.Id == "VM6001").Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -340,9 +343,10 @@ public partial class EntryPointRegistrationTests
                 + "\n[DependencyModules.Runtime.Attributes.DependencyModule] public partial class ApplicationModule { }\n"
         );
 
-        Assert.Contains(
-            "global::DependencyModules.Runtime.Helpers.DependencyRegistry<global::ApplicationModule>.Add(ValidationModulesDependencies)",
-            source
-        );
+        source
+            .Should()
+            .Contain(
+                "global::DependencyModules.Runtime.Helpers.DependencyRegistry<global::ApplicationModule>.Add(ValidationModulesDependencies)"
+            );
     }
 }

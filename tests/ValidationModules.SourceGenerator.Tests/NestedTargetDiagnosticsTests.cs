@@ -1,5 +1,4 @@
 using Microsoft.CodeAnalysis;
-using Xunit;
 
 namespace ValidationModules.SourceGenerator.Tests;
 
@@ -43,12 +42,12 @@ public partial class NestedTargetDiagnosticsTests
             )
         );
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM1501");
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM1501");
 
-        Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
-        Assert.Contains("Address", diagnostic.GetMessage());
-        Assert.Contains("Home", diagnostic.GetMessage());
-        Assert.Contains("[ValidateNested]", diagnostic.GetMessage());
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Warning);
+        diagnostic.GetMessage().Should().Contain("Address");
+        diagnostic.GetMessage().Should().Contain("Home");
+        diagnostic.GetMessage().Should().Contain("[ValidateNested]");
     }
 
     [VerifyTest]
@@ -87,9 +86,9 @@ public partial class NestedTargetDiagnosticsTests
             )
         );
 
-        Assert.Single(result.Diagnostics, d => d.Id == "VM1501");
-        Assert.Empty(result.CompilationErrors);
-        Assert.DoesNotContain("AddressValidator", result.Sources["Sample.CustomerValidator.g.cs"]);
+        Single(result.Diagnostics, d => d.Id == "VM1501");
+        result.CompilationErrors.Should().BeEmpty();
+        result.Sources["Sample.CustomerValidator.g.cs"].Should().NotContain("AddressValidator");
     }
 
     [VerifyTest]
@@ -110,9 +109,9 @@ public partial class NestedTargetDiagnosticsTests
             )
         );
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM1501");
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains("AddressValidator", result.Sources["Sample.CustomerValidator.g.cs"]);
+        result.Diagnostics.Where(d => d.Id == "VM1501").Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
+        result.Sources["Sample.CustomerValidator.g.cs"].Should().Contain("AddressValidator");
     }
 
     [VerifyTest]
@@ -137,8 +136,8 @@ public partial class NestedTargetDiagnosticsTests
             ("ValidationModules_DataAnnotations", "Ignore")
         );
 
-        Assert.Single(result.Diagnostics, d => d.Id == "VM1501");
-        Assert.Empty(result.CompilationErrors);
+        Single(result.Diagnostics, d => d.Id == "VM1501");
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -159,10 +158,7 @@ public partial class NestedTargetDiagnosticsTests
             )
         );
 
-        Assert.Contains(
-            "Toy",
-            Assert.Single(result.Diagnostics, d => d.Id == "VM1501").GetMessage()
-        );
+        Single(result.Diagnostics, d => d.Id == "VM1501").GetMessage().Should().Contain("Toy");
     }
 
     [VerifyTest]
@@ -183,10 +179,7 @@ public partial class NestedTargetDiagnosticsTests
             )
         );
 
-        Assert.Contains(
-            "Product",
-            Assert.Single(result.Diagnostics, d => d.Id == "VM1501").GetMessage()
-        );
+        Single(result.Diagnostics, d => d.Id == "VM1501").GetMessage().Should().Contain("Product");
     }
 
     [VerifyTest]
@@ -206,7 +199,7 @@ public partial class NestedTargetDiagnosticsTests
             )
         );
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM1501");
+        result.Diagnostics.Where(d => d.Id == "VM1501").Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -229,7 +222,7 @@ public partial class NestedTargetDiagnosticsTests
             )
         );
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM1501");
+        result.Diagnostics.Where(d => d.Id == "VM1501").Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -258,7 +251,7 @@ public partial class NestedTargetDiagnosticsTests
             )
         );
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM1501");
+        result.Diagnostics.Where(d => d.Id == "VM1501").Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -284,7 +277,7 @@ public partial class NestedTargetDiagnosticsTests
             )
         );
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM1501");
+        result.Diagnostics.Where(d => d.Id == "VM1501").Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -309,13 +302,13 @@ public partial class NestedTargetDiagnosticsTests
             )
         );
 
-        Assert.Single(result.Diagnostics, d => d.Id == "VM1501");
-        Assert.Empty(result.CompilationErrors);
+        Single(result.Diagnostics, d => d.Id == "VM1501");
+        result.CompilationErrors.Should().BeEmpty();
 
         var validator = result.Sources["Sample.RecipeValidator.g.cs"];
 
-        Assert.DoesNotContain("AuthorValidator", validator);
-        Assert.Contains("Title", validator);
+        validator.Should().NotContain("AuthorValidator");
+        validator.Should().Contain("Title");
     }
 
     [VerifyTest]
@@ -337,9 +330,9 @@ public partial class NestedTargetDiagnosticsTests
             )
         );
 
-        Assert.Single(result.Diagnostics, d => d.Id == "VM1501");
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains("Sample.PetValidator.g.cs", result.Sources.Keys);
+        Single(result.Diagnostics, d => d.Id == "VM1501");
+        result.CompilationErrors.Should().BeEmpty();
+        result.Sources.Keys.Should().Contain("Sample.PetValidator.g.cs");
     }
 
     [VerifyTest]
@@ -364,17 +357,17 @@ public partial class NestedTargetDiagnosticsTests
             )
         );
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM1502");
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM1502");
 
-        Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
-        Assert.Contains("List", diagnostic.GetMessage());
-        Assert.Contains("Sections", diagnostic.GetMessage());
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM5002");
-        Assert.Empty(result.CompilationErrors);
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Warning);
+        diagnostic.GetMessage().Should().Contain("List");
+        diagnostic.GetMessage().Should().Contain("Sections");
+        result.Diagnostics.Where(d => d.Id == "VM5002").Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
 
         // Every other validator in the compilation is intact.
-        Assert.Contains("Sample.SectionValidator.g.cs", result.Sources.Keys);
-        Assert.Contains("Title", result.Sources["Sample.DocumentValidator.g.cs"]);
+        result.Sources.Keys.Should().Contain("Sample.SectionValidator.g.cs");
+        result.Sources["Sample.DocumentValidator.g.cs"].Should().Contain("Title");
     }
 
     [VerifyTest]
@@ -394,8 +387,8 @@ public partial class NestedTargetDiagnosticsTests
             )
         );
 
-        Assert.Single(result.Diagnostics, d => d.Id == "VM1502");
-        Assert.Empty(result.CompilationErrors);
+        Single(result.Diagnostics, d => d.Id == "VM1502");
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -417,8 +410,8 @@ public partial class NestedTargetDiagnosticsTests
             )
         );
 
-        Assert.Single(result.Diagnostics, d => d.Id == "VM1502");
-        Assert.Empty(result.CompilationErrors);
+        Single(result.Diagnostics, d => d.Id == "VM1502");
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -437,14 +430,14 @@ public partial class NestedTargetDiagnosticsTests
             )
         );
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM1505");
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM1505");
 
-        Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
-        Assert.Contains("StringBuilderValidator", diagnostic.GetMessage());
-        Assert.Contains("[ValidateNested] on 'Body'", diagnostic.GetMessage());
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM1501");
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains("Title", result.Sources["Sample.DocumentValidator.g.cs"]);
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Warning);
+        diagnostic.GetMessage().Should().Contain("StringBuilderValidator");
+        diagnostic.GetMessage().Should().Contain("[ValidateNested] on 'Body'");
+        result.Diagnostics.Where(d => d.Id == "VM1501").Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
+        result.Sources["Sample.DocumentValidator.g.cs"].Should().Contain("Title");
     }
 
     private const string ReferencedAddress = """
@@ -485,9 +478,9 @@ public partial class NestedTargetDiagnosticsTests
             OrderShippingToAReferencedAddress
         );
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id is "VM1501" or "VM1505");
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains("AddressValidator", result.Sources["Sample.OrderValidator.g.cs"]);
+        result.Diagnostics.Where(d => d.Id is "VM1501" or "VM1505").Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
+        result.Sources["Sample.OrderValidator.g.cs"].Should().Contain("AddressValidator");
     }
 
     [VerifyTest]
@@ -511,12 +504,9 @@ public partial class NestedTargetDiagnosticsTests
             OrderShippingToAReferencedAddress
         );
 
-        Assert.Contains(
-            "Address",
-            Assert.Single(result.Diagnostics, d => d.Id == "VM1505").GetMessage()
-        );
-        Assert.Empty(result.CompilationErrors);
-        Assert.DoesNotContain("AddressValidator", result.Sources["Sample.OrderValidator.g.cs"]);
+        Single(result.Diagnostics, d => d.Id == "VM1505").GetMessage().Should().Contain("Address");
+        result.CompilationErrors.Should().BeEmpty();
+        result.Sources["Sample.OrderValidator.g.cs"].Should().NotContain("AddressValidator");
     }
 
     private const string ReferencedNestedAddress = """
@@ -558,9 +548,9 @@ public partial class NestedTargetDiagnosticsTests
             OrderShippingToAReferencedNestedAddress
         );
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id is "VM1501" or "VM1505");
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains("Customer_AddressValidator", result.Sources["Sample.OrderValidator.g.cs"]);
+        result.Diagnostics.Where(d => d.Id is "VM1501" or "VM1505").Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
+        result.Sources["Sample.OrderValidator.g.cs"].Should().Contain("Customer_AddressValidator");
     }
 
     [VerifyTest]
@@ -571,11 +561,11 @@ public partial class NestedTargetDiagnosticsTests
             OrderShippingToAReferencedNestedAddress
         );
 
-        Assert.Contains(
-            "Customer_AddressValidator",
-            Assert.Single(result.Diagnostics, d => d.Id == "VM1505").GetMessage()
-        );
-        Assert.Empty(result.CompilationErrors);
+        Single(result.Diagnostics, d => d.Id == "VM1505")
+            .GetMessage()
+            .Should()
+            .Contain("Customer_AddressValidator");
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -596,8 +586,8 @@ public partial class NestedTargetDiagnosticsTests
                 """
         );
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id is "VM1501" or "VM1505");
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains("AddressValidator", result.Sources["Sample.OrderValidator.g.cs"]);
+        result.Diagnostics.Where(d => d.Id is "VM1501" or "VM1505").Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
+        result.Sources["Sample.OrderValidator.g.cs"].Should().Contain("AddressValidator");
     }
 }

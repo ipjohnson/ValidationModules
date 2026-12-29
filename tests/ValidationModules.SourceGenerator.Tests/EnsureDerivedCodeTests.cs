@@ -1,5 +1,4 @@
 using System.Linq;
-using Xunit;
 
 namespace ValidationModules.SourceGenerator.Tests;
 
@@ -40,16 +39,17 @@ public partial class EnsureDerivedCodeTests
             }
             """;
 
+    [VerifyHelper]
     private static string CodeFrom(string condition)
     {
         var result = GeneratorHarness.Run(Rules(condition));
 
-        Assert.Empty(result.CompilationErrors);
+        result.CompilationErrors.Should().BeEmpty();
 
         // The code is the second argument of the emitted report call, and VM3103 states it. Reading
         // it off the diagnostic keeps the assertion on what an author is told, not on emitter
         // formatting that is pinned by the golden files anyway.
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM3103").GetMessage();
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM3103").GetMessage();
         var opening = diagnostic.IndexOf('\'') + 1;
 
         return diagnostic.Substring(opening, diagnostic.IndexOf('\'', opening) - opening);
@@ -66,7 +66,7 @@ public partial class EnsureDerivedCodeTests
     [Row("x.Nights * 2 <= 30", "nights_times_2_less_than_or_equal_30")]
     public void TheGeneratorDerivesTheSameCodeTheTransformDoes(string condition, string expected)
     {
-        Assert.Equal(expected, CodeFrom(condition));
+        CodeFrom(condition).Should().Be(expected);
     }
 
     [VerifyTest]
@@ -78,7 +78,7 @@ public partial class EnsureDerivedCodeTests
     [Row("x.Notes.Count > 0", "notes_is_not_empty")]
     public void IdiomsAreRecognizedThroughTheGenerator(string condition, string expected)
     {
-        Assert.Equal(expected, CodeFrom(condition));
+        CodeFrom(condition).Should().Be(expected);
     }
 
     [VerifyTest]
@@ -88,22 +88,21 @@ public partial class EnsureDerivedCodeTests
     public void PunctuationInALiteralSurvivesTheGenerator(string condition, string expected)
     {
         // These two collided before punctuation was named, which is one wire code for two rules.
-        Assert.Equal(expected, CodeFrom(condition));
+        CodeFrom(condition).Should().Be(expected);
     }
 
     [VerifyTest]
     public void ALambdaParameterDoesNotReachTheCode()
     {
-        Assert.Equal(
-            CodeFrom("x.Notes.Any(n => n.Length > 2)"),
-            CodeFrom("x.Notes.Any(note => note.Length > 2)")
-        );
+        CodeFrom("x.Notes.Any(note => note.Length > 2)")
+            .Should()
+            .Be(CodeFrom("x.Notes.Any(n => n.Length > 2)"));
     }
 
     [VerifyTest]
     public void TheNullForgivingOperatorDoesNotReadAsANegation()
     {
-        Assert.Equal(CodeFrom("x.Guest!.Length > 3"), CodeFrom("x.Guest.Length > 3"));
+        CodeFrom("x.Guest.Length > 3").Should().Be(CodeFrom("x.Guest!.Length > 3"));
     }
 
     [VerifyTest]
@@ -113,7 +112,7 @@ public partial class EnsureDerivedCodeTests
         // client never sees.
         var result = GeneratorHarness.Run(Rules("x.Start < x.End"));
 
-        Assert.Contains("\"start_less_than_end\"", string.Concat(result.Sources.Values));
+        string.Concat(result.Sources.Values).Should().Contain("\"start_less_than_end\"");
     }
 
     [VerifyTest]
@@ -121,8 +120,8 @@ public partial class EnsureDerivedCodeTests
     {
         var result = GeneratorHarness.Run(Rules("x.Start < x.End, code: \"date_order\""));
 
-        Assert.Contains("\"date_order\"", string.Concat(result.Sources.Values));
-        Assert.DoesNotContain("start_less_than_end", string.Concat(result.Sources.Values));
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM3103");
+        string.Concat(result.Sources.Values).Should().Contain("\"date_order\"");
+        string.Concat(result.Sources.Values).Should().NotContain("start_less_than_end");
+        result.Diagnostics.Where(d => d.Id == "VM3103").Should().BeEmpty();
     }
 }

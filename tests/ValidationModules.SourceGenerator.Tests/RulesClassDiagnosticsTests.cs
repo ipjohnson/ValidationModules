@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.CodeAnalysis;
-using Xunit;
 
 namespace ValidationModules.SourceGenerator.Tests;
 
@@ -90,8 +89,8 @@ public partial class RulesClassDiagnosticsTests
     {
         var result = GeneratorHarness.Run(Rules($"        {statement}"));
 
-        Assert.Empty(Refusals(result));
-        Assert.Empty(result.CompilationErrors);
+        Refusals(result).Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -113,8 +112,8 @@ public partial class RulesClassDiagnosticsTests
             )
         );
 
-        Assert.Empty(Refusals(result));
-        Assert.Empty(result.CompilationErrors);
+        Refusals(result).Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     // VM3001 - the blacklist: v1-rejected exotica and mutation of the subject.
@@ -131,8 +130,7 @@ public partial class RulesClassDiagnosticsTests
 
         var reported = result.Diagnostics.Where(d => d.Id == "VM3001").ToList();
 
-        Assert.NotEmpty(reported);
-        Assert.All(reported, d => Assert.Equal(DiagnosticSeverity.Error, d.Severity));
+        reported.Should().OnlyContain(d => d.Severity == DiagnosticSeverity.Error);
     }
 
     [VerifyTest]
@@ -152,7 +150,7 @@ public partial class RulesClassDiagnosticsTests
             )
         );
 
-        Assert.Contains(result.Diagnostics, d => d.Id == "VM3001");
+        result.Diagnostics.Should().Contain(d => d.Id == "VM3001");
     }
 
     [VerifyTest]
@@ -160,10 +158,10 @@ public partial class RulesClassDiagnosticsTests
     {
         var result = GeneratorHarness.Run(Rules("        x.Mutable = \"a\";"));
 
-        Assert.Contains(
-            "ReservationRules",
-            Assert.Single(result.Diagnostics, d => d.Id == "VM3001").GetMessage()
-        );
+        Single(result.Diagnostics, d => d.Id == "VM3001")
+            .GetMessage()
+            .Should()
+            .Contain("ReservationRules");
     }
 
     [VerifyTest]
@@ -182,8 +180,8 @@ public partial class RulesClassDiagnosticsTests
             )
         );
 
-        Assert.Empty(Refusals(result));
-        Assert.Empty(result.CompilationErrors);
+        Refusals(result).Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     // VM3007 - a value argument that is not a member path, so the error would have no field.
@@ -196,10 +194,9 @@ public partial class RulesClassDiagnosticsTests
     {
         var result = GeneratorHarness.Run(Rules($"        {statement}"));
 
-        Assert.Equal(
-            DiagnosticSeverity.Error,
-            Assert.Single(result.Diagnostics, d => d.Id == "VM3007").Severity
-        );
+        Single(result.Diagnostics, d => d.Id == "VM3007")
+            .Severity.Should()
+            .Be(DiagnosticSeverity.Error);
     }
 
     [VerifyTest]
@@ -207,7 +204,7 @@ public partial class RulesClassDiagnosticsTests
     {
         var result = GeneratorHarness.Run(Rules("        rules.Require(x.Guest);"));
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM3007");
+        result.Diagnostics.Where(d => d.Id == "VM3007").Should().BeEmpty();
     }
 
     // VM3103 - the code an Ensure derived, stated where the rule was written.
@@ -217,10 +214,10 @@ public partial class RulesClassDiagnosticsTests
     {
         var result = GeneratorHarness.Run(Rules("        rules.Ensure(x.Start < x.End);"));
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM3103");
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM3103");
 
-        Assert.Equal(DiagnosticSeverity.Info, diagnostic.Severity);
-        Assert.Contains("start_less_than_end", diagnostic.GetMessage());
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Info);
+        diagnostic.GetMessage().Should().Contain("start_less_than_end");
     }
 
     [VerifyTest]
@@ -231,7 +228,7 @@ public partial class RulesClassDiagnosticsTests
             Rules("        rules.Ensure(x.Start < x.End, code: \"date_order\");")
         );
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM3103");
+        result.Diagnostics.Where(d => d.Id == "VM3103").Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -241,8 +238,8 @@ public partial class RulesClassDiagnosticsTests
         // used to take the whole class down with it.
         var result = GeneratorHarness.Run(Rules("        rules.Ensure(x.Start < x.End);"));
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains("start_less_than_end", string.Concat(result.Sources.Values));
+        result.CompilationErrors.Should().BeEmpty();
+        string.Concat(result.Sources.Values).Should().Contain("start_less_than_end");
     }
 
     // ValidationModules_CodeNamespace - opt-in, and only over the codes this assembly owns.
@@ -255,7 +252,7 @@ public partial class RulesClassDiagnosticsTests
             ("ValidationModules_CodeNamespace", "myapp")
         );
 
-        Assert.Contains("myapp.start_less_than_end", string.Concat(result.Sources.Values));
+        string.Concat(result.Sources.Values).Should().Contain("myapp.start_less_than_end");
     }
 
     [VerifyTest]
@@ -266,7 +263,7 @@ public partial class RulesClassDiagnosticsTests
             ("ValidationModules_CodeNamespace", "myapp")
         );
 
-        Assert.Contains("\"myapp.date_order\"", string.Concat(result.Sources.Values));
+        string.Concat(result.Sources.Values).Should().Contain("\"myapp.date_order\"");
     }
 
     [VerifyTest]
@@ -280,7 +277,7 @@ public partial class RulesClassDiagnosticsTests
             ("ValidationModules_CodeNamespace", "myapp")
         );
 
-        Assert.DoesNotContain("myapp.", string.Concat(result.Sources.Values));
+        string.Concat(result.Sources.Values).Should().NotContain("myapp.");
     }
 
     [VerifyTest]
@@ -302,7 +299,7 @@ public partial class RulesClassDiagnosticsTests
             ("ValidationModules_CodeNamespace", "myapp")
         );
 
-        Assert.Contains("\"myapp.guest_missing\"", string.Concat(result.Sources.Values));
+        string.Concat(result.Sources.Values).Should().Contain("\"myapp.guest_missing\"");
     }
 
     [VerifyTest]
@@ -310,7 +307,7 @@ public partial class RulesClassDiagnosticsTests
     {
         var result = GeneratorHarness.Run(Rules("        rules.Ensure(x.Start < x.End);"));
 
-        Assert.Contains("\"start_less_than_end\"", string.Concat(result.Sources.Values));
+        string.Concat(result.Sources.Values).Should().Contain("\"start_less_than_end\"");
     }
 
     /// <summary>
@@ -338,9 +335,9 @@ public partial class RulesClassDiagnosticsTests
             """
         );
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM3102");
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains("ctx.Report(\"a\", ", result.Sources["Sample.DerivedRules_Rules.g.cs"]);
+        result.Diagnostics.Where(d => d.Id == "VM3102").Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
+        result.Sources["Sample.DerivedRules_Rules.g.cs"].Should().Contain("ctx.Report(\"a\", ");
     }
 
     [VerifyTest]
@@ -364,9 +361,9 @@ public partial class RulesClassDiagnosticsTests
             """
         );
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM3102");
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains("ctx.Report(\"version\", ", result.Sources["Sample.AuditRules_Rules.g.cs"]);
+        result.Diagnostics.Where(d => d.Id == "VM3102").Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
+        result.Sources["Sample.AuditRules_Rules.g.cs"].Should().Contain("ctx.Report(\"version\", ");
     }
 
     // VM3102 - an Ensure whose condition touches no property and names no field.
@@ -380,10 +377,10 @@ public partial class RulesClassDiagnosticsTests
     {
         var result = GeneratorHarness.Run(Rules("rules.Range(x.Nights, 30, 1);"));
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM1101");
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM1101");
 
-        Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
-        Assert.StartsWith("The bounds on 'Nights' are inverted", diagnostic.GetMessage());
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
+        diagnostic.GetMessage().Should().StartWith("The bounds on 'Nights' are inverted");
     }
 
     [VerifyTest]
@@ -400,8 +397,8 @@ public partial class RulesClassDiagnosticsTests
     {
         var result = GeneratorHarness.Run(Rules(statement, extraMembers));
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM1101");
-        Assert.Empty(result.CompilationErrors);
+        result.Diagnostics.Where(d => d.Id == "VM1101").Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     /// <summary>
@@ -421,14 +418,16 @@ public partial class RulesClassDiagnosticsTests
     {
         var result = GeneratorHarness.Run(Rules(statement));
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM1101");
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM1101");
 
-        Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
-        Assert.Equal(
-            $"The bounds on '{member}' are inverted, so the constraint can never be satisfied. "
-                + "The minimum 10 exceeds the maximum 1. Swap the two bounds",
-            diagnostic.GetMessage()
-        );
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
+        diagnostic
+            .GetMessage()
+            .Should()
+            .Be(
+                $"The bounds on '{member}' are inverted, so the constraint can never be satisfied. "
+                    + "The minimum 10 exceeds the maximum 1. Swap the two bounds"
+            );
     }
 
     [VerifyTest]
@@ -448,8 +447,8 @@ public partial class RulesClassDiagnosticsTests
     {
         var result = GeneratorHarness.Run(Rules(statement, extraMembers));
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM1101");
-        Assert.Empty(result.CompilationErrors);
+        result.Diagnostics.Where(d => d.Id == "VM1101").Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -457,10 +456,9 @@ public partial class RulesClassDiagnosticsTests
     {
         var result = GeneratorHarness.Run(Rules("        rules.Ensure(1 < 2);"));
 
-        Assert.Equal(
-            DiagnosticSeverity.Error,
-            Assert.Single(result.Diagnostics, d => d.Id == "VM3102").Severity
-        );
+        Single(result.Diagnostics, d => d.Id == "VM3102")
+            .Severity.Should()
+            .Be(DiagnosticSeverity.Error);
     }
 
     [VerifyTest]
@@ -470,8 +468,8 @@ public partial class RulesClassDiagnosticsTests
         // over its extra parameters is the sanctioned case. The raw wire name is the author's.
         var result = GeneratorHarness.Run(Rules("        rules.Ensure(1 < 2, field: \"nights\");"));
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM3102");
-        Assert.Empty(result.CompilationErrors);
+        result.Diagnostics.Where(d => d.Id == "VM3102").Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -479,7 +477,7 @@ public partial class RulesClassDiagnosticsTests
     {
         var result = GeneratorHarness.Run(Rules("        rules.Ensure(x.Start < x.End);"));
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM3102");
+        result.Diagnostics.Where(d => d.Id == "VM3102").Should().BeEmpty();
     }
 
     // Instance state is impossible by the language now, not by diagnostics.
@@ -496,7 +494,7 @@ public partial class RulesClassDiagnosticsTests
             )
         );
 
-        Assert.NotEmpty(result.CompilationErrors);
+        result.CompilationErrors.Should().NotBeEmpty();
     }
 
     // VM3002 - the builder flowing where the reader cannot follow.
@@ -514,7 +512,7 @@ public partial class RulesClassDiagnosticsTests
     {
         var result = GeneratorHarness.Run(Rules($"        {statement}", extraMembers));
 
-        Assert.Contains(result.Diagnostics, d => d.Id == "VM3002");
+        result.Diagnostics.Should().Contain(d => d.Id == "VM3002");
     }
 
     // VM3004 - transcribed code that cannot compile in the companion file.
@@ -529,10 +527,10 @@ public partial class RulesClassDiagnosticsTests
     {
         var result = GeneratorHarness.Run(Rules($"        {statement}", extraMembers));
 
-        var reported = Assert.Single(result.Diagnostics, d => d.Id == "VM3004");
+        var reported = Single(result.Diagnostics, d => d.Id == "VM3004");
 
-        Assert.Equal(DiagnosticSeverity.Error, reported.Severity);
-        Assert.Contains("internal", reported.GetMessage());
+        reported.Severity.Should().Be(DiagnosticSeverity.Error);
+        reported.GetMessage().Should().Contain("internal");
     }
 
     // VM3003 - islands inside scopes the reader cannot expand them in.
@@ -545,7 +543,7 @@ public partial class RulesClassDiagnosticsTests
     {
         var result = GeneratorHarness.Run(Rules($"        {statement}"));
 
-        Assert.Contains(result.Diagnostics, d => d.Id == "VM3003");
+        result.Diagnostics.Should().Contain(d => d.Id == "VM3003");
     }
 
     /// <summary>
@@ -572,11 +570,11 @@ public partial class RulesClassDiagnosticsTests
     {
         var result = GeneratorHarness.Run(Rules($"        {statement}"));
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM3003");
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM3003");
 
-        Assert.Contains($"uses rules.Context inside {scope}", diagnostic.GetMessage());
-        Assert.Contains("foreach", diagnostic.GetMessage());
-        Assert.Empty(result.CompilationErrors);
+        diagnostic.GetMessage().Should().Contain($"uses rules.Context inside {scope}");
+        diagnostic.GetMessage().Should().Contain("foreach");
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -588,8 +586,8 @@ public partial class RulesClassDiagnosticsTests
             )
         );
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Severity == DiagnosticSeverity.Error);
-        Assert.Empty(result.CompilationErrors);
+        result.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error).Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     // VM3101 - a Require that can never fail.
@@ -603,9 +601,9 @@ public partial class RulesClassDiagnosticsTests
         // line, not a CS0452 about the wrong overload.
         var result = GeneratorHarness.Run(Rules("        rules.Require(x.Nights);"));
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.Single(result.Diagnostics, d => d.Id == "VM3101");
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM3001");
+        result.CompilationErrors.Should().BeEmpty();
+        Single(result.Diagnostics, d => d.Id == "VM3101");
+        result.Diagnostics.Where(d => d.Id == "VM3001").Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -615,10 +613,9 @@ public partial class RulesClassDiagnosticsTests
         // diagnoses the rule that can never fail.
         var result = GeneratorHarness.Run(Rules("        rules.Require<int>(x.Nights);"));
 
-        Assert.Equal(
-            DiagnosticSeverity.Error,
-            Assert.Single(result.Diagnostics, d => d.Id == "VM3101").Severity
-        );
+        Single(result.Diagnostics, d => d.Id == "VM3101")
+            .Severity.Should()
+            .Be(DiagnosticSeverity.Error);
     }
 
     /// <summary>
@@ -639,9 +636,9 @@ public partial class RulesClassDiagnosticsTests
     {
         var result = GeneratorHarness.Run(ImmutableArrayRules(statement));
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id is "VM3101" or "VM3001");
-        Assert.Contains(expected, result.Sources["Sample.OrderRules_Rules.g.cs"]);
+        result.CompilationErrors.Should().BeEmpty();
+        result.Diagnostics.Where(d => d.Id is "VM3101" or "VM3001").Should().BeEmpty();
+        result.Sources["Sample.OrderRules_Rules.g.cs"].Should().Contain(expected);
     }
 
     /// <summary>
@@ -656,7 +653,7 @@ public partial class RulesClassDiagnosticsTests
             ImmutableArrayRules("rules.RequireAllowingEmpty(x.Skus);")
         );
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM3101");
-        Assert.Single(result.Diagnostics, d => d.Id == "VM3001");
+        result.Diagnostics.Where(d => d.Id == "VM3101").Should().BeEmpty();
+        Single(result.Diagnostics, d => d.Id == "VM3001");
     }
 }

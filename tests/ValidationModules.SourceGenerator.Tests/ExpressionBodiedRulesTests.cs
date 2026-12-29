@@ -1,5 +1,3 @@
-using Xunit;
-
 namespace ValidationModules.SourceGenerator.Tests;
 
 /// <summary>
@@ -48,9 +46,9 @@ public partial class ExpressionBodiedRulesTests
 
         // CS8785 is how a generator exception surfaces, and it is a warning - so a test asserting
         // only on errors would have passed while the generator produced nothing at all.
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "CS8785");
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains(result.Sources, source => source.Key.Contains("ModelValidator"));
+        result.Diagnostics.Where(d => d.Id == "CS8785").Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
+        result.Sources.Keys.Should().Contain(key => key.Contains("ModelValidator"));
     }
 
     /// <summary>
@@ -64,14 +62,14 @@ public partial class ExpressionBodiedRulesTests
         var arrow = GeneratorHarness.Run(Rules(Arrow));
         var block = GeneratorHarness.Run(Rules(Block));
 
-        Assert.Equal(
-            block.Sources.Single(s => s.Key.Contains("_Rules")).Value,
-            arrow.Sources.Single(s => s.Key.Contains("_Rules")).Value
-        );
-        Assert.Equal(
-            block.Sources.Single(s => s.Key.Contains("ModelValidator")).Value,
-            arrow.Sources.Single(s => s.Key.Contains("ModelValidator")).Value
-        );
+        arrow
+            .Sources.Single(s => s.Key.Contains("_Rules"))
+            .Value.Should()
+            .Be(block.Sources.Single(s => s.Key.Contains("_Rules")).Value);
+        arrow
+            .Sources.Single(s => s.Key.Contains("ModelValidator"))
+            .Value.Should()
+            .Be(block.Sources.Single(s => s.Key.Contains("ModelValidator")).Value);
     }
 
     /// <summary>
@@ -83,12 +81,12 @@ public partial class ExpressionBodiedRulesTests
     {
         var result = GeneratorHarness.Run(Rules(" => System.Console.WriteLine(x.Name);"));
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "CS8785");
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains(
-            "System.Console.WriteLine(x.Name);",
-            result.Sources.Single(s => s.Key.Contains("_Rules")).Value
-        );
+        result.Diagnostics.Where(d => d.Id == "CS8785").Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
+        result
+            .Sources.Single(s => s.Key.Contains("_Rules"))
+            .Value.Should()
+            .Contain("System.Console.WriteLine(x.Name);");
     }
 
     /// <summary>
@@ -116,7 +114,7 @@ public partial class ExpressionBodiedRulesTests
             """
         );
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "CS8785");
-        Assert.Contains(result.Diagnostics, d => d.Id == "VM3002");
+        result.Diagnostics.Where(d => d.Id == "CS8785").Should().BeEmpty();
+        result.Diagnostics.Should().Contain(d => d.Id == "VM3002");
     }
 }

@@ -1,5 +1,4 @@
 using ValidationModules.SourceGenerator.Tests.Infrastructure;
-using Xunit;
 
 namespace ValidationModules.SourceGenerator.Tests;
 
@@ -14,11 +13,12 @@ public partial class StructuredEmissionTests
     private const string InfoType = "global::ValidationModules.ValidationMessageInfo";
     private const string Templates = "global::ValidationModules.ValidationMessageTemplates";
 
+    [VerifyHelper]
     private static string Emit(string source, params (string Key, string Value)[] properties)
     {
         var result = GeneratorHarness.Run(source, properties);
 
-        Assert.Empty(result.CompilationErrors);
+        result.CompilationErrors.Should().BeEmpty();
 
         return result.Sources.Single(pair => pair.Key.Contains("Validator.g.cs")).Value;
     }
@@ -46,11 +46,12 @@ public partial class StructuredEmissionTests
 
         // The helper call carries no value argument, and the structured reports pass null - the
         // capture is absent from the compiled output, not merely disabled at run time.
-        Assert.DoesNotContain("value: value.", emitted);
-        Assert.Contains(
-            "ctx.Report(\"age\", global::ValidationModules.ValidationCodes.Range, null, _message",
-            emitted
-        );
+        emitted.Should().NotContain("value: value.");
+        emitted
+            .Should()
+            .Contain(
+                "ctx.Report(\"age\", global::ValidationModules.ValidationCodes.Range, null, _message"
+            );
     }
 
     [VerifyTest]
@@ -74,8 +75,8 @@ public partial class StructuredEmissionTests
 
         var fields = emitted.Split($"new {InfoType}(").Length - 1;
 
-        Assert.Equal(1, fields);
-        Assert.Contains($"{Templates}.StringLengthBetween, 1, 100", emitted);
+        fields.Should().Be(1);
+        emitted.Should().Contain($"{Templates}.StringLengthBetween, 1, 100");
     }
 
     [VerifyTest]
@@ -96,8 +97,8 @@ public partial class StructuredEmissionTests
 
         // The XML-doc contract on ValidationConstraintAttribute.Message, finally honoured - and
         // at generation time, where the field is a literal, not per failure.
-        Assert.Contains("\"name really needs a value!\"", emitted);
-        Assert.DoesNotContain("{field}", emitted);
+        emitted.Should().Contain("\"name really needs a value!\"");
+        emitted.Should().NotContain("{field}");
     }
 
     [VerifyTest]
@@ -119,7 +120,7 @@ public partial class StructuredEmissionTests
         // {1} is StringLength's maximum - the attribute's own FormatErrorMessage order - baked as
         // a constant; {0} is the display name the front end resolved. Classic DataAnnotations
         // formatted this per failure; here the wire carries finished text.
-        Assert.Contains("\"The field Name is over 3 chars\"", emitted);
+        emitted.Should().Contain("\"The field Name is over 3 chars\"");
     }
 
     [VerifyTest]
@@ -145,11 +146,12 @@ public partial class StructuredEmissionTests
         // A direct static property read, wrapped so it is consulted per render - which is what
         // lets a resx accessor's culture fallback work - with the holes rendered in
         // DataAnnotations' own dialect. Nothing resolves reflectively.
-        Assert.Contains(
-            "new global::ValidationModules.DelegateMessageProvider(static () => global::Sample.Msgs.NameRequired)",
-            emitted
-        );
-        Assert.Contains("DataAnnotationsHoles = true", emitted);
+        emitted
+            .Should()
+            .Contain(
+                "new global::ValidationModules.DelegateMessageProvider(static () => global::Sample.Msgs.NameRequired)"
+            );
+        emitted.Should().Contain("DataAnnotationsHoles = true");
     }
 
     [VerifyTest]
@@ -168,8 +170,8 @@ public partial class StructuredEmissionTests
             """
         );
 
-        Assert.Contains($"{Templates}.DeniedValues, \"admin, root\"", emitted);
-        Assert.DoesNotContain($"{Templates}.AllowedValues", emitted);
+        emitted.Should().Contain($"{Templates}.DeniedValues, \"admin, root\"");
+        emitted.Should().NotContain($"{Templates}.AllowedValues");
     }
 
     [VerifyTest]
@@ -188,7 +190,7 @@ public partial class StructuredEmissionTests
             """
         );
 
-        Assert.Contains($"{Templates}.RangeGreaterAndAtMost, 0, 30", emitted);
+        emitted.Should().Contain($"{Templates}.RangeGreaterAndAtMost, 0, 30");
     }
 
     [VerifyTest]
@@ -211,7 +213,7 @@ public partial class StructuredEmissionTests
             """
         );
 
-        Assert.Contains($"{Templates}.EnumFlags", emitted);
+        emitted.Should().Contain($"{Templates}.EnumFlags");
     }
 
     [VerifyTest]
@@ -232,10 +234,11 @@ public partial class StructuredEmissionTests
 
         // The report call - and with it the box for a failing value type - is a conjunct of the
         // failed test, so a clean pass allocates nothing for capture.
-        Assert.Contains(
-            "if ((value.Age < 0 || value.Age > 30) && ctx.Report(\"age\", "
-                + "global::ValidationModules.ValidationCodes.Range, value.Age, _message0).ShouldStop)",
-            emitted
-        );
+        emitted
+            .Should()
+            .Contain(
+                "if ((value.Age < 0 || value.Age > 30) && ctx.Report(\"age\", "
+                    + "global::ValidationModules.ValidationCodes.Range, value.Age, _message0).ShouldStop)"
+            );
     }
 }

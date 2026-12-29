@@ -1,5 +1,4 @@
 using Microsoft.CodeAnalysis;
-using Xunit;
 
 namespace ValidationModules.SourceGenerator.Tests;
 
@@ -40,10 +39,9 @@ public partial class GenericModelDiagnosticsTests
     {
         var result = GeneratorHarness.Run(Generic);
 
-        Assert.Equal(
-            DiagnosticSeverity.Error,
-            Assert.Single(result.Diagnostics, d => d.Id == "VM1010").Severity
-        );
+        Single(result.Diagnostics, d => d.Id == "VM1010")
+            .Severity.Should()
+            .Be(DiagnosticSeverity.Error);
     }
 
     [VerifyTest]
@@ -53,18 +51,17 @@ public partial class GenericModelDiagnosticsTests
         // leave the CS0246s on top of it.
         var result = GeneratorHarness.Run(Generic);
 
-        Assert.Empty(result.CompilationErrors);
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
     public void VM1010_NamesTheTypeAndSaysWhatToDoInstead()
     {
-        var message = Assert
-            .Single(GeneratorHarness.Run(Generic).Diagnostics, d => d.Id == "VM1010")
+        var message = Single(GeneratorHarness.Run(Generic).Diagnostics, d => d.Id == "VM1010")
             .GetMessage();
 
-        Assert.Contains("Envelope", message);
-        Assert.Contains("closed", message);
+        message.Should().Contain("Envelope");
+        message.Should().Contain("closed");
     }
 
     [VerifyTest]
@@ -82,8 +79,8 @@ public partial class GenericModelDiagnosticsTests
             """
         );
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM1010");
-        Assert.Empty(result.CompilationErrors);
+        result.Diagnostics.Where(d => d.Id == "VM1010").Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -107,7 +104,7 @@ public partial class GenericModelDiagnosticsTests
             """
         );
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM1010");
-        Assert.Empty(result.CompilationErrors);
+        result.Diagnostics.Where(d => d.Id == "VM1010").Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
     }
 }

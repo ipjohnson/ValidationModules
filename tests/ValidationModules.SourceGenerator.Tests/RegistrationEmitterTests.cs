@@ -1,5 +1,4 @@
 using ValidationModules.SourceGenerator.Tests.Infrastructure;
-using Xunit;
 
 namespace ValidationModules.SourceGenerator.Tests;
 
@@ -37,6 +36,7 @@ public partial class RegistrationEmitterTests
     /// text is still worth pinning; the integration project under integ-tests/ is what proves the
     /// module compiles and runs.
     /// </param>
+    [VerifyHelper]
     private static string Registration(
         bool compiles,
         params (string Key, string Value)[] properties
@@ -46,7 +46,7 @@ public partial class RegistrationEmitterTests
 
         if (compiles)
         {
-            Assert.Empty(result.CompilationErrors);
+            result.CompilationErrors.Should().BeEmpty();
         }
 
         return result.Sources.TryGetValue("GeneratedValidatorRegistration.g.cs", out var source)
@@ -84,22 +84,24 @@ public partial class RegistrationEmitterTests
             ("ValidationModules_Registration", "DependencyModules")
         );
 
-        Assert.Contains(
-            "global::Microsoft.Extensions.DependencyInjection.GeneratorTestsValidationExtensions.AddGeneratorTestsValidators(services);",
-            source
-        );
+        source
+            .Should()
+            .Contain(
+                "global::Microsoft.Extensions.DependencyInjection.GeneratorTestsValidationExtensions.AddGeneratorTestsValidators(services);"
+            );
 
         // The validator registrations appear once, in the extension — not again inside the module.
         // Anchored on the qualified ServiceCollectionServiceExtensions call rather than bare
         // "AddSingleton<", which also matches inside the TryAddSingleton that registers the namer.
-        Assert.Equal(
-            2,
+        (
             source
                 .Split(
                     "global::Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddSingleton<"
                 )
                 .Length - 1
-        );
+        )
+            .Should()
+            .Be(2);
     }
 
     [VerifyTest]
@@ -107,10 +109,9 @@ public partial class RegistrationEmitterTests
     {
         // The escape hatch for DM arriving transitively into a project that does not want its
         // validators in a module.
-        Assert.Equal(
-            "<no registration emitted>",
-            Registration(("ValidationModules_Registration", "None"))
-        );
+        Registration(("ValidationModules_Registration", "None"))
+            .Should()
+            .Be("<no registration emitted>");
     }
 
     [VerifyTest]
@@ -118,8 +119,8 @@ public partial class RegistrationEmitterTests
     {
         // The harness compilation does not reference DependencyModules, so this is the probe's
         // negative answer rather than an explicit setting.
-        Assert.Contains("AddGeneratorTestsValidators", Registration());
-        Assert.DoesNotContain("IDependencyModule", Registration());
+        Registration().Should().Contain("AddGeneratorTestsValidators");
+        Registration().Should().NotContain("IDependencyModule");
     }
 
     [VerifyTest]
@@ -127,7 +128,7 @@ public partial class RegistrationEmitterTests
     {
         // Where a composition root has already imported, so the method turns up on IntelliSense
         // after `services.Add` without a second using.
-        Assert.Contains("namespace Microsoft.Extensions.DependencyInjection", Registration());
+        Registration().Should().Contain("namespace Microsoft.Extensions.DependencyInjection");
     }
 
     [VerifyTest]
@@ -137,8 +138,8 @@ public partial class RegistrationEmitterTests
         // anyone hand-building a table. Nothing generates one.
         var source = Registration();
 
-        Assert.DoesNotContain("GeneratedValidators", source);
-        Assert.DoesNotContain("ValidatorRegistration", source);
+        source.Should().NotContain("GeneratedValidators");
+        source.Should().NotContain("ValidatorRegistration");
     }
 
     [VerifyTest]
@@ -157,10 +158,11 @@ public partial class RegistrationEmitterTests
             ? Registration()
             : Registration(("ValidationModules_FieldNaming", policy));
 
-        Assert.Contains(
-            $"TryAddSingleton<global::ValidationModules.Naming.IValidationFieldNamer>(services, global::ValidationModules.Naming.{expected}.Instance)",
-            source
-        );
+        source
+            .Should()
+            .Contain(
+                $"TryAddSingleton<global::ValidationModules.Naming.IValidationFieldNamer>(services, global::ValidationModules.Naming.{expected}.Instance)"
+            );
     }
 
     [VerifyTest]
@@ -202,8 +204,8 @@ public partial class RegistrationEmitterTests
             .Select(name => source.IndexOf(name, StringComparison.Ordinal))
             .ToList();
 
-        Assert.All(order, index => Assert.True(index >= 0));
-        Assert.Equal(order.OrderBy(index => index).ToList(), order);
+        order.Should().OnlyContain(index => index >= 0);
+        order.Should().Equal(order.OrderBy(index => index).ToList());
     }
 
     [VerifyTest]
@@ -219,7 +221,7 @@ public partial class RegistrationEmitterTests
             """
         );
 
-        Assert.DoesNotContain("GeneratedValidatorRegistration.g.cs", result.Sources.Keys);
+        result.Sources.Keys.Should().NotContain("GeneratedValidatorRegistration.g.cs");
     }
 
     [VerifyTest]
@@ -243,9 +245,10 @@ public partial class RegistrationEmitterTests
             "GeneratedValidatorRegistration.g.cs"
         ];
 
-        Assert.Contains(
-            $"public static global::Microsoft.Extensions.DependencyInjection.IServiceCollection {expected}(",
-            source
-        );
+        source
+            .Should()
+            .Contain(
+                $"public static global::Microsoft.Extensions.DependencyInjection.IServiceCollection {expected}("
+            );
     }
 }

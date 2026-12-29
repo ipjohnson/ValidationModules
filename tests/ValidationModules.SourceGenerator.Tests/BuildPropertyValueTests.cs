@@ -1,5 +1,4 @@
 using Microsoft.CodeAnalysis;
-using Xunit;
 
 namespace ValidationModules.SourceGenerator.Tests;
 
@@ -37,8 +36,8 @@ public partial class BuildPropertyValueTests
     {
         var result = GeneratorHarness.Run(Source, ("ValidationModules_FieldNaming", setting));
 
-        Assert.Contains("\"display_name\"", result.Sources["Sample.ProfileValidator.g.cs"]);
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM5004");
+        result.Sources["Sample.ProfileValidator.g.cs"].Should().Contain("\"display_name\"");
+        result.Diagnostics.Where(d => d.Id == "VM5004").Should().BeEmpty();
     }
 
     /// <summary>
@@ -50,10 +49,10 @@ public partial class BuildPropertyValueTests
     {
         var result = GeneratorHarness.Run(Source, ("ValidationModules_FieldNaming", "snakecase"));
 
-        Assert.Contains(
-            "global::ValidationModules.Naming.SnakeCaseFieldNamer.Instance",
-            result.Sources["GeneratedValidatorRegistration.g.cs"]
-        );
+        result
+            .Sources["GeneratedValidatorRegistration.g.cs"]
+            .Should()
+            .Contain("global::ValidationModules.Naming.SnakeCaseFieldNamer.Instance");
     }
 
     [VerifyTest]
@@ -63,8 +62,8 @@ public partial class BuildPropertyValueTests
     {
         var result = GeneratorHarness.Run(Source, ("ValidationModules_PatternPolicy", setting));
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM1301");
-        Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM1301");
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
     }
 
     [VerifyTest]
@@ -76,11 +75,11 @@ public partial class BuildPropertyValueTests
             ("ValidationModules_Registration", "dependencymodules")
         );
 
-        Assert.DoesNotContain("GeneratedValidatorRegistration.g.cs", none.Sources.Keys);
-        Assert.Contains(
-            "IDependencyModule",
-            modules.Sources["GeneratedValidatorRegistration.g.cs"]
-        );
+        none.Sources.Keys.Should().NotContain("GeneratedValidatorRegistration.g.cs");
+        modules
+            .Sources["GeneratedValidatorRegistration.g.cs"]
+            .Should()
+            .Contain("IDependencyModule");
     }
 
     [VerifyTest]
@@ -109,14 +108,16 @@ public partial class BuildPropertyValueTests
     {
         var result = GeneratorHarness.Run(Source, (property, setting));
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM5004");
-        Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
-        Assert.Equal(Location.None, diagnostic.Location);
-        Assert.Equal(
-            $"{property} is '{setting}', which is not a value it accepts, so the generator uses "
-                + $"the default, {fallback}. Set it to {accepted}",
-            diagnostic.GetMessage()
-        );
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM5004");
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Warning);
+        diagnostic.Location.Should().Be(Location.None);
+        diagnostic
+            .GetMessage()
+            .Should()
+            .Be(
+                $"{property} is '{setting}', which is not a value it accepts, so the generator uses "
+                    + $"the default, {fallback}. Set it to {accepted}"
+            );
     }
 
     [VerifyTest]
@@ -124,11 +125,11 @@ public partial class BuildPropertyValueTests
     {
         var result = GeneratorHarness.Run(Source, ("ValidationModules_FieldNaming", "snake_case"));
 
-        Assert.Contains("\"displayName\"", result.Sources["Sample.ProfileValidator.g.cs"]);
-        Assert.Contains(
-            "global::ValidationModules.Naming.CamelCaseFieldNamer.Instance",
-            result.Sources["GeneratedValidatorRegistration.g.cs"]
-        );
+        result.Sources["Sample.ProfileValidator.g.cs"].Should().Contain("\"displayName\"");
+        result
+            .Sources["GeneratedValidatorRegistration.g.cs"]
+            .Should()
+            .Contain("global::ValidationModules.Naming.CamelCaseFieldNamer.Instance");
     }
 
     [VerifyTest]
@@ -140,8 +141,8 @@ public partial class BuildPropertyValueTests
             ("ValidationModules_PatternPolicy", "Strict")
         );
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM1301");
-        Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM1301");
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
     }
 
     /// <summary>
@@ -162,8 +163,8 @@ public partial class BuildPropertyValueTests
             ("ValidationModules_Registration", "Services")
         );
 
-        Assert.DoesNotContain("GeneratedValidatorRegistration.g.cs", result.Sources.Keys);
-        Assert.Single(result.Diagnostics, d => d.Id == "VM5004");
+        result.Sources.Keys.Should().NotContain("GeneratedValidatorRegistration.g.cs");
+        Single(result.Diagnostics, d => d.Id == "VM5004");
     }
 
     [VerifyTest]
@@ -180,19 +181,20 @@ public partial class BuildPropertyValueTests
             .Select(d => d.GetMessage())
             .ToList();
 
-        Assert.Equal(2, messages.Count);
-        Assert.Contains(
-            messages,
-            m =>
+        messages.Count.Should().Be(2);
+        messages
+            .Should()
+            .Contain(m =>
                 m.StartsWith(
                     "ValidationModules_FieldNaming is 'snake_case'",
                     StringComparison.Ordinal
                 )
-        );
-        Assert.Contains(
-            messages,
-            m => m.StartsWith("ValidationModules_FailFast is 'Off'", StringComparison.Ordinal)
-        );
+            );
+        messages
+            .Should()
+            .Contain(m =>
+                m.StartsWith("ValidationModules_FailFast is 'Off'", StringComparison.Ordinal)
+            );
     }
 
     /// <summary>
@@ -218,6 +220,6 @@ public partial class BuildPropertyValueTests
     {
         var result = GeneratorHarness.Run(Source, (property, setting));
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM5004");
+        result.Diagnostics.Where(d => d.Id == "VM5004").Should().BeEmpty();
     }
 }

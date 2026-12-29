@@ -1,5 +1,4 @@
 using Microsoft.CodeAnalysis;
-using Xunit;
 
 namespace ValidationModules.SourceGenerator.Tests;
 
@@ -39,16 +38,16 @@ public partial class NestedTypeNameTests
     {
         var result = GeneratorHarness.Run(TwoNestedItems);
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM5002");
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains(
-            "class Order_ItemValidator",
-            result.Sources["Shop.Order_ItemValidator.g.cs"]
-        );
-        Assert.Contains(
-            "class Invoice_ItemValidator",
-            result.Sources["Shop.Invoice_ItemValidator.g.cs"]
-        );
+        result.Diagnostics.Where(d => d.Id == "VM5002").Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
+        result
+            .Sources["Shop.Order_ItemValidator.g.cs"]
+            .Should()
+            .Contain("class Order_ItemValidator");
+        result
+            .Sources["Shop.Invoice_ItemValidator.g.cs"]
+            .Should()
+            .Contain("class Invoice_ItemValidator");
     }
 
     [VerifyTest]
@@ -58,14 +57,16 @@ public partial class NestedTypeNameTests
             "GeneratedValidatorRegistration.g.cs"
         ];
 
-        Assert.Contains(
-            "global::ValidationModules.IValidatorFor<global::Shop.Order.Item>, global::Shop.Order_ItemValidator>",
-            registration
-        );
-        Assert.Contains(
-            "global::ValidationModules.IValidatorFor<global::Shop.Invoice.Item>, global::Shop.Invoice_ItemValidator>",
-            registration
-        );
+        registration
+            .Should()
+            .Contain(
+                "global::ValidationModules.IValidatorFor<global::Shop.Order.Item>, global::Shop.Order_ItemValidator>"
+            );
+        registration
+            .Should()
+            .Contain(
+                "global::ValidationModules.IValidatorFor<global::Shop.Invoice.Item>, global::Shop.Invoice_ItemValidator>"
+            );
     }
 
     [VerifyTest]
@@ -85,8 +86,8 @@ public partial class NestedTypeNameTests
             """
         );
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains("Outer_Middle_InnerValidator.g.cs", result.Sources.Keys);
+        result.CompilationErrors.Should().BeEmpty();
+        result.Sources.Keys.Should().Contain("Outer_Middle_InnerValidator.g.cs");
     }
 
     [VerifyTest]
@@ -102,7 +103,7 @@ public partial class NestedTypeNameTests
             """
         );
 
-        Assert.Contains("class CustomerValidator", result.Sources["CustomerValidator.g.cs"]);
+        result.Sources["CustomerValidator.g.cs"].Should().Contain("class CustomerValidator");
     }
 
     /// <summary>
@@ -142,16 +143,16 @@ public partial class NestedTypeNameTests
             """
         );
 
-        Assert.Empty(result.CompilationErrors);
+        result.CompilationErrors.Should().BeEmpty();
 
         var order = result.Sources["Shop.OrderValidator.g.cs"];
 
-        Assert.Contains("new global::Shop.Order_ItemValidator()", order);
-        Assert.Contains("global::Shop.Order_BundleValidator", order);
-        Assert.Contains(
-            "new global::Shop.Invoice_ItemValidator()",
-            result.Sources["Shop.InvoiceValidator.g.cs"]
-        );
+        order.Should().Contain("new global::Shop.Order_ItemValidator()");
+        order.Should().Contain("global::Shop.Order_BundleValidator");
+        result
+            .Sources["Shop.InvoiceValidator.g.cs"]
+            .Should()
+            .Contain("new global::Shop.Invoice_ItemValidator()");
     }
 
     /// <summary>
@@ -183,17 +184,17 @@ public partial class NestedTypeNameTests
             """
         );
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM5002");
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains(
-            "class Order_ItemDynamicValidator",
-            result.Sources["Shop.Order_ItemValidator.g.cs"]
-        );
-        Assert.Contains(
-            "class Invoice_ItemDynamicValidator",
-            result.Sources["Shop.Invoice_ItemValidator.g.cs"]
-        );
-        Assert.Contains("\"Invoice.Item\")", result.Sources["Shop.Invoice_ItemValidator.g.cs"]);
+        result.Diagnostics.Where(d => d.Id == "VM5002").Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
+        result
+            .Sources["Shop.Order_ItemValidator.g.cs"]
+            .Should()
+            .Contain("class Order_ItemDynamicValidator");
+        result
+            .Sources["Shop.Invoice_ItemValidator.g.cs"]
+            .Should()
+            .Contain("class Invoice_ItemDynamicValidator");
+        result.Sources["Shop.Invoice_ItemValidator.g.cs"].Should().Contain("\"Invoice.Item\")");
     }
 
     /// <summary>
@@ -227,10 +228,10 @@ public partial class NestedTypeNameTests
             """
         );
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM5002");
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains("Shop.Order_Rules_Rules.g.cs", result.Sources.Keys);
-        Assert.Contains("Shop.Invoice_Rules_Rules.g.cs", result.Sources.Keys);
+        result.Diagnostics.Where(d => d.Id == "VM5002").Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
+        result.Sources.Keys.Should().Contain("Shop.Order_Rules_Rules.g.cs");
+        result.Sources.Keys.Should().Contain("Shop.Invoice_Rules_Rules.g.cs");
     }
 
     [VerifyTest]
@@ -268,10 +269,10 @@ public partial class NestedTypeNameTests
             """
         );
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM5002");
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains("Shop.Order_Shared_Fragments.g.cs", result.Sources.Keys);
-        Assert.Contains("Shop.Invoice_Shared_Fragments.g.cs", result.Sources.Keys);
+        result.Diagnostics.Where(d => d.Id == "VM5002").Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
+        result.Sources.Keys.Should().Contain("Shop.Order_Shared_Fragments.g.cs");
+        result.Sources.Keys.Should().Contain("Shop.Invoice_Shared_Fragments.g.cs");
     }
 
     [VerifyTest]
@@ -305,11 +306,11 @@ public partial class NestedTypeNameTests
             """
         );
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains(
-            "new global::Shop.Contracts_IAuditedValidator()",
-            result.Sources["Shop.OrderRules_Rules.g.cs"]
-        );
+        result.CompilationErrors.Should().BeEmpty();
+        result
+            .Sources["Shop.OrderRules_Rules.g.cs"]
+            .Should()
+            .Contain("new global::Shop.Contracts_IAuditedValidator()");
     }
 
     /// <summary>
@@ -338,12 +339,12 @@ public partial class NestedTypeNameTests
             """
         );
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM1013");
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM1013");
 
-        Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
-        Assert.Contains("Shop.Order.Item", diagnostic.GetMessage());
-        Assert.Contains("Shop.Order_Item", diagnostic.GetMessage());
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM5002");
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
+        diagnostic.GetMessage().Should().Contain("Shop.Order.Item");
+        diagnostic.GetMessage().Should().Contain("Shop.Order_Item");
+        result.Diagnostics.Where(d => d.Id == "VM5002").Should().BeEmpty();
     }
 
     /// <summary>
@@ -380,14 +381,11 @@ public partial class NestedTypeNameTests
             """
         );
 
-        Assert.Single(result.Diagnostics, d => d.Id == "VM1013");
-        Assert.Empty(result.CompilationErrors);
-        Assert.DoesNotContain("Shop.CartValidator.g.cs", result.Sources.Keys);
-        Assert.Contains("Shop.TagValidator.g.cs", result.Sources.Keys);
-        Assert.DoesNotContain(
-            "CartValidator",
-            result.Sources["GeneratedValidatorRegistration.g.cs"]
-        );
+        Single(result.Diagnostics, d => d.Id == "VM1013");
+        result.CompilationErrors.Should().BeEmpty();
+        result.Sources.Keys.Should().NotContain("Shop.CartValidator.g.cs");
+        result.Sources.Keys.Should().Contain("Shop.TagValidator.g.cs");
+        result.Sources["GeneratedValidatorRegistration.g.cs"].Should().NotContain("CartValidator");
     }
 
     /// <summary>
@@ -422,19 +420,19 @@ public partial class NestedTypeNameTests
             """
         );
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM1013");
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM1013");
 
-        Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
-        Assert.Contains("Sample.Order.ItemRules", diagnostic.GetMessage());
-        Assert.Contains("Sample.Order_ItemRules", diagnostic.GetMessage());
-        Assert.Contains("Order_ItemRules_Rules", diagnostic.GetMessage());
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id is "VM5002" or "CS8785");
+        diagnostic.Severity.Should().Be(DiagnosticSeverity.Error);
+        diagnostic.GetMessage().Should().Contain("Sample.Order.ItemRules");
+        diagnostic.GetMessage().Should().Contain("Sample.Order_ItemRules");
+        diagnostic.GetMessage().Should().Contain("Order_ItemRules_Rules");
+        result.Diagnostics.Where(d => d.Id is "VM5002" or "CS8785").Should().BeEmpty();
 
         // Neither rules class is compiled, so nothing refers to the companion that is not emitted.
-        Assert.Empty(result.CompilationErrors);
-        Assert.DoesNotContain("Sample.Order_ItemRules_Rules.g.cs", result.Sources.Keys);
-        Assert.Contains("Sample.PetValidator.g.cs", result.Sources.Keys);
-        Assert.Contains("GeneratedValidatorRegistration.g.cs", result.Sources.Keys);
+        result.CompilationErrors.Should().BeEmpty();
+        result.Sources.Keys.Should().NotContain("Sample.Order_ItemRules_Rules.g.cs");
+        result.Sources.Keys.Should().Contain("Sample.PetValidator.g.cs");
+        result.Sources.Keys.Should().Contain("GeneratedValidatorRegistration.g.cs");
     }
 
     /// <summary>
@@ -477,22 +475,19 @@ public partial class NestedTypeNameTests
             """
         );
 
-        var diagnostic = Assert.Single(
-            result.Diagnostics,
-            d => d.Severity == DiagnosticSeverity.Error
-        );
+        var diagnostic = Single(result.Diagnostics, d => d.Severity == DiagnosticSeverity.Error);
 
-        Assert.Equal("VM1013", diagnostic.Id);
-        Assert.Contains("Sample.Order.Shared", diagnostic.GetMessage());
-        Assert.Contains("Sample.Order_Shared", diagnostic.GetMessage());
-        Assert.Contains("Order_Shared_Fragments", diagnostic.GetMessage());
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id is "VM5002" or "CS8785");
+        diagnostic.Id.Should().Be("VM1013");
+        diagnostic.GetMessage().Should().Contain("Sample.Order.Shared");
+        diagnostic.GetMessage().Should().Contain("Sample.Order_Shared");
+        diagnostic.GetMessage().Should().Contain("Order_Shared_Fragments");
+        result.Diagnostics.Where(d => d.Id is "VM5002" or "CS8785").Should().BeEmpty();
 
         // Neither container is emitted, so neither companion that calls one is either.
-        Assert.Empty(result.CompilationErrors);
-        Assert.DoesNotContain("Sample.Order_Shared_Fragments.g.cs", result.Sources.Keys);
-        Assert.DoesNotContain("Sample.OtherRules_Rules.g.cs", result.Sources.Keys);
-        Assert.Contains("Sample.PetValidator.g.cs", result.Sources.Keys);
-        Assert.Contains("GeneratedValidatorRegistration.g.cs", result.Sources.Keys);
+        result.CompilationErrors.Should().BeEmpty();
+        result.Sources.Keys.Should().NotContain("Sample.Order_Shared_Fragments.g.cs");
+        result.Sources.Keys.Should().NotContain("Sample.OtherRules_Rules.g.cs");
+        result.Sources.Keys.Should().Contain("Sample.PetValidator.g.cs");
+        result.Sources.Keys.Should().Contain("GeneratedValidatorRegistration.g.cs");
     }
 }

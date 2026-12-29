@@ -1,5 +1,4 @@
 using Microsoft.CodeAnalysis;
-using Xunit;
 
 namespace ValidationModules.SourceGenerator.Tests;
 
@@ -43,24 +42,23 @@ public partial class NativeFormatConstraintTests
             """
         );
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.DoesNotContain(result.Diagnostics, d => d.Severity > DiagnosticSeverity.Info);
+        result.CompilationErrors.Should().BeEmpty();
+        result.Diagnostics.Where(d => d.Severity > DiagnosticSeverity.Info).Should().BeEmpty();
 
         var emitted = result.Sources["Sample.SignupValidator.g.cs"];
 
-        Assert.Contains("global::ValidationModules.ConstraintChecks.IsEmail", emitted);
-        Assert.Contains("global::ValidationModules.ConstraintChecks.IsPhone", emitted);
-        Assert.Contains("global::ValidationModules.ConstraintChecks.IsUrl", emitted);
-        Assert.Contains("global::ValidationModules.ConstraintChecks.IsCreditCard", emitted);
-        Assert.Contains("global::ValidationModules.ConstraintChecks.IsBase64", emitted);
-        Assert.Contains("global::ValidationModules.ConstraintChecks.HasFileExtension", emitted);
+        emitted.Should().Contain("global::ValidationModules.ConstraintChecks.IsEmail");
+        emitted.Should().Contain("global::ValidationModules.ConstraintChecks.IsPhone");
+        emitted.Should().Contain("global::ValidationModules.ConstraintChecks.IsUrl");
+        emitted.Should().Contain("global::ValidationModules.ConstraintChecks.IsCreditCard");
+        emitted.Should().Contain("global::ValidationModules.ConstraintChecks.IsBase64");
+        emitted.Should().Contain("global::ValidationModules.ConstraintChecks.HasFileExtension");
 
         // [DeniedValues] reuses the membership machinery negated: same check, same enum code.
-        Assert.Contains("== \"admin\"", emitted);
-        Assert.Contains(
-            "global::ValidationModules.ValidationMessageTemplates.DeniedValues",
-            emitted
-        );
+        emitted.Should().Contain("== \"admin\"");
+        emitted
+            .Should()
+            .Contain("global::ValidationModules.ValidationMessageTemplates.DeniedValues");
     }
 
     /// <summary>
@@ -83,12 +81,12 @@ public partial class NativeFormatConstraintTests
             Model("System.ComponentModel.DataAnnotations", attribute)
         );
 
-        Assert.Empty(native.CompilationErrors);
-        Assert.Empty(bridged.CompilationErrors);
-        Assert.Equal(
-            bridged.Sources["Sample.DocumentValidator.g.cs"],
-            native.Sources["Sample.DocumentValidator.g.cs"]
-        );
+        native.CompilationErrors.Should().BeEmpty();
+        bridged.CompilationErrors.Should().BeEmpty();
+        native
+            .Sources["Sample.DocumentValidator.g.cs"]
+            .Should()
+            .Be(bridged.Sources["Sample.DocumentValidator.g.cs"]);
     }
 
     /// <summary>
@@ -113,15 +111,15 @@ public partial class NativeFormatConstraintTests
             string.Format(model, "System.ComponentModel.DataAnnotations")
         );
 
-        Assert.Empty(native.CompilationErrors);
-        Assert.Contains(
-            "global::ValidationModules.ConstraintChecks.IsUrl",
-            native.Sources["Sample.DocumentValidator.g.cs"]
-        );
-        Assert.Equal(
-            bridged.Sources["Sample.DocumentValidator.g.cs"],
-            native.Sources["Sample.DocumentValidator.g.cs"]
-        );
+        native.CompilationErrors.Should().BeEmpty();
+        native
+            .Sources["Sample.DocumentValidator.g.cs"]
+            .Should()
+            .Contain("global::ValidationModules.ConstraintChecks.IsUrl");
+        native
+            .Sources["Sample.DocumentValidator.g.cs"]
+            .Should()
+            .Be(bridged.Sources["Sample.DocumentValidator.g.cs"]);
     }
 
     /// <summary>
@@ -143,8 +141,8 @@ public partial class NativeFormatConstraintTests
             """
         );
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM1001");
-        Assert.Contains("[EmailAddress]", diagnostic.GetMessage());
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM1001");
+        diagnostic.GetMessage().Should().Contain("[EmailAddress]");
     }
 
     /// <summary>
@@ -170,8 +168,8 @@ public partial class NativeFormatConstraintTests
 
         var emitted = result.Sources["Sample.SignupValidator.g.cs"];
 
-        Assert.Contains("\"work_email\"", emitted);
-        Assert.Contains("email must be a work address.", emitted);
+        emitted.Should().Contain("\"work_email\"");
+        emitted.Should().Contain("email must be a work address.");
     }
 
     private static string Model(string ns, string attribute) =>

@@ -1,5 +1,3 @@
-using Xunit;
-
 namespace ValidationModules.SourceGenerator.Tests;
 
 /// <summary>
@@ -29,13 +27,14 @@ public partial class AttributeConditionTests
             )
         );
 
+    [VerifyHelper]
     private static string Body(GeneratorHarness.Result result)
     {
-        Assert.Empty(result.CompilationErrors);
-        Assert.DoesNotContain(
-            result.Diagnostics,
-            d => d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error
-        );
+        result.CompilationErrors.Should().BeEmpty();
+        result
+            .Diagnostics.Where(d => d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error)
+            .Should()
+            .BeEmpty();
 
         return result.Sources.Single(source => source.Key.Contains("ClaimValidator")).Value;
     }
@@ -54,11 +53,11 @@ public partial class AttributeConditionTests
             """
         );
 
-        Assert.Contains("var c0 = value.IsAuto;", body);
-        Assert.Contains(
-            "if (c0 && (string.IsNullOrWhiteSpace(value.PolicyNumber)) && global::ValidationModules.ValidationContextExtensions.ReportRequired(ctx, \"policyNumber\", value: value.PolicyNumber).ShouldStop)",
-            body
-        );
+        body.Should().Contain("var c0 = value.IsAuto;");
+        body.Should()
+            .Contain(
+                "if (c0 && (string.IsNullOrWhiteSpace(value.PolicyNumber)) && global::ValidationModules.ValidationContextExtensions.ReportRequired(ctx, \"policyNumber\", value: value.PolicyNumber).ShouldStop)"
+            );
     }
 
     [VerifyTest]
@@ -73,7 +72,7 @@ public partial class AttributeConditionTests
             """
         );
 
-        Assert.Contains("var c0 = value.IsAuto();", body);
+        body.Should().Contain("var c0 = value.IsAuto();");
     }
 
     /// <summary>
@@ -95,7 +94,7 @@ public partial class AttributeConditionTests
             """
         );
 
-        Assert.Contains("var c0 = global::Sample.Claim.IsAuto(value);", body);
+        body.Should().Contain("var c0 = global::Sample.Claim.IsAuto(value);");
     }
 
     [VerifyTest]
@@ -110,7 +109,7 @@ public partial class AttributeConditionTests
             """
         );
 
-        Assert.Contains("var c0 = !(value.IsDraft);", body);
+        body.Should().Contain("var c0 = !(value.IsDraft);");
     }
 
     // -- hoisting ----------------------------------------------------------------------------
@@ -136,8 +135,8 @@ public partial class AttributeConditionTests
 
         var validate = Method(body, "public global::ValidationModules.ValidationFlow Validate");
 
-        Assert.Equal(1, Occurrences(validate, "var c0 = value.IsAuto;"));
-        Assert.DoesNotContain("var c1 =", validate);
+        Occurrences(validate, "var c0 = value.IsAuto;").Should().Be(1);
+        validate.Should().NotContain("var c1 =");
     }
 
     [VerifyTest]
@@ -156,8 +155,8 @@ public partial class AttributeConditionTests
             """
         );
 
-        Assert.Contains("var c0 = value.IsAuto;", body);
-        Assert.Contains("var c1 = value.IsExpedited;", body);
+        body.Should().Contain("var c0 = value.IsAuto;");
+        body.Should().Contain("var c1 = value.IsExpedited;");
     }
 
     /// <summary>
@@ -185,8 +184,8 @@ public partial class AttributeConditionTests
         var validate = Method(body, "public global::ValidationModules.ValidationFlow Validate");
         var isValid = Method(body, "public bool IsValid");
 
-        Assert.Equal(1, Occurrences(validate, "var c0 = value.IsAuto;"));
-        Assert.Equal(1, Occurrences(isValid, "var c0 = value.IsAuto;"));
+        Occurrences(validate, "var c0 = value.IsAuto;").Should().Be(1);
+        Occurrences(isValid, "var c0 = value.IsAuto;").Should().Be(1);
     }
 
     // -- interaction with Required ------------------------------------------------------------
@@ -209,10 +208,10 @@ public partial class AttributeConditionTests
             """
         );
 
-        Assert.Contains(
-            "var missingPolicyNumber = c0 && (string.IsNullOrWhiteSpace(value.PolicyNumber));",
-            body
-        );
+        body.Should()
+            .Contain(
+                "var missingPolicyNumber = c0 && (string.IsNullOrWhiteSpace(value.PolicyNumber));"
+            );
     }
 
     /// <summary>
@@ -231,11 +230,11 @@ public partial class AttributeConditionTests
             """
         );
 
-        Assert.Contains(
-            "if (missingPolicyNumber && global::ValidationModules.ValidationContextExtensions.ReportRequired(ctx, \"policyNumber\", value: value.PolicyNumber).ShouldStop)",
-            body
-        );
-        Assert.Contains("if (c0 && !missingPolicyNumber && (", body);
+        body.Should()
+            .Contain(
+                "if (missingPolicyNumber && global::ValidationModules.ValidationContextExtensions.ReportRequired(ctx, \"policyNumber\", value: value.PolicyNumber).ShouldStop)"
+            );
+        body.Should().Contain("if (c0 && !missingPolicyNumber && (");
     }
 
     // -- guarded descent ----------------------------------------------------------------------
@@ -269,8 +268,8 @@ public partial class AttributeConditionTests
 
         var body = Body(result);
 
-        Assert.Contains("var c0 = value.IsAuto;", body);
-        Assert.Contains("if (c0 && (value.Auto is { } nestedAuto))", body);
+        body.Should().Contain("var c0 = value.IsAuto;");
+        body.Should().Contain("if (c0 && (value.Auto is { } nestedAuto))");
     }
 
     // -- diagnostics --------------------------------------------------------------------------
@@ -291,7 +290,7 @@ public partial class AttributeConditionTests
             """
         );
 
-        Assert.Contains(result.Diagnostics, d => d.Id == "VM1401");
+        result.Diagnostics.Should().Contain(d => d.Id == "VM1401");
     }
 
     [VerifyTest]
@@ -316,7 +315,7 @@ public partial class AttributeConditionTests
             """
         );
 
-        Assert.Contains(result.Diagnostics, d => d.Id == "VM1402");
+        result.Diagnostics.Should().Contain(d => d.Id == "VM1402");
     }
 
     [VerifyTest]
@@ -338,7 +337,7 @@ public partial class AttributeConditionTests
             """
         );
 
-        Assert.Contains(result.Diagnostics, d => d.Id == "VM1403");
+        result.Diagnostics.Should().Contain(d => d.Id == "VM1403");
     }
 
     /// <summary>
@@ -376,9 +375,9 @@ public partial class AttributeConditionTests
             """
         );
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM1403");
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM1403");
 
-        Assert.StartsWith($"'{attribute}' on 'Target' sets both", diagnostic.GetMessage());
+        diagnostic.GetMessage().Should().StartWith($"'{attribute}' on 'Target' sets both");
     }
 
     /// <summary>
@@ -409,14 +408,15 @@ public partial class AttributeConditionTests
             """
         );
 
-        Assert.Contains("var c0 = value.IsAuto;", Body(result));
+        Body(result).Should().Contain("var c0 = value.IsAuto;");
     }
 
     /// <summary>The text of one emitted method, so a per-method claim is checked per method.</summary>
+    [VerifyHelper]
     private static string Method(string body, string signature)
     {
         var start = body.IndexOf(signature, StringComparison.Ordinal);
-        Assert.True(start >= 0, $"'{signature}' was not emitted");
+        start.Should().BeGreaterThanOrEqualTo(0, $"'{signature}' was not emitted");
 
         var end = body.IndexOf("\n    }", start, StringComparison.Ordinal);
         return end < 0 ? body[start..] : body[start..end];

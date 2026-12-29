@@ -1,5 +1,3 @@
-using Xunit;
-
 namespace ValidationModules.SourceGenerator.Tests;
 
 /// <summary>
@@ -43,9 +41,9 @@ public partial class HintNameCollisionTests
     {
         var result = GeneratorHarness.Run(SameNameInTwoNamespaces);
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains("Api.V1.CustomerValidator.g.cs", result.Sources.Keys);
-        Assert.Contains("Api.V2.CustomerValidator.g.cs", result.Sources.Keys);
+        result.CompilationErrors.Should().BeEmpty();
+        result.Sources.Keys.Should().Contain("Api.V1.CustomerValidator.g.cs");
+        result.Sources.Keys.Should().Contain("Api.V2.CustomerValidator.g.cs");
     }
 
     [VerifyTest]
@@ -53,12 +51,12 @@ public partial class HintNameCollisionTests
     {
         var result = GeneratorHarness.Run(SameNameInTwoNamespaces);
 
-        Assert.Contains("namespace Api.V1;", result.Sources["Api.V1.CustomerValidator.g.cs"]);
-        Assert.Contains("namespace Api.V2;", result.Sources["Api.V2.CustomerValidator.g.cs"]);
+        result.Sources["Api.V1.CustomerValidator.g.cs"].Should().Contain("namespace Api.V1;");
+        result.Sources["Api.V2.CustomerValidator.g.cs"].Should().Contain("namespace Api.V2;");
 
         // The rule that differs between them, so this is not passing on the namespace header alone.
-        Assert.DoesNotContain("tier", result.Sources["Api.V1.CustomerValidator.g.cs"]);
-        Assert.Contains("tier", result.Sources["Api.V2.CustomerValidator.g.cs"]);
+        result.Sources["Api.V1.CustomerValidator.g.cs"].Should().NotContain("tier");
+        result.Sources["Api.V2.CustomerValidator.g.cs"].Should().Contain("tier");
     }
 
     [VerifyTest]
@@ -70,8 +68,8 @@ public partial class HintNameCollisionTests
 
         // Registered by implementation type, so the container constructs each and injects whatever
         // validates its nested properties.
-        Assert.Contains("global::Api.V1.CustomerValidator>(services)", registration);
-        Assert.Contains("global::Api.V2.CustomerValidator>(services)", registration);
+        registration.Should().Contain("global::Api.V1.CustomerValidator>(services)");
+        registration.Should().Contain("global::Api.V2.CustomerValidator>(services)");
     }
 
     /// <summary>
@@ -97,13 +95,13 @@ public partial class HintNameCollisionTests
             """
         );
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM5002");
-        Assert.Empty(result.CompilationErrors);
+        result.Diagnostics.Where(d => d.Id == "VM5002").Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
 
         var validator = result.Sources["Sample.PetValidator.g.cs"];
 
-        Assert.Contains("\"name\"", validator);
-        Assert.Contains("\"tag\"", validator);
+        validator.Should().Contain("\"name\"");
+        validator.Should().Contain("\"tag\"");
     }
 
     /// <summary>
@@ -131,14 +129,15 @@ public partial class HintNameCollisionTests
             """
         );
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.Equal(
-            1,
+        result.CompilationErrors.Should().BeEmpty();
+        (
             result
                 .Sources["Sample.PetRules_Rules.g.cs"]
                 .Split("public static global::ValidationModules.ValidationFlow Describe(")
                 .Length - 1
-        );
+        )
+            .Should()
+            .Be(1);
     }
 
     /// <summary>
@@ -170,8 +169,8 @@ public partial class HintNameCollisionTests
             """
         );
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM5002");
-        Assert.Empty(result.CompilationErrors);
+        result.Diagnostics.Where(d => d.Id == "VM5002").Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     /// <summary>
@@ -197,9 +196,9 @@ public partial class HintNameCollisionTests
             """
         );
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains("CustomerValidator.g.cs", result.Sources.Keys);
-        Assert.Contains("Api.V1.CustomerValidator.g.cs", result.Sources.Keys);
+        result.CompilationErrors.Should().BeEmpty();
+        result.Sources.Keys.Should().Contain("CustomerValidator.g.cs");
+        result.Sources.Keys.Should().Contain("Api.V1.CustomerValidator.g.cs");
     }
 
     /// <summary>
@@ -226,10 +225,10 @@ public partial class HintNameCollisionTests
             """
         );
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM5002");
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains("class BatchValidator", result.Sources["Sample.BatchValidator.g.cs"]);
-        Assert.Contains("class batchValidator", result.Sources["Sample.batchValidator.2.g.cs"]);
+        result.Diagnostics.Where(d => d.Id == "VM5002").Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
+        result.Sources["Sample.BatchValidator.g.cs"].Should().Contain("class BatchValidator");
+        result.Sources["Sample.batchValidator.2.g.cs"].Should().Contain("class batchValidator");
     }
 
     /// <summary>
@@ -255,8 +254,8 @@ public partial class HintNameCollisionTests
             """
         );
 
-        Assert.Contains("class BatchValidator", result.Sources["Sample.BatchValidator.g.cs"]);
-        Assert.Contains("class batchValidator", result.Sources["Sample.batchValidator.2.g.cs"]);
+        result.Sources["Sample.BatchValidator.g.cs"].Should().Contain("class BatchValidator");
+        result.Sources["Sample.batchValidator.2.g.cs"].Should().Contain("class batchValidator");
     }
 
     [VerifyTest]
@@ -280,10 +279,10 @@ public partial class HintNameCollisionTests
             """
         );
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM5002");
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains("namespace Api;", result.Sources["Api.CustomerValidator.g.cs"]);
-        Assert.Contains("namespace api;", result.Sources["api.CustomerValidator.2.g.cs"]);
+        result.Diagnostics.Where(d => d.Id == "VM5002").Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
+        result.Sources["Api.CustomerValidator.g.cs"].Should().Contain("namespace Api;");
+        result.Sources["api.CustomerValidator.2.g.cs"].Should().Contain("namespace api;");
     }
 
     /// <summary>
@@ -325,11 +324,11 @@ public partial class HintNameCollisionTests
             """
         );
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id is "VM5002" or "CS8785");
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains("class PetRules_Rules", result.Sources["Sample.PetRules_Rules.g.cs"]);
-        Assert.Contains("class petRules_Rules", result.Sources["Sample.petRules_Rules.2.g.cs"]);
-        Assert.Contains("class Shared_Fragments", result.Sources["Sample.Shared_Fragments.g.cs"]);
-        Assert.Contains("class shared_Fragments", result.Sources["Sample.shared_Fragments.2.g.cs"]);
+        result.Diagnostics.Where(d => d.Id is "VM5002" or "CS8785").Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
+        result.Sources["Sample.PetRules_Rules.g.cs"].Should().Contain("class PetRules_Rules");
+        result.Sources["Sample.petRules_Rules.2.g.cs"].Should().Contain("class petRules_Rules");
+        result.Sources["Sample.Shared_Fragments.g.cs"].Should().Contain("class Shared_Fragments");
+        result.Sources["Sample.shared_Fragments.2.g.cs"].Should().Contain("class shared_Fragments");
     }
 }

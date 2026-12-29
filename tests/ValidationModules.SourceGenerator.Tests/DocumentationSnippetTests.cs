@@ -2,7 +2,6 @@ using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
-using Xunit;
 
 namespace ValidationModules.SourceGenerator.Tests;
 
@@ -191,7 +190,7 @@ public partial class DocumentationSnippetTests
 
         var errors = asProgram.Count <= asLibrary.Count ? asProgram : asLibrary;
 
-        Assert.Fail($"{where} does not compile:\n  {string.Join("\n  ", errors)}");
+        Fail($"{where} does not compile:\n  {string.Join("\n  ", errors)}");
     }
 
     private static List<string> Errors(string source, OutputKind outputKind)
@@ -212,7 +211,7 @@ public partial class DocumentationSnippetTests
     {
         // A marker typo would silently empty the theory and turn this whole file green, which is the
         // failure mode a guard like this actually has.
-        Assert.True(Snippets().Count >= 12, $"only {Snippets().Count} samples are being verified");
+        Snippets().Count.Should().BeGreaterThanOrEqualTo(12);
     }
 
     private static string WebsiteRoot { get; } = ResolveWebsiteRoot();

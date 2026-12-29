@@ -1,5 +1,3 @@
-using Xunit;
-
 namespace ValidationModules.SourceGenerator.Tests;
 
 /// <summary>
@@ -42,15 +40,16 @@ public partial class RegionScopeTests
             """
         );
 
+    [VerifyHelper]
     private static string Region(string members, string statement)
     {
         var result = Run(members, statement);
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.DoesNotContain(
-            result.Diagnostics,
-            d => d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error
-        );
+        result.CompilationErrors.Should().BeEmpty();
+        result
+            .Diagnostics.Where(d => d.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error)
+            .Should()
+            .BeEmpty();
 
         return result.Sources.Single(source => source.Key.Contains("_Rules")).Value;
     }
@@ -66,7 +65,7 @@ public partial class RegionScopeTests
     {
         var region = Region(member, "rules.Ensure(x.Count <= Max);");
 
-        Assert.Contains("global::Sample.ModelRules.Max", region);
+        region.Should().Contain("global::Sample.ModelRules.Max");
     }
 
     /// <summary>
@@ -81,8 +80,8 @@ public partial class RegionScopeTests
             "rules.Ensure(x.Count <= Max);"
         );
 
-        Assert.Contains("global::Sample.ModelRules.Max", region);
-        Assert.DoesNotContain("<= 10", region);
+        region.Should().Contain("global::Sample.ModelRules.Max");
+        region.Should().NotContain("<= 10");
     }
 
     [VerifyTest]
@@ -93,7 +92,7 @@ public partial class RegionScopeTests
             "rules.Ensure(x.Count > 0 && Ok(x));"
         );
 
-        Assert.Contains("global::Sample.ModelRules.Ok(x)", region);
+        region.Should().Contain("global::Sample.ModelRules.Ok(x)");
     }
 
     [VerifyTest]
@@ -107,8 +106,8 @@ public partial class RegionScopeTests
             "rules.Require(x.Name).Length(2, Max);"
         );
 
-        Assert.Contains("x.Name.Length > 40", region);
-        Assert.DoesNotContain("ModelRules.Max", region);
+        region.Should().Contain("x.Name.Length > 40");
+        region.Should().NotContain("ModelRules.Max");
     }
 
     [VerifyTest]
@@ -121,7 +120,7 @@ public partial class RegionScopeTests
             "if (x.Count <= Max) { rules.Require(x.Name); }"
         );
 
-        Assert.Contains("global::Sample.ModelRules.Max", region);
+        region.Should().Contain("global::Sample.ModelRules.Max");
     }
 
     [VerifyTest]
@@ -132,7 +131,7 @@ public partial class RegionScopeTests
             "rules.Ensure(Positive<int>(x.Count), message: \"The count must be positive.\");"
         );
 
-        Assert.Contains("global::Sample.ModelRules.Positive<int>(x.Count)", region);
+        region.Should().Contain("global::Sample.ModelRules.Positive<int>(x.Count)");
     }
 
     [VerifyTest]
@@ -143,7 +142,7 @@ public partial class RegionScopeTests
             "rules.Ensure(x.Count <= Limits.Max);"
         );
 
-        Assert.Contains("global::Sample.ModelRules.Limits.Max", region);
+        region.Should().Contain("global::Sample.ModelRules.Limits.Max");
     }
 
     /// <summary>
@@ -176,14 +175,14 @@ public partial class RegionScopeTests
             """
         );
 
-        Assert.Empty(result.CompilationErrors);
+        result.CompilationErrors.Should().BeEmpty();
 
         var region = result.Sources.Single(source => source.Key.Contains("_Rules")).Value;
 
-        Assert.Contains("global::Sample.Catalog.Max", region);
-        Assert.Contains("x.Count >= 1", region);
-        Assert.Contains("global::Sample.Catalog.Ok(x)", region);
-        Assert.Contains("(int)global::Sample.Catalog.Size.Small", region);
+        region.Should().Contain("global::Sample.Catalog.Max");
+        region.Should().Contain("x.Count >= 1");
+        region.Should().Contain("global::Sample.Catalog.Ok(x)");
+        region.Should().Contain("(int)global::Sample.Catalog.Size.Small");
     }
 
     [VerifyTest]
@@ -194,9 +193,9 @@ public partial class RegionScopeTests
             "rules.Ensure(x.Count <= Limits.Max);"
         );
 
-        var reported = Assert.Single(result.Diagnostics, d => d.Id == "VM3004");
+        var reported = Single(result.Diagnostics, d => d.Id == "VM3004");
 
-        Assert.Contains("Limits", reported.GetMessage());
+        reported.GetMessage().Should().Contain("Limits");
     }
 
     // -- what is left alone ---------------------------------------------------------------------
@@ -222,8 +221,8 @@ public partial class RegionScopeTests
             """
         );
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains("Limits.Max", result.Sources.Single(s => s.Key.Contains("_Rules")).Value);
+        result.CompilationErrors.Should().BeEmpty();
+        result.Sources.Single(s => s.Key.Contains("_Rules")).Value.Should().Contain("Limits.Max");
     }
 
     /// <summary>
@@ -243,8 +242,8 @@ public partial class RegionScopeTests
             """
         );
 
-        Assert.Contains("!(IsLong(x.Name))", region);
-        Assert.DoesNotContain("ModelRules.IsLong", region);
+        region.Should().Contain("!(IsLong(x.Name))");
+        region.Should().NotContain("ModelRules.IsLong");
     }
 
     [VerifyTest]
@@ -252,8 +251,8 @@ public partial class RegionScopeTests
     {
         var region = Region(string.Empty, "rules.Ensure(x.Count > 0);");
 
-        Assert.Contains("x.Count > 0", region);
-        Assert.DoesNotContain("ModelRules.x", region);
+        region.Should().Contain("x.Count > 0");
+        region.Should().NotContain("ModelRules.x");
     }
 
     // -- private -------------------------------------------------------------------------------
@@ -275,8 +274,8 @@ public partial class RegionScopeTests
     {
         var region = Region(member, $"rules.Ensure({condition});");
 
-        Assert.Contains(expected, region);
-        Assert.DoesNotContain("ModelRules.Max", region);
+        region.Should().Contain(expected);
+        region.Should().NotContain("ModelRules.Max");
     }
 
     [VerifyTest]
@@ -287,7 +286,7 @@ public partial class RegionScopeTests
             "rules.Ensure(x.Count > 0 && Ok(x));"
         );
 
-        Assert.Contains(result.Diagnostics, d => d.Id == "VM3004");
+        result.Diagnostics.Should().Contain(d => d.Id == "VM3004");
     }
 
     [VerifyTest]
@@ -298,10 +297,10 @@ public partial class RegionScopeTests
             "rules.Ensure(x.Count <= Max);"
         );
 
-        var reported = Assert.Single(result.Diagnostics, d => d.Id == "VM3004");
+        var reported = Single(result.Diagnostics, d => d.Id == "VM3004");
 
-        Assert.Contains("Max", reported.GetMessage());
-        Assert.Contains("Make it internal", reported.GetMessage());
+        reported.GetMessage().Should().Contain("Max");
+        reported.GetMessage().Should().Contain("Make it internal");
     }
 
     /// <summary>
@@ -329,7 +328,7 @@ public partial class RegionScopeTests
             "rules.Ensure(x.Count <= (double)Max);"
         );
 
-        Assert.Contains(expected, region);
+        region.Should().Contain(expected);
     }
 
     /// <summary>
@@ -345,7 +344,7 @@ public partial class RegionScopeTests
             "rules.Ensure(x.Count <= Max);"
         );
 
-        Assert.Contains("1.2345678901234567D", region);
+        region.Should().Contain("1.2345678901234567D");
     }
 
     /// <summary>
@@ -359,7 +358,7 @@ public partial class RegionScopeTests
             "rules.Ensure(x.Count <= (double)Max);"
         );
 
-        Assert.Contains("1.50m", region);
+        region.Should().Contain("1.50m");
     }
 
     /// <summary>
@@ -390,11 +389,11 @@ public partial class RegionScopeTests
             """
         );
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains(
-            "(global::Sample.Status)1",
-            result.Sources.Single(source => source.Key.Contains("_Rules")).Value
-        );
+        result.CompilationErrors.Should().BeEmpty();
+        result
+            .Sources.Single(source => source.Key.Contains("_Rules"))
+            .Value.Should()
+            .Contain("(global::Sample.Status)1");
     }
 
     [VerifyTest]
@@ -405,7 +404,7 @@ public partial class RegionScopeTests
             "rules.Ensure(x.Name != Missing);"
         );
 
-        Assert.Contains("x.Name != null", region);
+        region.Should().Contain("x.Name != null");
     }
 
     /// <summary>
@@ -422,6 +421,6 @@ public partial class RegionScopeTests
             "rules.Ensure(x.Count <= Max);"
         );
 
-        Assert.Contains(expected, region);
+        region.Should().Contain(expected);
     }
 }

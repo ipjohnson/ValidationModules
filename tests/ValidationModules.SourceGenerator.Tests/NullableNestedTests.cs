@@ -1,5 +1,3 @@
-using Xunit;
-
 namespace ValidationModules.SourceGenerator.Tests;
 
 /// <summary>
@@ -32,7 +30,7 @@ public partial class NullableNestedTests
     {
         var result = GeneratorHarness.Run(Source);
 
-        Assert.Empty(result.CompilationErrors);
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -42,8 +40,8 @@ public partial class NullableNestedTests
 
         var emitted = result.Sources["Sample.InvoiceValidator.g.cs"];
 
-        Assert.Contains("IValidatorFor<global::Sample.Money>", emitted);
-        Assert.DoesNotContain("NullableValidator", emitted);
+        emitted.Should().Contain("IValidatorFor<global::Sample.Money>");
+        emitted.Should().NotContain("NullableValidator");
     }
 
     [VerifyTest]
@@ -51,7 +49,7 @@ public partial class NullableNestedTests
     {
         // It is a supported shape, not a rejected one - the value types and nullable value types
         // already covered elsewhere would be odd to accept everywhere but here.
-        Assert.Empty(GeneratorHarness.Run(Source).Diagnostics);
+        GeneratorHarness.Run(Source).Diagnostics.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -73,10 +71,10 @@ public partial class NullableNestedTests
             """
         );
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.Contains(
-            "IValidatorFor<global::Sample.Money>",
-            result.Sources["Sample.InvoiceValidator.g.cs"]
-        );
+        result.CompilationErrors.Should().BeEmpty();
+        result
+            .Sources["Sample.InvoiceValidator.g.cs"]
+            .Should()
+            .Contain("IValidatorFor<global::Sample.Money>");
     }
 }

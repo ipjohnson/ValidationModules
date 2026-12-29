@@ -1,5 +1,4 @@
 using Microsoft.CodeAnalysis;
-using Xunit;
 
 namespace ValidationModules.SourceGenerator.Tests;
 
@@ -62,8 +61,8 @@ public partial class RulesDelegateArgumentTests
     {
         var result = GeneratorHarness.Run(Rules($"        {statement}"));
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.DoesNotContain(result.Diagnostics, d => d.Severity >= DiagnosticSeverity.Warning);
+        result.CompilationErrors.Should().BeEmpty();
+        result.Diagnostics.Where(d => d.Severity >= DiagnosticSeverity.Warning).Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -73,10 +72,10 @@ public partial class RulesDelegateArgumentTests
             Rules("        rules.Pattern(x.Sku, () => SkuPattern());")
         );
 
-        Assert.Contains(
-            "global::Sample.ProductRules.SkuPattern()",
-            result.Sources["Sample.ProductRules_Rules.g.cs"]
-        );
+        result
+            .Sources["Sample.ProductRules_Rules.g.cs"]
+            .Should()
+            .Contain("global::Sample.ProductRules.SkuPattern()");
     }
 
     [VerifyTest]
@@ -86,10 +85,10 @@ public partial class RulesDelegateArgumentTests
             Rules("        rules.Apply((ref ValidationContext c, Product v) => Check(ref c, v));")
         );
 
-        Assert.Contains(
-            "global::Sample.ProductRules.Check(ref context, value)",
-            result.Sources["Sample.ProductValidator.g.cs"]
-        );
+        result
+            .Sources["Sample.ProductValidator.g.cs"]
+            .Should()
+            .Contain("global::Sample.ProductRules.Check(ref context, value)");
     }
 
     [VerifyTest]
@@ -112,12 +111,12 @@ public partial class RulesDelegateArgumentTests
     {
         var result = GeneratorHarness.Run(Rules($"        {statement}"));
 
-        var reported = Assert.Single(result.Diagnostics, d => d.Id == "VM3008");
+        var reported = Single(result.Diagnostics, d => d.Id == "VM3008");
 
-        Assert.Equal(DiagnosticSeverity.Error, reported.Severity);
-        Assert.Contains(replacement, reported.GetMessage());
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM3001");
-        Assert.Empty(result.CompilationErrors);
+        reported.Severity.Should().Be(DiagnosticSeverity.Error);
+        reported.GetMessage().Should().Contain(replacement);
+        result.Diagnostics.Where(d => d.Id == "VM3001").Should().BeEmpty();
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     [VerifyTest]
@@ -134,11 +133,11 @@ public partial class RulesDelegateArgumentTests
             Rules($"        {statement}", checkModifier: "private", patternModifier: "private")
         );
 
-        var reported = Assert.Single(result.Diagnostics, d => d.Id == "VM3004");
+        var reported = Single(result.Diagnostics, d => d.Id == "VM3004");
 
-        Assert.Contains($"'{method}'", reported.GetMessage());
-        Assert.Contains("internal", reported.GetMessage());
-        Assert.Empty(result.CompilationErrors);
+        reported.GetMessage().Should().Contain($"'{method}'");
+        reported.GetMessage().Should().Contain("internal");
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     /// <summary>
@@ -171,7 +170,7 @@ public partial class RulesDelegateArgumentTests
             """
         );
 
-        Assert.Contains(result.Diagnostics, d => d.Id == "VM3004");
-        Assert.DoesNotContain(result.CompilationErrors, d => d.Id == "CS0122");
+        result.Diagnostics.Should().Contain(d => d.Id == "VM3004");
+        result.CompilationErrors.Where(d => d.Id == "CS0122").Should().BeEmpty();
     }
 }

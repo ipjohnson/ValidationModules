@@ -1,6 +1,5 @@
 using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
-using Xunit;
 
 namespace ValidationModules.SourceGenerator.Tests;
 
@@ -61,12 +60,13 @@ public partial class RulesClassPolymorphismTests
         );
 
     /// <summary>A run that compiles and reports nothing, with the two files that matter.</summary>
+    [VerifyHelper]
     private static (string Validator, string Region) Clean(string statements)
     {
         var result = Run(statements);
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.DoesNotContain(result.Diagnostics, d => d.Severity >= DiagnosticSeverity.Warning);
+        result.CompilationErrors.Should().BeEmpty();
+        result.Diagnostics.Where(d => d.Severity >= DiagnosticSeverity.Warning).Should().BeEmpty();
 
         return (
             result.Sources["Sample.OwnerValidator.g.cs"],
@@ -98,17 +98,17 @@ public partial class RulesClassPolymorphismTests
     {
         var (validator, region) = Clean(statement);
 
-        Assert.Contains(
-            $"internal global::ValidationModules.ValidationFlow {method}(ref global::ValidationModules.ValidationContext context, global::Sample.Animal value)",
-            validator
-        );
-        Assert.Contains("switch (value)", validator);
-        Assert.Contains("case global::Sample.Dog __typed:", validator);
-        Assert.Contains("private global::Sample.DogValidator? _dispatch0;", validator);
-        Assert.Contains(
-            "if ((_dispatch0 ??= new()).Validate(ref context, __typed).ShouldStop)",
-            validator
-        );
+        validator
+            .Should()
+            .Contain(
+                $"internal global::ValidationModules.ValidationFlow {method}(ref global::ValidationModules.ValidationContext context, global::Sample.Animal value)"
+            );
+        validator.Should().Contain("switch (value)");
+        validator.Should().Contain("case global::Sample.Dog __typed:");
+        validator.Should().Contain("private global::Sample.DogValidator? _dispatch0;");
+        validator
+            .Should()
+            .Contain("if ((_dispatch0 ??= new()).Validate(ref context, __typed).ShouldStop)");
 
         // An Animal that is not a Dog runs the injected validators for Animal, in the default arm,
         // as a [ValidateNested] descent's switch does.
@@ -118,13 +118,14 @@ public partial class RulesClassPolymorphismTests
             StringComparison.Ordinal
         );
 
-        Assert.True(defaultArm > 0 && declared > defaultArm);
+        defaultArm.Should().BePositive();
+        declared.Should().BeGreaterThan(defaultArm);
 
         // The validator hands itself to the region, and the region's walk calls back into it.
-        Assert.Contains(".Describe(ref ctx, value, this).ShouldStop", validator);
-        Assert.Contains("global::Sample.Owner x, global::Sample.OwnerValidator validator)", region);
-        Assert.Contains(call, region);
-        Assert.DoesNotContain("Validators", region);
+        validator.Should().Contain(".Describe(ref ctx, value, this).ShouldStop");
+        region.Should().Contain("global::Sample.Owner x, global::Sample.OwnerValidator validator)");
+        region.Should().Contain(call);
+        region.Should().NotContain("Validators");
     }
 
     /// <summary>
@@ -140,11 +141,11 @@ public partial class RulesClassPolymorphismTests
             """
         );
 
-        Assert.Equal(1, Count(validator, "global::Sample.DogValidator? _dispatch"));
-        Assert.Equal(2, Count(validator, "(_dispatch0 ??= new())"));
+        Count(validator, "global::Sample.DogValidator? _dispatch").Should().Be(1);
+        Count(validator, "(_dispatch0 ??= new())").Should().Be(2);
 
         // One parameter carries the validator for every descent that calls into it.
-        Assert.Equal(1, Count(region, "global::Sample.OwnerValidator validator"));
+        Count(region, "global::Sample.OwnerValidator validator").Should().Be(1);
     }
 
     // -- Runtime --------------------------------------------------------------------------------
@@ -171,28 +172,30 @@ public partial class RulesClassPolymorphismTests
     {
         var result = Run(statement);
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.DoesNotContain(result.Diagnostics, d => d.Severity >= DiagnosticSeverity.Warning);
+        result.CompilationErrors.Should().BeEmpty();
+        result.Diagnostics.Where(d => d.Severity >= DiagnosticSeverity.Warning).Should().BeEmpty();
 
         var validator = result.Sources["Sample.OwnerValidator.g.cs"];
 
-        Assert.Contains($"internal global::ValidationModules.ValidationFlow {method}(", validator);
-        Assert.Contains(
-            $"if (global::ValidationModules.DynamicValidation.Validate(ref context, value, {field}, \"Owner\").ShouldStop)",
-            validator
-        );
-        Assert.DoesNotContain("switch (", validator);
-        Assert.Contains(call, result.Sources["Sample.OwnerRules_Rules.g.cs"]);
+        validator.Should().Contain($"internal global::ValidationModules.ValidationFlow {method}(");
+        validator
+            .Should()
+            .Contain(
+                $"if (global::ValidationModules.DynamicValidation.Validate(ref context, value, {field}, \"Owner\").ShouldStop)"
+            );
+        validator.Should().NotContain("switch (");
+        result.Sources["Sample.OwnerRules_Rules.g.cs"].Should().Contain(call);
 
         // The lookup finds adapters, and a rules-class Runtime descent is the only one in this
         // assembly, so it alone has to be enough to emit them.
         var emitted = string.Concat(result.Sources.Values);
 
-        Assert.Contains(
-            "internal sealed class DogDynamicValidator : global::ValidationModules.IDynamicValidator",
-            emitted
-        );
-        Assert.Contains("new global::ValidationModules.DynamicValidatorRegistry(", emitted);
+        emitted
+            .Should()
+            .Contain(
+                "internal sealed class DogDynamicValidator : global::ValidationModules.IDynamicValidator"
+            );
+        emitted.Should().Contain("new global::ValidationModules.DynamicValidatorRegistry(");
     }
 
     // -- DeclaredOnly ---------------------------------------------------------------------------
@@ -213,11 +216,11 @@ public partial class RulesClassPolymorphismTests
         var implicitRun = Run(omitted);
         var explicitRun = Run(passed);
 
-        Assert.Empty(explicitRun.CompilationErrors);
-        Assert.Contains(implicitRun.Diagnostics, d => d.Id == "VM3111");
-        Assert.DoesNotContain(explicitRun.Diagnostics, d => d.Id == "VM3111");
-        Assert.Equal(implicitRun.Sources, explicitRun.Sources);
-        Assert.DoesNotContain("Descend", string.Concat(explicitRun.Sources.Values));
+        explicitRun.CompilationErrors.Should().BeEmpty();
+        implicitRun.Diagnostics.Should().Contain(d => d.Id == "VM3111");
+        explicitRun.Diagnostics.Where(d => d.Id == "VM3111").Should().BeEmpty();
+        explicitRun.Sources.Should().Equal(implicitRun.Sources);
+        string.Concat(explicitRun.Sources.Values).Should().NotContain("Descend");
     }
 
     // -- chains and conditions ------------------------------------------------------------------
@@ -241,8 +244,8 @@ public partial class RulesClassPolymorphismTests
     {
         var (_, region) = Clean(statement);
 
-        Assert.Contains(guard, region);
-        Assert.Contains(call, region);
+        region.Should().Contain(guard);
+        region.Should().Contain(call);
     }
 
     /// <summary>
@@ -264,18 +267,19 @@ public partial class RulesClassPolymorphismTests
             """
         );
 
-        Assert.Contains("DescendPetCompileTime(", validator);
-        Assert.Contains("DescendPetRuntime(", validator);
-        Assert.Contains("validator.DescendPetCompileTime(ref ctx0, nested0)", region);
-        Assert.Contains("validator.DescendPetRuntime(ref ctx1, nested1)", region);
-        Assert.Contains("petValidators[vi2].Validate(ref ctx2, nested2)", region);
+        validator.Should().Contain("DescendPetCompileTime(");
+        validator.Should().Contain("DescendPetRuntime(");
+        region.Should().Contain("validator.DescendPetCompileTime(ref ctx0, nested0)");
+        region.Should().Contain("validator.DescendPetRuntime(ref ctx1, nested1)");
+        region.Should().Contain("petValidators[vi2].Validate(ref ctx2, nested2)");
 
         // The injected sets keep the places they always had, and the validator comes after them.
-        Assert.Contains(
-            "global::ValidationModules.IValidatorFor<global::Sample.Animal>[] petValidators, global::Sample.OwnerValidator validator)",
-            region
-        );
-        Assert.Contains(".Describe(ref ctx, value, PetValidators, this).ShouldStop", validator);
+        region
+            .Should()
+            .Contain(
+                "global::ValidationModules.IValidatorFor<global::Sample.Animal>[] petValidators, global::Sample.OwnerValidator validator)"
+            );
+        validator.Should().Contain(".Describe(ref ctx, value, PetValidators, this).ShouldStop");
     }
 
     /// <summary>
@@ -317,12 +321,12 @@ public partial class RulesClassPolymorphismTests
             """
         );
 
-        Assert.Empty(result.CompilationErrors);
+        result.CompilationErrors.Should().BeEmpty();
 
         var region = result.Sources["Sample.OwnerRules_Rules.g.cs"];
 
-        Assert.Contains($"global::Sample.OwnerValidator {parameter})", region);
-        Assert.Contains($"{parameter}.DescendPetCompileTime(", region);
+        region.Should().Contain($"global::Sample.OwnerValidator {parameter})");
+        region.Should().Contain($"{parameter}.DescendPetCompileTime(");
     }
 
     // -- where the validator lives --------------------------------------------------------------
@@ -372,9 +376,9 @@ public partial class RulesClassPolymorphismTests
             """
         );
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.DoesNotContain(result.Diagnostics, d => d.Severity >= DiagnosticSeverity.Warning);
-        Assert.Contains("DescendPetCompileTime(", string.Concat(result.Sources.Values));
+        result.CompilationErrors.Should().BeEmpty();
+        result.Diagnostics.Where(d => d.Severity >= DiagnosticSeverity.Warning).Should().BeEmpty();
+        string.Concat(result.Sources.Values).Should().Contain("DescendPetCompileTime(");
     }
 
     /// <summary>
@@ -389,13 +393,13 @@ public partial class RulesClassPolymorphismTests
             ("ValidationModules_FailFast", "Disabled")
         );
 
-        Assert.Empty(result.CompilationErrors);
+        result.CompilationErrors.Should().BeEmpty();
 
         var validator = result.Sources["Sample.OwnerValidator.g.cs"];
 
-        Assert.Contains("(_dispatch0 ??= new()).Validate(ref context, __typed);", validator);
-        Assert.Contains("validators[vi].Validate(ref context, value);", validator);
-        Assert.DoesNotContain("ShouldStop", validator);
+        validator.Should().Contain("(_dispatch0 ??= new()).Validate(ref context, __typed);");
+        validator.Should().Contain("validators[vi].Validate(ref context, value);");
+        validator.Should().NotContain("ShouldStop");
     }
 
     // -- diagnostics ----------------------------------------------------------------------------
@@ -440,21 +444,22 @@ public partial class RulesClassPolymorphismTests
     {
         var result = RunSealed(call);
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM1504");
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM1504");
 
-        Assert.Equal(
-            "'Address' is sealed, so its runtime type can never differ from its declared type and "
-                + "dispatching on it costs a container lookup for the same answer. Use "
-                + "Polymorphism.DeclaredOnly",
-            diagnostic.GetMessage()
-        );
-        Assert.Equal(
-            call,
-            diagnostic
-                .Location.SourceTree!.GetText(cancellationToken)
-                .ToString(diagnostic.Location.SourceSpan)
-        );
-        Assert.Empty(result.CompilationErrors);
+        diagnostic
+            .GetMessage()
+            .Should()
+            .Be(
+                "'Address' is sealed, so its runtime type can never differ from its declared type and "
+                    + "dispatching on it costs a container lookup for the same answer. Use "
+                    + "Polymorphism.DeclaredOnly"
+            );
+        diagnostic
+            .Location.SourceTree!.GetText(cancellationToken)
+            .ToString(diagnostic.Location.SourceSpan)
+            .Should()
+            .Be(call);
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     /// <summary>
@@ -466,14 +471,14 @@ public partial class RulesClassPolymorphismTests
     {
         var result = RunSealed("rules.Nested(x.Home, Polymorphism.CompileTime)");
 
-        Assert.Empty(result.CompilationErrors);
-        Assert.DoesNotContain(result.Diagnostics, d => d.Severity >= DiagnosticSeverity.Warning);
+        result.CompilationErrors.Should().BeEmpty();
+        result.Diagnostics.Where(d => d.Severity >= DiagnosticSeverity.Warning).Should().BeEmpty();
 
         var validator = result.Sources["Sample.PersonValidator.g.cs"];
 
-        Assert.Contains("DescendHomeCompileTime(", validator);
-        Assert.DoesNotContain("switch (", validator);
-        Assert.Contains("validators[vi].Validate(ref context, value)", validator);
+        validator.Should().Contain("DescendHomeCompileTime(");
+        validator.Should().NotContain("switch (");
+        validator.Should().Contain("validators[vi].Validate(ref context, value)");
     }
 
     /// <summary>
@@ -490,12 +495,14 @@ public partial class RulesClassPolymorphismTests
             """
         );
 
-        Assert.Contains(
-            "a Polymorphism argument that is not a constant, 'mode' (pass Polymorphism.CompileTime, "
-                + "Polymorphism.Runtime or Polymorphism.DeclaredOnly)",
-            Assert.Single(result.Diagnostics, d => d.Id == "VM3001").GetMessage()
-        );
-        Assert.Empty(result.CompilationErrors);
+        Single(result.Diagnostics, d => d.Id == "VM3001")
+            .GetMessage()
+            .Should()
+            .Contain(
+                "a Polymorphism argument that is not a constant, 'mode' (pass Polymorphism.CompileTime, "
+                    + "Polymorphism.Runtime or Polymorphism.DeclaredOnly)"
+            );
+        result.CompilationErrors.Should().BeEmpty();
     }
 
     // -- a target with no validator -------------------------------------------------------------
@@ -530,11 +537,11 @@ public partial class RulesClassPolymorphismTests
             """
         );
 
-        var error = Assert.Single(result.Diagnostics, d => d.Severity == DiagnosticSeverity.Error);
+        var error = Single(result.Diagnostics, d => d.Severity == DiagnosticSeverity.Error);
 
-        Assert.Equal("VM1010", error.Id);
-        Assert.Empty(result.CompilationErrors);
-        Assert.DoesNotContain("Sample.EnvelopeRules_Rules.g.cs", result.Sources.Keys);
+        error.Id.Should().Be("VM1010");
+        result.CompilationErrors.Should().BeEmpty();
+        result.Sources.Keys.Should().NotContain("Sample.EnvelopeRules_Rules.g.cs");
     }
 
     [VerifyTest]
@@ -569,10 +576,10 @@ public partial class RulesClassPolymorphismTests
             """
         );
 
-        var error = Assert.Single(result.Diagnostics, d => d.Severity == DiagnosticSeverity.Error);
+        var error = Single(result.Diagnostics, d => d.Severity == DiagnosticSeverity.Error);
 
-        Assert.Equal("VM1013", error.Id);
-        Assert.Empty(result.CompilationErrors);
-        Assert.DoesNotContain("Sample.ItemRules_Rules.g.cs", result.Sources.Keys);
+        error.Id.Should().Be("VM1013");
+        result.CompilationErrors.Should().BeEmpty();
+        result.Sources.Keys.Should().NotContain("Sample.ItemRules_Rules.g.cs");
     }
 }

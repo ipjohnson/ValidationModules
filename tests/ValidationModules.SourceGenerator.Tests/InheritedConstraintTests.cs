@@ -1,5 +1,3 @@
-using Xunit;
-
 namespace ValidationModules.SourceGenerator.Tests;
 
 /// <summary>
@@ -21,9 +19,10 @@ namespace ValidationModules.SourceGenerator.Tests;
 /// </remarks>
 public partial class InheritedConstraintTests
 {
+    [VerifyHelper]
     private static string Body(GeneratorHarness.Result result, string validator)
     {
-        Assert.Empty(result.CompilationErrors);
+        result.CompilationErrors.Should().BeEmpty();
 
         return result.Sources.Single(source => source.Key.Contains(validator)).Value;
     }
@@ -54,18 +53,18 @@ public partial class InheritedConstraintTests
     {
         var body = Body(GeneratorHarness.Run(BaseChain), "CreateOrderValidator");
 
-        Assert.Contains(
-            "global::ValidationModules.ValidationContextExtensions.ReportRequired(ctx, \"correlationId\", value: value.CorrelationId)",
-            body
-        );
-        Assert.Contains(
-            "global::ValidationModules.ValidationContextExtensions.ReportRequired(ctx, \"tenantId\", value: value.TenantId)",
-            body
-        );
-        Assert.Contains(
-            "global::ValidationModules.ValidationContextExtensions.ReportRequired(ctx, \"sku\", value: value.Sku)",
-            body
-        );
+        body.Should()
+            .Contain(
+                "global::ValidationModules.ValidationContextExtensions.ReportRequired(ctx, \"correlationId\", value: value.CorrelationId)"
+            );
+        body.Should()
+            .Contain(
+                "global::ValidationModules.ValidationContextExtensions.ReportRequired(ctx, \"tenantId\", value: value.TenantId)"
+            );
+        body.Should()
+            .Contain(
+                "global::ValidationModules.ValidationContextExtensions.ReportRequired(ctx, \"sku\", value: value.Sku)"
+            );
     }
 
     /// <summary>
@@ -78,11 +77,12 @@ public partial class InheritedConstraintTests
     {
         var body = Body(GeneratorHarness.Run(BaseChain), "CreateOrderValidator");
 
-        Assert.True(
-            body.IndexOf("correlationId", StringComparison.Ordinal)
-                < body.IndexOf("sku", StringComparison.Ordinal),
-            "the base's fields should be checked before the derived type's"
-        );
+        body.IndexOf("correlationId", StringComparison.Ordinal)
+            .Should()
+            .BeLessThan(
+                body.IndexOf("sku", StringComparison.Ordinal),
+                "the base's fields should be checked before the derived type's"
+            );
     }
 
     /// <summary>
@@ -107,10 +107,11 @@ public partial class InheritedConstraintTests
             """
         );
 
-        Assert.Contains(
-            "global::ValidationModules.ValidationContextExtensions.ReportRequired(ctx, \"correlationId\", value: value.CorrelationId)",
-            Body(result, "PingValidator")
-        );
+        Body(result, "PingValidator")
+            .Should()
+            .Contain(
+                "global::ValidationModules.ValidationContextExtensions.ReportRequired(ctx, \"correlationId\", value: value.CorrelationId)"
+            );
     }
 
     [VerifyTest]
@@ -130,18 +131,18 @@ public partial class InheritedConstraintTests
 
         var body = Body(result, "LeafValidator");
 
-        Assert.Contains(
-            "global::ValidationModules.ValidationContextExtensions.ReportRequired(ctx, \"a\", value: value.A)",
-            body
-        );
-        Assert.Contains(
-            "global::ValidationModules.ValidationContextExtensions.ReportRequired(ctx, \"b\", value: value.B)",
-            body
-        );
-        Assert.Contains(
-            "global::ValidationModules.ValidationContextExtensions.ReportRequired(ctx, \"c\", value: value.C)",
-            body
-        );
+        body.Should()
+            .Contain(
+                "global::ValidationModules.ValidationContextExtensions.ReportRequired(ctx, \"a\", value: value.A)"
+            );
+        body.Should()
+            .Contain(
+                "global::ValidationModules.ValidationContextExtensions.ReportRequired(ctx, \"b\", value: value.B)"
+            );
+        body.Should()
+            .Contain(
+                "global::ValidationModules.ValidationContextExtensions.ReportRequired(ctx, \"c\", value: value.C)"
+            );
     }
 
     // -- interfaces --------------------------------------------------------------------------
@@ -176,14 +177,14 @@ public partial class InheritedConstraintTests
 
         var body = Body(result, "DocumentValidator");
 
-        Assert.Contains(
-            "global::ValidationModules.ValidationContextExtensions.ReportRequired(ctx, \"title\", value: value.Title)",
-            body
-        );
-        Assert.Contains(
-            "global::ValidationModules.ValidationContextExtensions.ReportRequired(ctx, \"modifiedBy\", value: value.ModifiedBy)",
-            body
-        );
+        body.Should()
+            .Contain(
+                "global::ValidationModules.ValidationContextExtensions.ReportRequired(ctx, \"title\", value: value.Title)"
+            );
+        body.Should()
+            .Contain(
+                "global::ValidationModules.ValidationContextExtensions.ReportRequired(ctx, \"modifiedBy\", value: value.ModifiedBy)"
+            );
     }
 
     /// <summary>
@@ -214,14 +215,14 @@ public partial class InheritedConstraintTests
 
         var body = Body(result, "DocumentValidator");
 
-        Assert.Contains(
-            "global::ValidationModules.ValidationContextExtensions.ReportRequired(ctx, \"modifiedBy\", value: value.ModifiedBy)",
-            body
-        );
-        Assert.Contains(
-            "ctx.Report(\"modifiedBy\", global::ValidationModules.ValidationCodes.StringLength, value.ModifiedBy, _message",
-            body
-        );
+        body.Should()
+            .Contain(
+                "global::ValidationModules.ValidationContextExtensions.ReportRequired(ctx, \"modifiedBy\", value: value.ModifiedBy)"
+            );
+        body.Should()
+            .Contain(
+                "ctx.Report(\"modifiedBy\", global::ValidationModules.ValidationCodes.StringLength, value.ModifiedBy, _message"
+            );
     }
 
     // -- shadowing ---------------------------------------------------------------------------
@@ -255,17 +256,17 @@ public partial class InheritedConstraintTests
 
         var body = Body(result, "DerivedValidator");
 
-        Assert.Contains(
-            "ctx.Report(\"name\", global::ValidationModules.ValidationCodes.StringLength, value.Name, _message",
-            body
-        );
-        Assert.DoesNotContain("1, 10", body);
-        Assert.DoesNotContain(
-            "global::ValidationModules.ValidationContextExtensions.ReportRequired(ctx, \"name\", value: value.Name)",
-            body
-        );
+        body.Should()
+            .Contain(
+                "ctx.Report(\"name\", global::ValidationModules.ValidationCodes.StringLength, value.Name, _message"
+            );
+        body.Should().NotContain("1, 10");
+        body.Should()
+            .NotContain(
+                "global::ValidationModules.ValidationContextExtensions.ReportRequired(ctx, \"name\", value: value.Name)"
+            );
 
-        Assert.Contains(result.Diagnostics, d => d.Id == "VM1009");
+        result.Diagnostics.Should().Contain(d => d.Id == "VM1009");
     }
 
     /// <summary>
@@ -295,15 +296,17 @@ public partial class InheritedConstraintTests
             """
         );
 
-        var diagnostic = Assert.Single(result.Diagnostics, d => d.Id == "VM1009");
+        var diagnostic = Single(result.Diagnostics, d => d.Id == "VM1009");
 
-        Assert.Equal(
-            "'Name' hides 'Customer.Name', so the 1 constraint(s) declared there no longer apply. "
-                + "The most-derived declaration of a property supplies all of its constraints, never "
-                + "some of them - restate what is still wanted, or rename one of the two",
-            diagnostic.GetMessage()
-        );
-        Assert.DoesNotContain("\"name\"", Body(result, "VipCustomerValidator"));
+        diagnostic
+            .GetMessage()
+            .Should()
+            .Be(
+                "'Name' hides 'Customer.Name', so the 1 constraint(s) declared there no longer apply. "
+                    + "The most-derived declaration of a property supplies all of its constraints, never "
+                    + "some of them - restate what is still wanted, or rename one of the two"
+            );
+        Body(result, "VipCustomerValidator").Should().NotContain("\"name\"");
     }
 
     /// <summary>
@@ -330,8 +333,8 @@ public partial class InheritedConstraintTests
             """
         );
 
-        Assert.Single(result.Diagnostics, d => d.Id == "VM1009");
-        Assert.DoesNotContain(result.Sources.Keys, key => key.Contains("VipCustomerValidator"));
+        Single(result.Diagnostics, d => d.Id == "VM1009");
+        result.Sources.Keys.Where(key => key.Contains("VipCustomerValidator")).Should().BeEmpty();
     }
 
     /// <summary>
@@ -357,11 +360,12 @@ public partial class InheritedConstraintTests
             """
         );
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM1009");
-        Assert.Contains(
-            "global::ValidationModules.ValidationContextExtensions.ReportRequired(ctx, \"name\", value: value.Name)",
-            Body(result, "DerivedValidator")
-        );
+        result.Diagnostics.Where(d => d.Id == "VM1009").Should().BeEmpty();
+        Body(result, "DerivedValidator")
+            .Should()
+            .Contain(
+                "global::ValidationModules.ValidationContextExtensions.ReportRequired(ctx, \"name\", value: value.Name)"
+            );
     }
 
     // -- across an assembly boundary ---------------------------------------------------------
@@ -403,18 +407,18 @@ public partial class InheritedConstraintTests
 
         var body = Body(result, "CreateOrderValidator");
 
-        Assert.Contains(
-            "global::ValidationModules.ValidationContextExtensions.ReportRequired(ctx, \"correlationId\", value: value.CorrelationId)",
-            body
-        );
-        Assert.Contains(
-            "ctx.Report(\"tenantId\", global::ValidationModules.ValidationCodes.StringLength, value.TenantId, _message",
-            body
-        );
-        Assert.Contains(
-            "global::ValidationModules.ValidationContextExtensions.ReportRequired(ctx, \"sku\", value: value.Sku)",
-            body
-        );
+        body.Should()
+            .Contain(
+                "global::ValidationModules.ValidationContextExtensions.ReportRequired(ctx, \"correlationId\", value: value.CorrelationId)"
+            );
+        body.Should()
+            .Contain(
+                "ctx.Report(\"tenantId\", global::ValidationModules.ValidationCodes.StringLength, value.TenantId, _message"
+            );
+        body.Should()
+            .Contain(
+                "global::ValidationModules.ValidationContextExtensions.ReportRequired(ctx, \"sku\", value: value.Sku)"
+            );
     }
 
     /// <summary>
@@ -454,11 +458,11 @@ public partial class InheritedConstraintTests
 
         var body = Body(result, "CreateOrderValidator");
 
-        Assert.Contains(
-            "global::ValidationModules.ValidationContextExtensions.ReportRequired(ctx, \"visible\", value: value.Visible)",
-            body
-        );
-        Assert.DoesNotContain("Hidden", body);
+        body.Should()
+            .Contain(
+                "global::ValidationModules.ValidationContextExtensions.ReportRequired(ctx, \"visible\", value: value.Visible)"
+            );
+        body.Should().NotContain("Hidden");
     }
 
     /// <summary>
@@ -494,6 +498,6 @@ public partial class InheritedConstraintTests
             """
         );
 
-        Assert.DoesNotContain(result.Diagnostics, d => d.Id == "VM1001");
+        result.Diagnostics.Where(d => d.Id == "VM1001").Should().BeEmpty();
     }
 }
