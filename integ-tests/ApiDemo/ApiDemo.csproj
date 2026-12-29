@@ -19,9 +19,4 @@
                           OutputItemType="Analyzer" ReferenceOutputAssembly="false"/>
     </ItemGroup>
 
-    <!-- ApiDemo.Tests drives this app through WebApplicationFactory, which needs the entry point. -->
-    <ItemGroup>
-        <InternalsVisibleTo Include="ApiDemo.Tests"/>
-    </ItemGroup>
-
 </Project>

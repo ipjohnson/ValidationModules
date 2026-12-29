@@ -70,6 +70,3 @@ app.MapGet(
 );
 
 app.Run();
-
-/// <summary>Exposed so ApiDemo.Tests can drive the real pipeline through WebApplicationFactory.</summary>
-public partial class Program;
