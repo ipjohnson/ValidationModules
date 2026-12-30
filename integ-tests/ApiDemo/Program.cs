@@ -70,3 +70,8 @@ app.MapGet(
 );
 
 app.Run();
+
+#if !NET10_0_OR_GREATER
+// The .NET 10 SDK makes the generated Program public. ApiDemo.Tests names it on net8.0 too.
+public partial class Program;
+#endif

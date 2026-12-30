@@ -21,7 +21,7 @@ public partial class RegistrationTests
     {
         var services = new ServiceCollection().AddValidationProblemDetails();
 
-        services.Should().Contain(d => d.ServiceType == typeof(IProblemDetailsService));
+        services.ToArray().Should().Contain(d => d.ServiceType == typeof(IProblemDetailsService));
     }
 
     [VerifyTest]
@@ -30,6 +30,7 @@ public partial class RegistrationTests
         var services = new ServiceCollection().AddValidationProblemDetails();
 
         services
+            .ToArray()
             .Should()
             .Contain(d =>
                 d.ServiceType == typeof(IExceptionHandler)

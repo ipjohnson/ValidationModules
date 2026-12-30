@@ -37,7 +37,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      # See build-package.yaml: the 10.0 SDK builds, the 8.0 runtime runs the net8.0 package consumer.
+      # See build-package.yaml: the 10.0 SDK builds, the 8.0 runtime runs the net8.0 tests.
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: |

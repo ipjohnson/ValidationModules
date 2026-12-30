@@ -2,12 +2,24 @@
 
     <!--
         What every test project under tests/ and integ-tests/ shares. VerificationGlue.Tests makes
-        the project a Microsoft.Testing.Platform application, runs it and supplies its checks. Test
-        projects target net10.0 only; the shipped libraries keep LibraryTargetFrameworks.
+        the project a Microsoft.Testing.Platform application, runs it and supplies its checks.
+
+        A test project targets LibraryTargetFrameworks, so the net8.0 builds that ship are tested.
+        The generator tests and the DependencyModules and Hardened suites target net10.0 only.
+
+        The net8.0 build compiles with C# 12, that target's default, as a net8.0 consumer does.
+        C# 12 ignores [OverloadResolutionPriority], so Should() on a type such as
+        IOrderedEnumerable<T> has no collection checks there. Call ToArray() before it.
     -->
     <ItemGroup>
         <PackageReference Include="VerificationGlue.Tests" Version="1.0.1"/>
         <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0"/>
+    </ItemGroup>
+
+    <!-- On net8.0 the coverage extension brings in System.Text.Json 10.0.10, which NU1903 reports as
+         vulnerable. Remove this once the extension depends on 10.0.16 or later. -->
+    <ItemGroup Condition="'$(TargetFramework)' == 'net8.0'">
+        <PackageReference Include="System.Text.Json" Version="10.0.16"/>
     </ItemGroup>
 
     <ItemGroup>
