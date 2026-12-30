@@ -25,7 +25,8 @@ mkdir -p "${OUT}" "${RAW}"
 
 # Every suite contributes: the integration projects exercise the generator end to end, reaching
 # emitter and registration paths the unit tests never drive directly. The solution holds all ten
-# test projects, and Microsoft.Testing.Platform runs them in parallel.
+# test projects, seven of them on net8.0 and net10.0, and Microsoft.Testing.Platform runs them in
+# parallel.
 echo "==> Testing with coverage"
 dotnet test \
     --solution "${REPO_ROOT}/ValidationModules.sln" \

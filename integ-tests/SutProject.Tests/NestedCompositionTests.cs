@@ -139,6 +139,7 @@ public partial class NestedCompositionTests
         result
             .Errors.Select(e => $"{e.Field}:{e.Code}")
             .OrderBy(x => x, StringComparer.Ordinal)
+            .ToArray()
             .Should()
             .Equal(["home.postal_code:blocked", "toys[0].name:required", "toys[1].name:recalled"]);
     }

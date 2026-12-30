@@ -122,6 +122,7 @@ public partial class GeneratedValidatorTests
         result
             .Errors.Select(e => (e.Field, e.Code))
             .OrderBy(e => e.Field, StringComparer.Ordinal)
+            .ToArray()
             .Should()
             .Equal([
                 ("comments[0].text", ValidationCodes.Pattern),
@@ -152,6 +153,7 @@ public partial class GeneratedValidatorTests
         errors
             .Select(e => (e.Field, e.Code))
             .OrderBy(e => e.Field, StringComparer.Ordinal)
+            .ToArray()
             .Should()
             .Equal([
                 ("genres", ValidationCodes.Required),
@@ -210,6 +212,7 @@ public partial class GeneratedValidatorTests
             .Errors.Select(e => (e.Field, e.Code))
             .OrderBy(e => e.Field, StringComparer.Ordinal)
             .ThenBy(e => e.Code, StringComparer.Ordinal)
+            .ToArray()
             .Should()
             .Equal([
                 ("covers[1].title", ValidationCodes.Required),
@@ -244,6 +247,7 @@ public partial class GeneratedValidatorTests
         missing
             .Errors.Select(e => (e.Field, e.Code))
             .OrderBy(e => e.Field, StringComparer.Ordinal)
+            .ToArray()
             .Should()
             .Equal([
                 ("artists", ValidationCodes.Required),
